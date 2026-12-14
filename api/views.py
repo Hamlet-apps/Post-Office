@@ -3,6 +3,7 @@
 Buildings authenticate with their building key; anything else uses an API key
 with a scope. Errors are {"error": {"code": "...", "message": "..."}}.
 """
+import logging
 import datetime
 import hmac
 import ipaddress
@@ -31,6 +32,8 @@ from people.tokens import preferences_url
 from .errors import ApiError
 
 RATE_PER_SECOND = 60
+
+logger = logging.getLogger(__name__)
 
 
 class KeyRateThrottle(BaseThrottle):
@@ -424,11 +427,19 @@ def _campaign_content(value):
     return kept, skipped
 
 
+def _start_now(campaign):
+    from campaigns import services as campaign_services
+    try:
+        campaign_services.start(campaign)
+    except Exception:  # noqa: BLE001 - the beat task retries
+        logger.exception("Could not start campaign %s straight away", campaign.pk)
+
+
 @endpoint(["POST"])
 def campaigns(request):
     """POST /campaigns: a newsletter from one of the building's campaign templates to campaign lists.
 
-    send is "now" (the default: queued for this moment, started within a minute), "draft" (staff look it over and send
+    send is "now" (the default: started straight away), "draft" (staff look it over and send
     it in Post Office) or a date and time to schedule it for. A campaign that isn't ready (no sender, nothing written)
     stays a draft and its problems are answered.
     """
@@ -502,6 +513,9 @@ def campaigns(request):
         ok, problems = checks.can_schedule(campaign, links=False)
         if ok:
             campaign_services.schedule(campaign, at or timezone.now())
+            if at is None:
+                # "now" starts it straight away; should that fail, the beat task picks it up within a minute.
+                transaction.on_commit(lambda: _start_now(campaign))
     answer = _campaign_answer(campaign, problems)
     answer["skipped_languages"] = skipped
     return Response(answer, status=201)

@@ -221,3 +221,16 @@ def test_an_app_writes_a_campaign_itself_in_each_language(pavilion, smtp):
     assert client.post("/api/v1/campaigns", only, format="json").status_code == 400
     nameless = dict(body, idempotency_key="event-11", name="")
     assert client.post("/api/v1/campaigns", nameless, format="json").status_code == 400
+
+
+def test_a_campaign_sent_now_starts_straight_away(pavilion, smtp, django_capture_on_commit_callbacks):
+    _building, client = pavilion
+    news = h.make_list("cultural-events", name="Cultural events")
+    h.subscribe(h.make_person(email="ira@example.org", first_name="Ira"), news)
+    body = {"template": "pavilion.event_open", "lists": ["cultural-events"], "idempotency_key": "event-20",
+            "data": {"event": "Carols", "link": "https://x", "by_language": {"en": {"event": "Carols night"}}}}
+    with django_capture_on_commit_callbacks(execute=True):
+        made = client.post("/api/v1/campaigns", body, format="json")
+    assert made.status_code == 201, made.content
+    assert Campaign.objects.get().state != "scheduled"  # no waiting for the beat task
+    assert [m[1]["Subject"] for m in smtp.sent] == ["Come to Carols night"]  # the reader's language's values
