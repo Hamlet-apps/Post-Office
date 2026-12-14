@@ -8,8 +8,8 @@ from django.urls import reverse
 from campaigns.models import Campaign
 from content.convert import editor_html, html_to_blocks
 from content.models import Content, get_content
-from content.render import blocks_to_editable_html, build_context, render_email
-from content.services import register_templates
+from content.render import blocks_to_editable_html, blocks_to_text, build_context, render_blocks, render_email
+from content.services import clean_blocks, register_templates
 
 pytestmark = pytest.mark.django_db
 
@@ -24,6 +24,13 @@ EVERY_BLOCK = [
     {"id": "h", "type": "repeat", "source": "items", "show": ["{qty}× {name}", "total"]},
     {"id": "i", "type": "repeat", "source": "shifts", "show": []},
     {"id": "j", "type": "html", "html": "<table><tr><td>Left</td><td>{{ right }}</td></tr></table>"},
+    {"id": "k", "type": "banner", "eyebrow": "✦ Extra hours", "title": "Come by", "text": "{store} opens late.",
+     "color": "#1F4A3A", "accent": "#F2A93B", "font": "serif"},
+    {"id": "l", "type": "date", "month": "{month}", "day": "{day}", "title": "{date}", "text": "{times}"},
+    {"id": "m", "type": "chips", "label": "Open for", "items": "{channels}\nCatering"},
+    {"id": "n", "type": "heading", "text": "{title}", "align": "left", "font": "serif"},
+    {"id": "o", "type": "button", "text": "See the menu →", "href": "{link}", "color": "#F2A93B"},
+    {"id": "p", "type": "card", "title": "Where", "text": "{where}", "color": "#FBF5EA"},
 ]
 
 # What Pavilion registers (its emails as HTML with Jinja)
@@ -127,7 +134,7 @@ def test_switching_back_from_unchanged_html_gives_the_same_blocks(editor_client)
     answer = _save(editor_client, campaign, lang="en", form="email", html=html, mode="visual", from_html=True)
     assert answer["ok"] and answer["mode"] == "visual"
     content = get_content(campaign, "en", "email")
-    assert content.blocks == blocks and content.html == ""  # ids and all
+    assert content.blocks == clean_blocks(blocks, allow_repeat=True) and content.html == ""  # ids and all
 
 
 def test_switching_back_from_changed_html_reads_it_into_blocks(editor_client):
@@ -139,7 +146,7 @@ def test_switching_back_from_changed_html_reads_it_into_blocks(editor_client):
     answer = _save(editor_client, campaign, lang="en", form="email", html=html, mode="visual", from_html=True)
     assert answer["ok"]
     blocks = _plain(get_content(campaign, "en", "email").blocks)
-    assert blocks[:2] == [{"type": "heading", "text": "Carols night", "align": "left"},
+    assert blocks[:2] == [{"type": "heading", "text": "Carols night", "align": "left", "font": ""},
                           {"type": "text", "text": "Hi {first_name}, join us."}]
     # campaigns have no repeating lists: the loop stays as HTML instead of being dropped
     assert blocks[2]["type"] == "html" and "{% for item in rows %}" in blocks[2]["html"]
@@ -150,3 +157,35 @@ def test_an_html_block_with_a_mistake_is_refused(editor_client):
     answer = _save(editor_client, campaign, lang="en", form="email",
                    blocks=[{"id": "x", "type": "html", "html": "{{ name|upper }}"}])
     assert not answer["ok"] and answer["field"] == "block" and answer["block"] == "x"
+
+
+def test_a_banner_keeps_its_colours_when_its_words_are_changed_in_html():
+    blocks = clean_blocks([{"type": "banner", "eyebrow": "News", "title": "Come by", "text": "",
+                            "color": "#1F4A3A", "accent": "#F2A93B", "font": "serif"}])
+    html = blocks_to_editable_html(blocks).replace("Come by", "Come <b>on</b> in")
+    banner = clean_blocks(html_to_blocks(html))[0]
+    assert (banner["type"], banner["title"], banner["color"], banner["accent"], banner["font"]) == \
+        ("banner", "Come *on* in", "#1F4A3A", "#F2A93B", "serif")
+
+
+def test_designed_blocks_send_with_their_colours_and_words():
+    blocks = clean_blocks([
+        {"type": "banner", "eyebrow": "Extra hours", "title": "{title}", "color": "#1F4A3A", "accent": "#F2A93B"},
+        {"type": "date", "month": "DEC", "day": "19", "title": "{date}", "text": "5 PM – 9 PM"},
+        {"type": "chips", "label": "Open for", "items": "{channels}"},
+        {"type": "chips", "label": "Nothing", "items": "{none}"},
+        {"type": "button", "text": "Go", "href": "https://maplegrove.example", "color": "#F2A93B"},
+    ])
+    context = {"title": "Carols", "date": "Saturday, December 19", "channels": "✓ Dine-in\n✓ Pickup", "none": ""}
+    html = render_blocks(blocks, context)
+    assert "background:#1F4A3A" in html and "color:#FFFFFF" in html  # light words on the dark banner
+    assert "Carols" in html and "Saturday, December 19" in html and "DEC" in html
+    assert html.count("✓") == 2 and "Nothing" not in html  # one chip a line; no chips, no block
+    assert "background:#F2A93B" in html and "data-po" not in html
+    text = blocks_to_text(blocks, context)
+    assert "CAROLS" in text and "Open for\n✓ Dine-in, ✓ Pickup" in text
+
+
+def test_colours_that_are_not_colours_are_dropped():
+    block = clean_blocks([{"type": "button", "text": "Go", "href": "#", "color": "red;background:url(x)"}])[0]
+    assert block["color"] == ""

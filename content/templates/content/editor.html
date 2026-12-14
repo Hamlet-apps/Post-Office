@@ -202,6 +202,13 @@ canvas is always rendered by the server with content.render.
                     <button type="button" :aria-pressed="cur.align === 'right' ? 'true' : 'false'" @click="setField('align', 'right')" :disabled="!editable">{% trans "Right" %}</button>
                   </div>
                 </div>
+                <div class="po-field">
+                  <span class="po-label">{% trans "Lettering" %}</span>
+                  <div class="po-seg po-seg--ground" role="group" aria-label="{% trans 'Lettering' %}">
+                    <button type="button" :aria-pressed="cur.font !== 'serif' ? 'true' : 'false'" @click="setField('font', '')" :disabled="!editable">{% trans "Plain" %}</button>
+                    <button type="button" :aria-pressed="cur.font === 'serif' ? 'true' : 'false'" @click="setField('font', 'serif')" :disabled="!editable">{% trans "Classic" %}</button>
+                  </div>
+                </div>
               </div>
             </template>
 
@@ -241,6 +248,7 @@ canvas is always rendered by the server with content.render.
                   <label for="ed-f-btnlink">{% trans "Link" %}</label>
                   <input id="ed-f-btnlink" type="text" inputmode="url" class="po-input" x-model="cur.href" @input="touch()" data-insertable placeholder="https://" :readonly="!editable">
                 </div>
+                {% trans "Colour" as l %}{% include "content/_colour.html" with field="color" label=l default="#0B7A85" %}
               </div>
             </template>
 
@@ -254,6 +262,73 @@ canvas is always rendered by the server with content.render.
                   <label for="ed-f-cardtext">{% trans "Text" %}</label>
                   <textarea id="ed-f-cardtext" class="po-textarea ed-panel__text" x-model="cur.text" @input="touch()" data-insertable data-main :readonly="!editable"></textarea>
                 </div>
+                {% trans "Background" as l %}{% include "content/_colour.html" with field="color" label=l default="#DDF0F1" %}
+              </div>
+            </template>
+
+            <template x-if="cur.type === 'banner'">
+              <div class="po-stack">
+                <div class="po-field">
+                  <label for="ed-f-eyebrow">{% trans "Label above the title (optional)" %}</label>
+                  <input id="ed-f-eyebrow" type="text" class="po-input" x-model="cur.eyebrow" @input="touch()" data-insertable :readonly="!editable">
+                </div>
+                <div class="po-field">
+                  <label for="ed-f-bantitle">{% trans "Title" %}</label>
+                  <input id="ed-f-bantitle" type="text" class="po-input" x-model="cur.title" @input="touch()" data-insertable data-main :readonly="!editable">
+                </div>
+                <div class="po-field">
+                  <label for="ed-f-bantext">{% trans "Text (optional)" %}</label>
+                  <textarea id="ed-f-bantext" class="po-textarea" x-model="cur.text" @input="touch()" data-insertable :readonly="!editable"></textarea>
+                </div>
+                <div class="po-field">
+                  <span class="po-label">{% trans "Lettering" %}</span>
+                  <div class="po-seg po-seg--ground" role="group" aria-label="{% trans 'Lettering' %}">
+                    <button type="button" :aria-pressed="cur.font !== 'serif' ? 'true' : 'false'" @click="setField('font', '')" :disabled="!editable">{% trans "Plain" %}</button>
+                    <button type="button" :aria-pressed="cur.font === 'serif' ? 'true' : 'false'" @click="setField('font', 'serif')" :disabled="!editable">{% trans "Classic" %}</button>
+                  </div>
+                </div>
+                {% trans "Background" as l %}{% include "content/_colour.html" with field="color" label=l default="#1F4A3A" %}
+                {% trans "Highlight" as l %}{% include "content/_colour.html" with field="accent" label=l default="#F2A93B" %}
+                <span class="po-hint">{% trans "The words turn light on dark colours by themselves." %}</span>
+              </div>
+            </template>
+
+            <template x-if="cur.type === 'date'">
+              <div class="po-stack">
+                <div class="po-flex">
+                  <div class="po-field">
+                    <label for="ed-f-month">{% trans "Month" %}</label>
+                    <input id="ed-f-month" type="text" class="po-input" x-model="cur.month" @input="touch()" data-insertable :readonly="!editable">
+                  </div>
+                  <div class="po-field">
+                    <label for="ed-f-day">{% trans "Day" %}</label>
+                    <input id="ed-f-day" type="text" class="po-input" x-model="cur.day" @input="touch()" data-insertable :readonly="!editable">
+                  </div>
+                </div>
+                <div class="po-field">
+                  <label for="ed-f-datetitle">{% trans "Next to it" %}</label>
+                  <input id="ed-f-datetitle" type="text" class="po-input" x-model="cur.title" @input="touch()" data-insertable data-main :readonly="!editable">
+                </div>
+                <div class="po-field">
+                  <label for="ed-f-datetext">{% trans "Under that (optional)" %}</label>
+                  <input id="ed-f-datetext" type="text" class="po-input" x-model="cur.text" @input="touch()" data-insertable :readonly="!editable">
+                </div>
+                {% trans "Colour" as l %}{% include "content/_colour.html" with field="color" label=l default="#0B7A85" %}
+              </div>
+            </template>
+
+            <template x-if="cur.type === 'chips'">
+              <div class="po-stack">
+                <div class="po-field">
+                  <label for="ed-f-chiplabel">{% trans "Label (optional)" %}</label>
+                  <input id="ed-f-chiplabel" type="text" class="po-input" x-model="cur.label" @input="touch()" data-insertable :readonly="!editable">
+                </div>
+                <div class="po-field">
+                  <label for="ed-f-chips">{% trans "Chips" %}</label>
+                  <textarea id="ed-f-chips" class="po-textarea" x-model="cur.items" @input="touch()" data-insertable data-main :readonly="!editable"></textarea>
+                  <span class="po-hint">{% trans "One chip a line. A field that holds several lines gives a chip for each." %}</span>
+                </div>
+                {% trans "Colour" as l %}{% include "content/_colour.html" with field="color" label=l default="#FBF6EE" %}
               </div>
             </template>
 
@@ -305,7 +380,7 @@ canvas is always rendered by the server with content.render.
             {% endif %}
 
             {% if not is_app %}
-            <template x-if="['heading', 'text', 'card', 'button', 'html'].indexOf(cur.type) !== -1">
+            <template x-if="['heading', 'text', 'card', 'button', 'banner', 'date', 'chips', 'html'].indexOf(cur.type) !== -1">
               {% include "content/_placeholders.html" %}
             </template>
             {% endif %}

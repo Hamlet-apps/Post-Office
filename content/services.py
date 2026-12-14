@@ -18,15 +18,18 @@ from people.models import Person
 
 from .models import Content, Template, get_content, owner_filter
 from .convert import PATH_RE, html_to_blocks
-from .render import BLOCK_TYPES
+from .render import BLOCK_TYPES, HEX_RE
 
 # The fields each block type keeps (spec section 9). Anything else is dropped on save.
 BLOCK_FIELDS = {
-    "heading": ("text", "align"),
+    "heading": ("text", "align", "font"),
     "text": ("text",),
     "image": ("src", "alt", "href"),
-    "button": ("text", "href"),
-    "card": ("title", "text"),
+    "button": ("text", "href", "color"),
+    "card": ("title", "text", "color"),
+    "banner": ("eyebrow", "title", "text", "color", "accent", "font"),
+    "date": ("month", "day", "title", "text", "color"),
+    "chips": ("label", "items", "color"),
     "divider": (),
     "repeat": ("source", "show"),
     "html": ("html",),
@@ -62,6 +65,10 @@ def clean_blocks(blocks, allow_repeat=False):
                 block[name] = [str(v) for v in value if isinstance(v, str)] if isinstance(value, list) else []
             elif name == "align":
                 block[name] = value if value in ALIGNMENTS else "left"
+            elif name in ("color", "accent"):
+                block[name] = value if isinstance(value, str) and HEX_RE.match(value) else ""
+            elif name == "font":
+                block[name] = "serif" if value == "serif" else ""
             elif name == "href" and kind == "image":
                 block[name] = str(value).strip() if value else None
             else:

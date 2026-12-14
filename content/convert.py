@@ -437,8 +437,48 @@ def _list(element):
     return [{"type": "text", "text": "\n".join(lines)}] if lines else []
 
 
+MARKED = {"heading": ("align", "font"), "button": ("color",), "card": ("color",),
+          "banner": ("color", "accent", "font"), "date": ("color",), "chips": ("color",)}
+
+
+TEXT_FIELDS = {"heading": ("text",), "button": ("text",), "card": ("title", "text"),
+               "banner": ("eyebrow", "title", "text"), "date": ("month", "day", "title", "text"), "chips": ("label",)}
+
+
+def _walk(element):
+    yield element
+    for child in element.elements():
+        yield from _walk(child)
+
+
+def _marked(element):
+    """A block HTML mode wrote with data-po marks (content/render.py): its settings and the fields it marked."""
+    kind = element.attrs.get("data-po")
+    if kind not in MARKED:
+        raise CannotConvert("unknown block")
+    block, items = {"type": kind}, []
+    for name in MARKED[kind]:
+        if element.attrs.get(f"data-po-{name}"):
+            block[name] = element.attrs[f"data-po-{name}"]
+    for el in _walk(element):
+        name = el.attrs.get("data-po-field")
+        if name:
+            block[name] = inline(tokens(el.children)).strip()
+        if "data-po-href" in el.attrs:
+            block["href"] = _href(el.attrs.get("href") or "")
+        if "data-po-item" in el.attrs:
+            items.append(inline(tokens(el.children)).strip())
+    if kind == "chips":
+        block["items"] = "\n".join(i for i in items if i)
+    for name in TEXT_FIELDS[kind]:  # an empty one isn't drawn, so it has no element
+        block.setdefault(name, "")
+    return [block]
+
+
 def _element(element):
     tag = element.tag
+    if element.attrs.get("data-po"):
+        return _marked(element)
     if tag in ("h1", "h2", "h3", "h4", "h5", "h6"):
         text = inline(tokens(element.children)).strip()
         return [{"type": "heading", "text": text, "align": _align(element)}] if text else []

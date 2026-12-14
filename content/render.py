@@ -27,6 +27,12 @@ ACCENT = "#0B7A85"
 INK = "#1B1F2A"
 MUTED = "#5B6170"
 FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
+SERIF = "Georgia,'Times New Roman',serif"
+CARD = "#DDF0F1"
+BANNER = "#1F4A3A"
+BANNER_ACCENT = "#F2A93B"
+CHIP = "#FBF6EE"
+HEX_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 
 PLACEHOLDER_RE = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)\}")
 CAMPAIGN_PLACEHOLDERS = {
@@ -34,7 +40,7 @@ CAMPAIGN_PLACEHOLDERS = {
     "last_name": "last name",
     "preferences_link": "preferences link",
 }
-BLOCK_TYPES = ["heading", "text", "image", "button", "card", "divider", "repeat", "html"]
+BLOCK_TYPES = ["heading", "text", "image", "button", "card", "banner", "date", "chips", "divider", "repeat", "html"]
 
 
 @dataclass
@@ -232,10 +238,38 @@ def _paragraphs(text):
     return [p for p in re.split(r"\n\s*\n", text.strip())] if text and text.strip() else []
 
 
+def colour(value, default):
+    """value when it is a #rrggbb colour, else default."""
+    return value if HEX_RE.match(value or "") else default
+
+
+def _rgb(value):
+    return tuple(int(value[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def ink_on(background):
+    """Text colour that reads on background: white on dark colours, ink on light ones."""
+    r, g, b = _rgb(background)
+    return "#FFFFFF" if (0.299 * r + 0.587 * g + 0.114 * b) < 150 else INK
+
+
+def mix(a, b, share):
+    """a with `share` (0-1) of b mixed in, as #rrggbb (email clients don't all take rgba)."""
+    return "#" + "".join(f"{round(x + (y - x) * share):02X}" for x, y in zip(_rgb(a), _rgb(b)))
+
+
+def font_of(block):
+    return SERIF if block.get("font") == "serif" else FONT
+
+
 def render_block(block, context, *, warnings, labels=None, mode="fill", track=None):
-    """One block as email-safe HTML (table rows are added by the caller)."""
+    """One block as email-safe HTML (table rows are added by the caller).
+
+    In tags mode (the editor and HTML mode) the designed blocks carry data-po marks, the block's settings and which
+    element holds which field, so content/convert.py can read them back from HTML."""
     kind = block.get("type")
     link_style = f' style="color:{ACCENT}"'
+    marks = mode == "tags"
 
     def fill(value):
         return fill_placeholders(value or "", context, warnings, labels, mode)
@@ -243,10 +277,20 @@ def render_block(block, context, *, warnings, labels=None, mode="fill", track=No
     def rich(value):
         return inline_html(fill(value), track, link_style).replace("\n", "<br>")
 
+    def mark(**attrs):
+        if not marks:
+            return ""
+        return "".join(f' data-po{"-" + k.replace("_", "-") if k != "type" else ""}="{html_lib.escape(str(v))}"'
+                       for k, v in attrs.items() if v)
+
+    def field(name):
+        return f' data-po-field="{name}"' if marks else ""
+
     if kind == "heading":
         align = block.get("align") if block.get("align") in ("left", "center", "right") else "left"
-        return (f'<h1 style="margin:0;font-family:{FONT};font-size:26px;line-height:1.25;font-weight:700;'
-                f'color:{INK};text-align:{align}">{rich(block.get("text"))}</h1>')
+        settings_mark = mark(type="heading", align=align, font="serif") if block.get("font") == "serif" else ""
+        return (f'<h1{settings_mark}{field("text") if settings_mark else ""} style="margin:0;font-family:{font_of(block)};'
+                f'font-size:26px;line-height:1.25;font-weight:700;color:{INK};text-align:{align}">{rich(block.get("text"))}</h1>')
     if kind == "text":
         paras = _paragraphs(fill(block.get("text")))
         return "".join(
@@ -270,17 +314,74 @@ def render_block(block, context, *, warnings, labels=None, mode="fill", track=No
         href = safe_url(fill(block.get("href") or "")) or "#"
         if track and href != "#":
             href = track(href)
-        return (f'<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>'
-                f'<td style="border-radius:14px;background:{ACCENT}">'
-                f'<a href="{html_lib.escape(href)}" style="display:inline-block;padding:13px 24px;font-family:{FONT};'
-                f'font-size:16px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:14px">'
+        bg = colour(block.get("color"), ACCENT)
+        own = mark(type="button", color=block.get("color"))
+        return (f'<table{own} role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>'
+                f'<td style="border-radius:14px;background:{bg}">'
+                f'<a href="{html_lib.escape(href)}"{field("text") if own else ""}{" data-po-href" if own else ""} '
+                f'style="display:inline-block;padding:13px 24px;font-family:{FONT};'
+                f'font-size:16px;font-weight:600;color:{ink_on(bg)};text-decoration:none;border-radius:14px">'
                 f'{rich(block.get("text"))}</a></td></tr></table>')
     if kind == "card":
-        return (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>'
-                f'<td style="background:#DDF0F1;border-radius:14px;padding:16px 18px;font-family:{FONT}">'
-                + (f'<div style="font-size:17px;font-weight:700;color:{INK};margin:0 0 4px">{rich(block.get("title"))}</div>'
-                   if (block.get("title") or "").strip() else "")
-                +                 f'<div style="font-size:15px;line-height:1.5;color:{INK}">{rich(block.get("text"))}</div></td></tr></table>')
+        bg = colour(block.get("color"), CARD)
+        own = mark(type="card", color=block.get("color"))
+        ink = ink_on(bg)
+        return (f'<table{own} role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>'
+                f'<td style="background:{bg};border-radius:14px;padding:16px 18px;font-family:{FONT}">'
+                + (f'<div{field("title") if own else ""} style="font-size:17px;font-weight:700;color:{ink};margin:0 0 4px">'
+                   f'{rich(block.get("title"))}</div>' if (block.get("title") or "").strip() else "")
+                + f'<div{field("text") if own else ""} style="font-size:15px;line-height:1.5;color:{ink}">'
+                  f'{rich(block.get("text"))}</div></td></tr></table>')
+    if kind == "banner":
+        bg = colour(block.get("color"), BANNER)
+        accent = colour(block.get("accent"), BANNER_ACCENT)
+        ink = ink_on(bg)
+        eyebrow = (f'<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px"><tr>'
+                   f'<td{field("eyebrow")} style="background:{accent};border-radius:999px;padding:7px 14px;'
+                   f'font-family:{FONT};font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;'
+                   f'color:{ink_on(accent)}">{rich(block.get("eyebrow"))}</td></tr></table>'
+                   if (block.get("eyebrow") or "").strip() else "")
+        text = (f'<div{field("text")} style="margin:12px 0 0;font-family:{FONT};font-size:16px;line-height:1.55;'
+                f'color:{mix(ink, bg, .25)}">{rich(block.get("text"))}</div>' if (block.get("text") or "").strip() else "")
+        return (f'<table{mark(type="banner", color=block.get("color"), accent=block.get("accent"), font=block.get("font"))} role="presentation" '
+                f'width="100%" cellpadding="0" cellspacing="0" border="0"><tr>'
+                f'<td style="background:{bg};border-radius:18px;padding:34px 32px 36px">{eyebrow}'
+                f'<div{field("title")} style="margin:0;font-family:{font_of(block)};font-size:34px;line-height:1.15;'
+                f'font-weight:700;color:{ink}">{rich(block.get("title"))}</div>{text}'
+                f'<div style="margin:24px 0 0;height:4px;width:64px;border-radius:2px;background:{accent};font-size:0;'
+                f'line-height:0">&nbsp;</div></td></tr></table>')
+    if kind == "date":
+        top = colour(block.get("color"), ACCENT)
+        return (f'<table{mark(type="date", color=block.get("color"))} role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>'
+                f'<td width="76" style="width:76px;vertical-align:middle">'
+                f'<table role="presentation" width="76" cellpadding="0" cellspacing="0" border="0" '
+                f'style="border:1px solid #E8E2D8;border-radius:14px;border-collapse:separate">'
+                f'<tr><td{field("month")} align="center" style="background:{top};border-radius:13px 13px 0 0;padding:6px 0;'
+                f'font-family:{FONT};font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;'
+                f'color:{ink_on(top)}">{rich(block.get("month"))}</td></tr>'
+                f'<tr><td{field("day")} align="center" style="padding:6px 0 8px;font-family:{SERIF};font-size:30px;'
+                f'line-height:1.1;font-weight:700;color:{INK}">{rich(block.get("day"))}</td></tr></table></td>'
+                f'<td style="padding-left:18px;vertical-align:middle;font-family:{FONT}">'
+                f'<div{field("title")} style="font-size:18px;line-height:1.3;font-weight:700;color:{INK}">'
+                f'{rich(block.get("title"))}</div>'
+                f'<div{field("text")} style="margin-top:4px;font-size:15px;line-height:1.4;color:{MUTED}">'
+                f'{rich(block.get("text"))}</div></td></tr></table>')
+    if kind == "chips":
+        bg = colour(block.get("color"), CHIP)
+        lines = (block.get("items") or "").split("\n") if marks else fill(block.get("items")).split("\n")
+        chips = "".join(
+            f'<td style="padding:0 8px 8px 0"><div{" data-po-item" if marks else ""} style="background:{bg};'
+            f'border:1px solid {mix(bg, INK, .1)};border-radius:999px;padding:9px 16px;font-family:{FONT};'
+            f'font-size:15px;font-weight:700;white-space:nowrap;color:{ink_on(bg)}">'
+            f'{rich(line.strip()) if marks else inline_html(line.strip(), track, link_style)}</div></td>'
+            for line in lines if line.strip())
+        label = (f'<div{field("label")} style="margin:0 0 10px;font-family:{FONT};font-size:12px;font-weight:700;'
+                 f'letter-spacing:.12em;text-transform:uppercase;color:{MUTED}">{rich(block.get("label"))}</div>'
+                 if (block.get("label") or "").strip() else "")
+        if not chips and not marks:
+            return ""
+        return (f'<div{mark(type="chips", color=block.get("color"))}>{label}<table role="presentation" cellpadding="0" cellspacing="0" '
+                f'border="0"><tr>{chips}</tr></table></div>')
     if kind == "divider":
         return '<div style="height:1px;line-height:1px;font-size:1px;background:#E4DFD6">&nbsp;</div>'
     if kind == "repeat":
@@ -389,6 +490,16 @@ def blocks_to_text(blocks, context, warnings=None):
             out.append(f"{fill(block.get('text'))}: {fill(block.get('href'))}")
         elif kind == "card":
             out.append(f"{fill(block.get('title'))}\n{fill(block.get('text'))}")
+        elif kind == "banner":
+            out.append("\n".join(p for p in (fill(block.get("eyebrow")), fill(block.get("title")).upper(),
+                                             fill(block.get("text"))) if p.strip()))
+        elif kind == "date":
+            out.append(f"{fill(block.get('title'))}\n{fill(block.get('text'))}")
+        elif kind == "chips":
+            items = [line.strip() for line in fill(block.get("items")).split("\n") if line.strip()]
+            if items:
+                label = fill(block.get("label")).strip()
+                out.append((label + "\n" if label else "") + ", ".join(items))
         elif kind == "divider":
             out.append("-" * 30)
         elif kind == "repeat":

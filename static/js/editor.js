@@ -399,11 +399,14 @@
       makeBlock: function (type, extra) {
         var d = this.i18n.defaults || {};
         var fields = {
-          heading: { text: d.heading || "", align: "left" },
+          heading: { text: d.heading || "", align: "left", font: "" },
           text: { text: d.text || "" },
           image: { src: "", alt: "", href: null },
-          button: { text: d.button || "", href: "" },
-          card: { title: d.card_title || "", text: d.card_text || "" },
+          button: { text: d.button || "", href: "", color: "" },
+          card: { title: d.card_title || "", text: d.card_text || "", color: "" },
+          banner: { eyebrow: "", title: d.banner_title || "", text: "", color: "", accent: "", font: "serif" },
+          date: { month: d.month || "", day: d.day || "", title: d.date_title || "", text: "", color: "" },
+          chips: { label: "", items: d.chips || "", color: "" },
           divider: {},
           repeat: { source: "", show: [] },
           html: { html: "" }

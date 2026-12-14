@@ -149,3 +149,7 @@
   .ed-missing{padding:28px 18px}
   .ed-name{font-size:30px}
 }
+.ed-colour{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ed-colour__pick{width:40px;height:32px;padding:0;border:1px solid var(--line, #E4DFD6);border-radius:8px;background:none;cursor:pointer}
+.ed-colour__swatch{width:24px;height:24px;border-radius:50%;border:1px solid rgba(0,0,0,.15);cursor:pointer;padding:0}
+.ed-colour__swatch[aria-pressed="true"]{outline:3px solid var(--teal);outline-offset:2px}

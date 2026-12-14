@@ -4780,3 +4780,63 @@ msgstr "Лише коли є: %(name)s"
 
 msgid "Leave the block out of emails where this is empty."
 msgstr "Не показувати блок у листах, де це поле порожнє."
+
+msgid "Banner"
+msgstr "Банер"
+
+msgid "Chips"
+msgstr "Мітки"
+
+msgid "Lettering"
+msgstr "Шрифт"
+
+msgid "Plain"
+msgstr "Простий"
+
+msgid "Classic"
+msgstr "Класичний"
+
+msgid "Colour"
+msgstr "Колір"
+
+msgid "Background"
+msgstr "Тло"
+
+msgid "Highlight"
+msgstr "Акцент"
+
+msgid "Label above the title (optional)"
+msgstr "Мітка над заголовком (необовʼязково)"
+
+msgid "Text (optional)"
+msgstr "Текст (необовʼязково)"
+
+msgid "The words turn light on dark colours by themselves."
+msgstr "На темних кольорах текст сам стає світлим."
+
+msgid "Month"
+msgstr "Місяць"
+
+msgid "Day"
+msgstr "День"
+
+msgid "Next to it"
+msgstr "Поруч"
+
+msgid "Under that (optional)"
+msgstr "Під цим (необовʼязково)"
+
+msgid "Label (optional)"
+msgstr "Підпис (необовʼязково)"
+
+msgid "One chip a line. A field that holds several lines gives a chip for each."
+msgstr "Одна мітка на рядок. Поле з кількома рядками дає мітку на кожен."
+
+msgid "Something to celebrate"
+msgstr "Є що святкувати"
+
+msgid "Free"
+msgstr "Безкоштовно"
+
+msgid "All ages"
+msgstr "Для всіх віків"

@@ -1,0 +1,9 @@
+{% load i18n %}{# A colour setting of the selected block: field, label, default (the colour it has when none is picked). #}
+<div class="po-field">
+  <span class="po-label">{{ label }}</span>
+  <div class="ed-colour">
+    <input type="color" class="ed-colour__pick" :value="cur.{{ field }} || '{{ default }}'" @input="setField('{{ field }}', $event.target.value.toUpperCase())" :disabled="!editable" aria-label="{{ label }}">
+    {% for swatch in colour_presets %}<button type="button" class="ed-colour__swatch" style="background:{{ swatch }}" :aria-pressed="(cur.{{ field }} || '').toUpperCase() === '{{ swatch }}' ? 'true' : 'false'" @click="setField('{{ field }}', '{{ swatch }}')" :disabled="!editable" aria-label="{{ swatch }}" title="{{ swatch }}"></button>{% endfor %}
+    <button type="button" class="po-btn po-btn--sm" x-show="cur.{{ field }}" @click="setField('{{ field }}', '')" :disabled="!editable">{% trans "Default" %}</button>
+  </div>
+</div>

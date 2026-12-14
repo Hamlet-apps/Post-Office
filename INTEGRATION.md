@@ -119,12 +119,18 @@ safe to repeat.
 
 Blocks are what staff edit in the visual editor: `heading` (`text`, `align`),
 `text` (`text`: line breaks kept, `*bold*`, `_italic_`, `[label](url)`),
-`button` (`text`, `href`), `image` (`src`, `alt`, `href`), `card` (`title`,
-`text`), `divider`, `repeat` (`source`: a list variable; `show`: one entry per
+`button` (`text`, `href`, `color`), `image` (`src`, `alt`, `href`), `card`
+(`title`, `text`, `color`), `banner` (a coloured box at the top: `eyebrow`,
+`title`, `text`, `color`, `accent`), `date` (a calendar tile: `month`, `day`,
+then `title` and `text` beside it, `color`), `chips` (`label`, `items`: one
+chip a line, so a variable holding several lines gives one each, `color`),
+`divider`, `repeat` (`source`: a list variable; `show`: one entry per
 column, a field name such as `"total"` or text with the item's fields such as
 `"{qty}× {name}"`; empty when the list holds plain text) and `html` (`html`: a
 piece written as code, with the `{{ }}` rules below). Any block may add
 `"when": "variable"`: it is left out of emails where that variable is empty.
+Colours are `#rrggbb` (words on them turn light or dark by themselves);
+`heading` and `banner` take `"font": "serif"` for classic lettering.
 
 Instead of `blocks`, email content may be `"html"`: a fragment of HTML that
 Post Office puts inside its own email layout (header, footer, unsubscribe

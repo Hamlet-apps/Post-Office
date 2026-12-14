@@ -13,6 +13,7 @@ Endpoints under /templates/_editor/<owner>/..., where owner is cmp_<id> or tpl_<
 
 The canvas is always rendered by content.render, the same code that sends.
 """
+import datetime
 import json
 import os
 import re
@@ -24,6 +25,7 @@ from django.http import Http404, JsonResponse
 from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404, render
 from django.urls import NoReverseMatch, reverse
+from django.utils import dateformat
 from django.utils.text import get_valid_filename
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_POST
@@ -47,6 +49,10 @@ from .render import (
 )
 from .convert import html_to_blocks
 from .services import block_problems, clean_blocks, copy_language, language_states
+
+SAMPLE_DAY = datetime.date(2026, 12, 24)  # a new Date block's example
+# The swatches offered next to each colour picker.
+COLOUR_PRESETS = ("#0B7A85", "#1F4A3A", "#F2A93B", "#C2410C", "#7C3AED", "#1B1F2A", "#FBF6EE", "#DDF0F1", "#FFFFFF")
 
 FORMS = ("email", "notification")
 IMAGE_TYPES = {".jpg", ".jpeg", ".png", ".gif", ".webp"}
@@ -328,10 +334,14 @@ def _editor_page(request, owner, context):
             "types": {
                 "heading": _("Heading"), "text": _("Text"), "image": _("Image"), "button": _("Button"),
                 "card": _("Event card"), "divider": _("Divider"), "repeat": _("Repeating list"), "html": _("HTML"),
+                "banner": _("Banner"), "date": _("Date"), "chips": _("Chips"),
             },
             "defaults": {
                 "heading": _("New heading"), "text": _("Write something here."), "button": _("Button label"),
                 "card_title": _("Event name"), "card_text": _("When and where."),
+                "banner_title": _("Something to celebrate"), "month": dateformat.format(SAMPLE_DAY, "M"),
+                "day": str(SAMPLE_DAY.day), "date_title": dateformat.format(SAMPLE_DAY, "l, F j"),
+                "chips": _("Free") + "\n" + _("All ages"),
             },
             "stubs": {
                 "image": _("Image: choose a picture in the panel"),
@@ -356,9 +366,10 @@ def _editor_page(request, owner, context):
         "state": state,
         "block_palette": [
             ("heading", _("Heading")), ("text", _("Text")), ("image", _("Image")), ("button", _("Button")),
-            ("card", _("Event card")),
+            ("card", _("Event card")), ("banner", _("Banner")), ("date", _("Date")), ("chips", _("Chips")),
         ] + ([("repeat", _("Repeating list"))] if app else []) + [("divider", _("Divider")), ("html", _("HTML"))],
         "placeholders": state["placeholders"],
+        "colour_presets": COLOUR_PRESETS,
         "org_name": org.name,
     })
     return render(request, "content/editor.html", context)

@@ -4789,3 +4789,63 @@ msgstr "Seulement s’il y a : %(name)s"
 
 msgid "Leave the block out of emails where this is empty."
 msgstr "Ne pas afficher le bloc dans les courriels où ce champ est vide."
+
+msgid "Banner"
+msgstr "Bannière"
+
+msgid "Chips"
+msgstr "Pastilles"
+
+msgid "Lettering"
+msgstr "Lettrage"
+
+msgid "Plain"
+msgstr "Simple"
+
+msgid "Classic"
+msgstr "Classique"
+
+msgid "Colour"
+msgstr "Couleur"
+
+msgid "Background"
+msgstr "Fond"
+
+msgid "Highlight"
+msgstr "Accent"
+
+msgid "Label above the title (optional)"
+msgstr "Étiquette au-dessus du titre (facultatif)"
+
+msgid "Text (optional)"
+msgstr "Texte (facultatif)"
+
+msgid "The words turn light on dark colours by themselves."
+msgstr "Sur les couleurs sombres, le texte devient clair de lui-même."
+
+msgid "Month"
+msgstr "Mois"
+
+msgid "Day"
+msgstr "Jour"
+
+msgid "Next to it"
+msgstr "À côté"
+
+msgid "Under that (optional)"
+msgstr "En dessous (facultatif)"
+
+msgid "Label (optional)"
+msgstr "Étiquette (facultatif)"
+
+msgid "One chip a line. A field that holds several lines gives a chip for each."
+msgstr "Une pastille par ligne. Un champ de plusieurs lignes donne une pastille pour chacune."
+
+msgid "Something to celebrate"
+msgstr "Une occasion de fêter"
+
+msgid "Free"
+msgstr "Gratuit"
+
+msgid "All ages"
+msgstr "Tous âges"
