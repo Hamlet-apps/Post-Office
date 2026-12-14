@@ -392,6 +392,25 @@ def _campaign_answer(campaign, problems=()):
             "url": f"{settings.PUBLIC_URL}/campaigns/{campaign.public_id}/", "problems": [str(p) for p in problems]}
 
 
+def _campaign_content(value):
+    """The content an app wrote for one campaign, checked: {"<language>": {"email": {"subject", "html" or "blocks",
+    "preview_text"}, "notification": {"text", "button_label", "button_url"}}}."""
+    from content.render import TemplateNotAllowed, validate_jinja
+
+    if not isinstance(value, dict) or not value:
+        raise ApiError("invalid", "content is an object of languages, each with an email (and a notification).")
+    for code, forms in value.items():
+        if not isinstance(forms, dict) or not Language.objects.filter(code=code).exists():
+            raise ApiError("invalid", f"content.{code}: not a language Post Office has, or not an object.")
+        email = forms.get("email")
+        if isinstance(email, dict) and email.get("html"):
+            try:
+                validate_jinja(str(email["html"]))
+            except TemplateNotAllowed as exc:
+                raise ApiError("invalid", f"content.{code}.email.html: {exc}") from exc
+    return value
+
+
 @endpoint(["POST"])
 def campaigns(request):
     """POST /campaigns: a newsletter from one of the building's campaign templates to campaign lists.
@@ -402,7 +421,7 @@ def campaigns(request):
     """
     from campaigns import checks, services as campaign_services
     from campaigns.models import Campaign
-    from content.services import copy_content
+    from content.services import copy_content, write_content
 
     building = _building(request)
     data = _body(request)
@@ -412,10 +431,15 @@ def campaigns(request):
     existing = Campaign.objects.filter(building=building, idempotency_key=key).first()
     if existing is not None:
         return Response(_campaign_answer(existing))
-    template = Template.objects.filter(key=_text(data, "template", required=True, limit=120), kind="campaign").first()
-    if template is None or template.building_id not in (None, building.pk):
-        raise ApiError("unknown_template", "No campaign template has this key. Register it with PUT /templates "
-                                           'and "kind": "campaign".', 404)
+    written = data.get("content")
+    if written is not None:
+        written = _campaign_content(written)
+    template = None
+    if data.get("template") or written is None:
+        template = Template.objects.filter(key=_text(data, "template", required=True, limit=120), kind="campaign").first()
+        if template is None or template.building_id not in (None, building.pk):
+            raise ApiError("unknown_template", "No campaign template has this key. Register it with PUT /templates "
+                                               'and "kind": "campaign".', 404)
     slugs = data.get("lists")
     if not isinstance(slugs, list) or not slugs or not all(isinstance(x, str) for x in slugs):
         raise ApiError("invalid", "lists is a list of campaign list slugs.")
@@ -439,7 +463,9 @@ def campaigns(request):
             raise ApiError("invalid", 'send is "now", "draft" or a date and time such as 2026-01-31T18:40:00Z.')
         if timezone.is_naive(at):
             at = timezone.make_aware(at, datetime.timezone.utc)
-    name = _text(data, "name", limit=200) or template.name
+    name = _text(data, "name", limit=200) or (template.name if template else "")
+    if not name:
+        raise ApiError("invalid", "name is required when there is no template.")
     try:
         with transaction.atomic():
             channels = list(dict.fromkeys(channels))
@@ -449,7 +475,10 @@ def campaigns(request):
                 sender=EmailSender.default_newsletter() if "email" in channels else None,
                 bot=TelegramBot.default() if "telegram" in channels else None)
             campaign.lists.set(chosen)
-            copy_content(template, campaign)
+            if template is not None:
+                copy_content(template, campaign)
+            if written:
+                write_content(campaign, written)
     except IntegrityError:
         existing = Campaign.objects.filter(building=building, idempotency_key=key).first()
         if existing is None:

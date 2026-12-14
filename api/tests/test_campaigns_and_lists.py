@@ -192,3 +192,25 @@ def test_the_plain_message_template_is_made_once(org):
     assert template.key == PLAIN_KEY and template.kind == "campaign"
     assert set(template.contents.values_list("language", flat=True)) == {"en", "uk", "fr"}
     assert ensure_plain_template() is None
+
+
+def test_an_app_writes_a_campaign_itself_in_each_language(pavilion, smtp):
+    _building, client = pavilion
+    news = h.make_list("cultural-events", name="Cultural events")
+    h.subscribe(h.make_person(email="en@example.org", first_name="Ira"), news)
+    h.subscribe(h.make_person(email="uk@example.org", first_name="Оля", language="uk"), news)
+    body = {"name": "Event: Choir night", "lists": ["cultural-events"], "idempotency_key": "event-9", "content": {
+        "en": {"email": {"subject": "Choir night", "html": "<p>Hi {{ first_name }}, choir night is on.</p>"}},
+        "uk": {"email": {"subject": "Вечір хору", "html": "<p>Вітаємо, {{ first_name }}! Вечір хору.</p>"}}}}
+    made = client.post("/api/v1/campaigns", body, format="json")
+    assert made.status_code == 201 and made.json()["state"] == "scheduled", made.json()
+    pipeline.send_campaign(Campaign.objects.get())
+    subjects = sorted(m[1]["Subject"] for m in smtp.sent)
+    assert subjects == ["Choir night", "Вечір хору"]
+    html = {m[0]: m[1].get_body(("html",)).get_content() for m in smtp.sent}
+    assert "Hi Ira, choir night is on." in html["en@example.org"] and "Unsubscribe" in html["en@example.org"]
+
+    bad = dict(body, idempotency_key="event-10", content={"en": {"email": {"subject": "x", "html": "{{ x|upper }}"}}})
+    assert client.post("/api/v1/campaigns", bad, format="json").status_code == 400
+    nameless = dict(body, idempotency_key="event-11", name="")
+    assert client.post("/api/v1/campaigns", nameless, format="json").status_code == 400

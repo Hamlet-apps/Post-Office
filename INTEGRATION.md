@@ -219,6 +219,12 @@ staff write in Post Office. Start one from a campaign template you registered
 Answer: `201` with `{"id": "cmp_9", "state": "scheduled", "name": "...", "lists": [...], "scheduled_at": "...",
 "url": "https://<post office>/campaigns/cmp_9/", "problems": []}`.
 
+- Instead of a template, or over some of its languages, you may write the
+  newsletter yourself: `"content": {"en": {"email": {"subject": "...", "html": "..."}}, "uk": {...}}`
+  (the same shape as a template's content in section 1; `name` is then
+  required). Use this when your wording changes with every send, such as an
+  event's details in each language. Post Office still adds its layout, the
+  unsubscribe footer and click tracking.
 - `lists` are campaign lists you may use: your own and the ones staff made
   (`GET /lists`, section 3). App lists are refused.
 - `send` is `"now"` (the default; it starts within a minute), `"draft"` (staff

@@ -146,13 +146,20 @@ def copy_content(source_owner, target_owner):
 
 def _apply_default(template):
     """Make the live Content rows match the building's own version."""
+    keep = write_content(template, template.default_content)
+    template.contents.exclude(pk__in=keep).delete()
+
+
+def write_content(owner, content_by_language):
+    """Write a building's content ({"en": {"email": {...}, "notification": {...}}}) onto a template or campaign, over
+    what's there for those languages and forms. Returns the ids of the rows written."""
     keep = []
-    for code, forms in (template.default_content or {}).items():
+    for code, forms in (content_by_language or {}).items():
         if not isinstance(forms, dict):
             continue
         email = forms.get("email")
         if isinstance(email, dict):
-            content = get_content(template, code, "email", create=True)
+            content = get_content(owner, code, "email", create=True)
             content.subject = str(email.get("subject") or "")
             content.preview_text = str(email.get("preview_text") or "")
             blocks = clean_blocks(email.get("blocks"), allow_repeat=True)
@@ -164,14 +171,14 @@ def _apply_default(template):
             keep.append(content.pk)
         note = forms.get("notification")
         if isinstance(note, dict):
-            content = get_content(template, code, "notification", create=True)
+            content = get_content(owner, code, "notification", create=True)
             content.text = str(note.get("text") or "")
             content.button_label = str(note.get("button_label") or "")
             content.button_url = str(note.get("button_url") or "")
             content.image = None
             content.save()
             keep.append(content.pk)
-    template.contents.exclude(pk__in=keep).delete()
+    return keep
 
 
 def register_templates(building, definitions):
