@@ -138,6 +138,8 @@ def test_leaving_a_newsletter_wins_over_an_older_yes(pavilion):
     later = client.put(url, {"email": "olena@example.org", "channels": ["email"],
                              "consent": _consent(timezone.now() + datetime.timedelta(seconds=1))}, format="json")
     assert later.json()["channels"]["email"] == "on"  # they ticked it again
+    assert client.get(url).json()["channels"] == {"email": "on"}
+    assert client.get("/api/v1/lists/cultural-events/members/nobody").json()["channels"] == {}
 
 
 def test_an_app_starts_a_campaign_from_its_template(pavilion, smtp):

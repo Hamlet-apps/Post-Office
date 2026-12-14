@@ -289,6 +289,11 @@ Without `consent` (its `wording` and `given_at`) the call is refused with `422`
 and the code `consent_required`. Never send consent the person did not give:
 the box they tick must not be pre-ticked.
 
+`GET` on the same address answers where they are, such as
+`{"list": "maple-grove-news", "external_id": "cust_511", "channels": {"email": "off"}}`
+(`{}` when they are not on it): read it before showing a newsletter switch, since
+people unsubscribe in Post Office.
+
 The same works on a campaign list staff made. Send the time the person really
 ticked the box as `given_at`: someone who unsubscribed after that time stays
 unsubscribed (the answer says `"off"`), so syncing everyone again never brings

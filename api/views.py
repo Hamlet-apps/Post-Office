@@ -334,11 +334,16 @@ def _valid_ip(value):
         return None
 
 
-@endpoint(["PUT", "DELETE"])
+@endpoint(["GET", "PUT", "DELETE"])
 def list_member(request, slug, external_id):
-    """PUT adds or updates a person on the list; DELETE removes them."""
+    """GET says where a person is on the list; PUT adds or updates them; DELETE removes them."""
     building = _building(request)
     lst = _usable_list(building, slug)
+    if request.method == "GET":
+        person = find_person(building=building, external_id=external_id)
+        subs = Subscription.objects.filter(person=person, list=lst) if person is not None else Subscription.objects.none()
+        return Response({"list": lst.slug, "external_id": external_id,
+                         "channels": {sub.channel: sub.state for sub in subs}})
     if request.method == "DELETE":
         person = find_person(building=building, external_id=external_id)
         if person is not None:
