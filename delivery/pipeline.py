@@ -276,7 +276,7 @@ def send_campaign(campaign):
                 person_id=pid, source="campaign", message_type="newsletter", campaign=campaign, list_id=list_id,
                 channel=channel, language=language, used_fallback=fallback,
                 sender=sender if channel == "email" else None, bot=bot if channel == "telegram" else None,
-                push_app=app, state="queued", send_after=send_after, idempotency_key=key,
+                push_app=app, state="queued", send_after=send_after, idempotency_key=key, data=campaign.data or {},
                 subject_snapshot=(written[form][language].subject[:300] if form == "email" else ""),
             ))
             made += 1
@@ -435,16 +435,18 @@ def app_list_for(building):
                                building=building, on_signup_form=False)
 
 
-def send_app_message(template, person, data=None, building=None, request=None):
+def send_app_message(template, person, data=None, building=None, request=None, app_list=None):
     """Send one app message (message type service) to one person.
 
-    request is the delivery.SendRequest of an API call, when there is one.
+    request is the delivery.SendRequest of an API call, when there is one. app_list is the building's app list the
+    person belongs to (its customers, its staff); by default the building's first one.
+    An essential template's email goes out even when the person turned email off for that app list.
     Returns the Message rows, one per channel (or one skipped row saying why).
     """
     building = building or template.building
     sender = EmailSender.app_sender()
     bot = TelegramBot.default()
-    lst = app_list_for(building) if building is not None else None
+    lst = app_list or (app_list_for(building) if building is not None else None)
     reach = reachable_channels(person, bot)
     code = person.language_code
     default_code = Language.default_code()
@@ -469,7 +471,7 @@ def send_app_message(template, person, data=None, building=None, request=None):
             sub = Subscription.objects.filter(person=person, list=lst, channel=channel).first()
             if sub is None:
                 set_subscription(person, lst, channel, True)
-            elif sub.state != "on":
+            elif sub.state != "on" and not (template.essential and channel == "email"):
                 reasons.append({"email": _("turned email off for this app"),
                                 "telegram": _("turned Telegram off for this app")}[channel])
                 continue

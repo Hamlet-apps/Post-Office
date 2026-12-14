@@ -4727,3 +4727,15 @@ msgstr ""
 
 msgid "Part of Hamlet"
 msgstr ""
+
+msgid "Messages you need to use your account, like password resets, always come by email."
+msgstr "Повідомлення, без яких не обійтися в обліковому записі, як-от скидання пароля, завжди надходять електронною поштою."
+
+msgid "Plain message"
+msgstr "Просте повідомлення"
+
+msgid "Hi {first_name},"
+msgstr "Вітаємо, {first_name}!"
+
+msgid "Write your message here."
+msgstr "Напишіть тут своє повідомлення."

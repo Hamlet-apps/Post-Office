@@ -30,9 +30,16 @@ class Campaign(TimeStamped, PublicIdMixin):
     sent_at = models.DateTimeField(null=True, blank=True)
     # Kept after message rows are deleted (180-day retention).
     totals = models.JSONField(default=dict, blank=True)
+    # A campaign a building started through the API (POST /campaigns): which building, the data its template's
+    # placeholders read (an event's title, its link), and the building's idempotency key.
+    building = models.ForeignKey("core.Building", null=True, blank=True, on_delete=models.SET_NULL, related_name="campaigns")
+    data = models.JSONField(default=dict, blank=True)
+    idempotency_key = models.CharField(max_length=200, blank=True)
 
     class Meta:
         ordering = ["-created_at"]
+        constraints = [models.UniqueConstraint(fields=["building", "idempotency_key"], condition=~models.Q(idempotency_key=""),
+                                               name="campaign_building_idempotency")]
 
     def __str__(self):
         return self.name

@@ -64,7 +64,9 @@ def resolve_owner(owner_id):
 
 
 def is_app_template(owner):
-    return isinstance(owner, Template) and owner.kind == "app"
+    """A template a building registered (an app message, or a starting point for its campaigns): it has the
+    building's variables, and staff editing it marks it customised."""
+    return isinstance(owner, Template) and (owner.kind == "app" or owner.building_id is not None)
 
 
 def owner_editable(owner):
@@ -106,8 +108,12 @@ def placeholder_list(owner):
 
 
 def preview_context(owner):
-    """Sample values: the building's own for an app message, a sample reader otherwise."""
-    return sample_context(owner_variables(owner), PREVIEW_LINKS)
+    """Sample values: the building's own for an app message, a sample reader otherwise. A campaign a building started
+    shows the data it sent (the event's title, its link)."""
+    context = sample_context(owner_variables(owner), PREVIEW_LINKS)
+    if isinstance(owner, Campaign) and owner.data:
+        context.update(owner.data)
+    return context
 
 
 # --------------------------------------------------------------------------- rendering for the page

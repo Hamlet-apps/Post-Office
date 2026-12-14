@@ -204,6 +204,9 @@ def save_languages(codes, default):
     for lang in Language.objects.exclude(code__in=codes):
         lang.people.update(language=default_lang)
         lang.delete()
+    from content.services import ensure_plain_template
+
+    ensure_plain_template()
 
 
 def _setup_channels(request, org):

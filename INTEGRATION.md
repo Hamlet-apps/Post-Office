@@ -123,6 +123,28 @@ reason). It may use `{{ variable }}`, `{% for item in list %}...{% endfor %}`
 and `{% if variable %}...{% else %}...{% endif %}` (also `not`, `and`, `or`);
 nothing else. Subjects use `{variable}`.
 
+Two more keys a definition may carry:
+
+- `"essential": true` for a message people need to use their account
+  (password resets, confirming an email address). Its email goes out even when
+  the person turned email off for your app list. Use it only for those.
+- `"kind": "campaign"` registers a starting point for your newsletters instead
+  of an app message (section 2b). It may use the same variables; the reader's
+  own `{first_name}` works too. Staff see it with the campaign templates and
+  may restyle it.
+
+**Messages your staff write.** When the text comes from a person (a note to a
+volunteer, an announcement to an event's team), send it as plain text in a
+variable and register a plain template: a text block holding it, which keeps
+the paragraphs and line breaks and turns web addresses into links, and a
+button if there is a link. Never send HTML in data; Post Office escapes it.
+
+    {"key": "town_hall.event_message", "name": "Message to event volunteers",
+     "variables": {"subject": {"label": "subject"}, "message": {"label": "message"}, "link": {"label": "link"}},
+     "content": {"en": {"email": {"subject": "{subject}", "blocks": [
+       {"type": "text", "text": "{message}"},
+       {"type": "button", "text": "Open the event", "href": "{link}"}]}}}}
+
 A bare list of definitions is accepted too. Answer: `{"created": 1, "updated": 0, "kept": 0}`.
 
 Post Office creates templates it does not know and refreshes the ones staff
@@ -159,7 +181,9 @@ could not be reached (no usable address, or they turned the channel off);
   `last_name` and `attributes` (an object) are accepted as well.
 - `language` is used only when the person has no language yet. After that the
   person's own choice wins.
-- The person is put on your app list automatically. If their language is not
+- The person is put on your app list automatically: your first one, or the one
+  named in `"list": "staff"` (one of your app lists, section 3). Name it when
+  you keep more than one, such as customers and staff. If their language is not
   written, they get the default language: service messages are never dropped.
 
 To see what happened:
@@ -174,11 +198,52 @@ States: `queued`, `sending`, `sent`, `opened`, `clicked`, `failed`, `skipped`.
 `error` is a sentence written for staff. Temporary failures are retried after
 1, 5, 30 and 120 minutes before a message becomes `failed`.
 
+## 2b. Send a newsletter
+
+Newsletters (a new event, the monthly menu) are campaigns: they go to campaign
+lists, carry an unsubscribe link and count opens and clicks, like the ones
+staff write in Post Office. Start one from a campaign template you registered
+(`"kind": "campaign"`, section 1):
+
+    POST /api/v1/campaigns
+
+    {
+      "template": "pavilion.event_open",
+      "name": "New event: Trivia night",
+      "lists": ["maple-grove-news", "cultural-events"],
+      "data": {"event": {"title": "Trivia night", "when": "Friday, 7 PM"}, "link": "https://..."},
+      "send": "now",
+      "idempotency_key": "event-44-announced"
+    }
+
+Answer: `201` with `{"id": "cmp_9", "state": "scheduled", "name": "...", "lists": [...], "scheduled_at": "...",
+"url": "https://<post office>/campaigns/cmp_9/", "problems": []}`.
+
+- `lists` are campaign lists you may use: your own and the ones staff made
+  (`GET /lists`, section 3). App lists are refused.
+- `send` is `"now"` (the default; it starts within a minute), `"draft"` (staff
+  look it over and send it from Post Office) or a date and time to schedule it.
+- `channels` defaults to `["email"]`. The default newsletter sender sends it.
+- A campaign that cannot go out yet (no newsletter sender set up, nothing
+  written in the default language) stays a draft and `problems` says why;
+  staff finish it in Post Office.
+- The same `idempotency_key` again answers the same campaign.
+
 ## 3. Keep your lists in step
 
 An app list is private to your building (volunteers, customers). A campaign
 list is one people choose to join (Pavilion news) and staff can send
 newsletters to it.
+
+The lists you can use, your own and the campaign lists staff made (people can
+join those from the signup form, and you can add the people who agree in your
+app):
+
+    GET /api/v1/lists   ->  {"lists": [{"slug": "cultural-events", "kind": "campaign", "name": {"en": "..."},
+                                        "description": {}, "owner": "staff", "members": 120}, ...]}
+
+`owner` is `you` or `staff`. Offer the campaign lists when the person setting
+your app up picks where its newsletters go.
 
 Create or rename a list (safe to repeat; `kind` is `app` or `campaign` and
 cannot change later; `name` and `description` may be text or an object keyed by
@@ -217,6 +282,15 @@ agreed to, because newsletters need provable consent:
 Without `consent` (its `wording` and `given_at`) the call is refused with `422`
 and the code `consent_required`. Never send consent the person did not give:
 the box they tick must not be pre-ticked.
+
+The same works on a campaign list staff made. Send the time the person really
+ticked the box as `given_at`: someone who unsubscribed after that time stays
+unsubscribed (the answer says `"off"`), so syncing everyone again never brings
+back people who left. Only a newer yes does.
+
+Each person manages every list, yours and everyone else's, on one preferences
+page. Link to it from your app instead of keeping your own newsletter switch
+in step (the link below).
 
 `DELETE` on a campaign list switches the person's subscriptions to that list
 off rather than erasing them, so the record that they left is kept.

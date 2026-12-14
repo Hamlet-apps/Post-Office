@@ -161,6 +161,17 @@ _LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
 _BOLD_RE = re.compile(r"(?<![\w*])\*(?!\s)([^*\n]+?)(?<!\s)\*(?![\w*])")
 _ITALIC_RE = re.compile(r"(?<![\w_])_(?!\s)([^_\n]+?)(?<!\s)_(?![\w_])")
 _TAG_RE = re.compile("\x00([^\x01]*)\x01")
+_BARE_URL_RE = re.compile(r"(?<![\w/(\x02])https?://[^\s<>\x02\x03]+")
+
+
+def stash_bare(match, links):
+    url = match.group(0)
+    trail = ""
+    while url and url[-1] in ".,;:!?)'\"":  # sentence punctuation after an address isn't part of it
+        trail = url[-1] + trail
+        url = url[:-1]
+    links.append((url, url))
+    return f"\x02{len(links) - 1}\x03{trail}"
 _SAFE_SCHEMES = ("http://", "https://", "mailto:", "tel:", "#", "/")
 
 
@@ -178,6 +189,8 @@ def inline_html(text, track=None, link_style="", tag_html=None):
         return f"\x02{len(links) - 1}\x03"
 
     text = _LINK_RE.sub(stash, text or "")
+    # A bare web address (as people type them in a message) becomes a link too.
+    text = _BARE_URL_RE.sub(lambda m: stash_bare(m, links), text)
     out = html_lib.escape(text, quote=False)
     out = _BOLD_RE.sub(r"<strong>\1</strong>", out)
     out = _ITALIC_RE.sub(r"<em>\1</em>", out)

@@ -66,3 +66,5 @@
   .sg__col{width:68px;flex-basis:68px}
   .sg__inner{min-width:380px}
 }
+.sg__inner>.sg__note{margin:0 0 6px;font-size:13px;line-height:1.45}
+.sg__inner>.sg__note+.sg__row{border-top:0}

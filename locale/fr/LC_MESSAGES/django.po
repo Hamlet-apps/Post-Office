@@ -4736,3 +4736,15 @@ msgstr ""
 
 msgid "Part of Hamlet"
 msgstr ""
+
+msgid "Messages you need to use your account, like password resets, always come by email."
+msgstr "Les messages indispensables à votre compte, comme la réinitialisation du mot de passe, arrivent toujours par courriel."
+
+msgid "Plain message"
+msgstr "Message simple"
+
+msgid "Hi {first_name},"
+msgstr "Bonjour {first_name},"
+
+msgid "Write your message here."
+msgstr "Écrivez votre message ici."

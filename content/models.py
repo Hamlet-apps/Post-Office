@@ -26,6 +26,9 @@ class Template(TimeStamped, PublicIdMixin):
     # {"en": {"email": {"subject": "...", "blocks": []}, "notification": {"text": "..."}}}
     default_content = models.JSONField(default=dict, blank=True)
     customised = models.BooleanField(default=False)
+    # An app message people can't turn off (password resets, confirming an email): its email goes out even when the
+    # person switched email off for the building's app list. Set by the building when it registers the template.
+    essential = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["building__name", "name"]

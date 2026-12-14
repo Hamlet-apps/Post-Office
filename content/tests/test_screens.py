@@ -4,7 +4,7 @@ import pytest
 from django.urls import reverse
 
 from content.models import Content, QuickMessage, Template
-from content.services import register_templates
+from content.services import PLAIN_KEY, register_templates
 from core.models import Language
 from people.models import List, Person, Subscription
 
@@ -55,14 +55,14 @@ def test_templates_screen_lists_campaign_templates_and_app_messages(viewer_clien
 
 def test_a_new_campaign_template_opens_in_the_editor(editor_client):
     response = editor_client.post(reverse("content:template_new"))
-    template = Template.objects.get(kind="campaign")
+    template = Template.objects.exclude(key=PLAIN_KEY).get(kind="campaign")  # next to the built-in Plain message
     assert response.status_code == 302 and response["Location"] == reverse("content:template", args=[template.key])
     page = editor_client.get(response["Location"])
     assert page.status_code == 200 and "As a push notification" not in page.content.decode()  # email form first
     note = editor_client.get(response["Location"] + "?form=notification").content.decode()
     assert "As a push notification" in note and "On Telegram" in note
     assert editor_client.post(reverse("content:template_delete", args=[template.key])).status_code == 302
-    assert not Template.objects.exists()
+    assert not Template.objects.exclude(key=PLAIN_KEY).exists()
 
 
 # --------------------------------------------------------------------------- Quick message

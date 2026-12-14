@@ -9,7 +9,9 @@ import ipaddress
 import time
 
 from django.core.cache import cache
+from django.conf import settings
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.utils.text import slugify
@@ -17,7 +19,7 @@ from rest_framework.decorators import api_view, authentication_classes, throttle
 from rest_framework.response import Response
 from rest_framework.throttling import BaseThrottle
 
-from channels.models import PushApp, PushMember
+from channels.models import EmailSender, PushApp, PushMember, TelegramBot
 from commands.models import CommandLog
 from content.models import Template
 from core.models import Language
@@ -160,6 +162,13 @@ def messages(request):
     if not isinstance(payload, dict):
         raise ApiError("invalid", "data must be an object.")
     attributes = to.get("attributes") if isinstance(to.get("attributes"), dict) else None
+    app_list = None
+    if data.get("list"):
+        if building is None:
+            raise ApiError("building_key_required", "Only a building's own key can name an app list.", 403)
+        app_list = _own_list(building, _text(data, "list", limit=80))
+        if app_list.kind != "app":
+            raise ApiError("invalid", "list must be one of your app lists; newsletters go out as campaigns.")
 
     try:
         with transaction.atomic():
@@ -174,7 +183,7 @@ def messages(request):
         if existing is None:
             raise ApiError("conflict", "This call clashed with another one. Send it again.", 409) from None
         return _send_answer(existing)
-    send_app_message(template, person, payload, building=owner, request=send_request)
+    send_app_message(template, person, payload, building=owner, request=send_request, app_list=app_list)
     return _send_answer(send_request)
 
 
@@ -230,6 +239,29 @@ def _own_list(building, slug):
     return lst
 
 
+def _usable_list(building, slug):
+    """A list the building may add people to and send campaigns to: its own, or a campaign list staff made."""
+    lst = List.objects.filter(slug=slug).first()
+    if lst is None:
+        raise ApiError("unknown_list", "No list has this slug. Create it with PUT /lists/{slug}.", 404)
+    if lst.building_id != building.pk and not (lst.building_id is None and lst.kind == "campaign"):
+        raise ApiError("forbidden", "This list belongs to another building.", 403)
+    return lst
+
+
+def _list_answer(lst, building):
+    return {"slug": lst.slug, "kind": lst.kind, "name": lst.name, "description": lst.description,
+            "owner": "you" if lst.building_id == building.pk else "staff", "members": lst.people().count()}
+
+
+@endpoint(["GET"])
+def lists(request):
+    """GET /lists: the lists this building can use: its own (app and campaign) and the campaign lists staff made."""
+    building = _building(request)
+    found = List.objects.filter(Q(building=building) | Q(building__isnull=True, kind="campaign"))
+    return Response({"lists": [_list_answer(lst, building) for lst in found]})
+
+
 def _translatable(value, fallback=None):
     if isinstance(value, dict):
         return {str(k): str(v) for k, v in value.items() if v}
@@ -265,8 +297,7 @@ def list_detail(request, slug):
     if "description" in data:
         lst.description = _translatable(data.get("description"))
     lst.save()
-    return Response({"slug": lst.slug, "kind": lst.kind, "name": lst.name, "description": lst.description,
-                     "members": lst.people().count()}, status=201 if created else 200)
+    return Response(_list_answer(lst, building), status=201 if created else 200)
 
 
 def _consent_from(data, request):
@@ -307,7 +338,7 @@ def _valid_ip(value):
 def list_member(request, slug, external_id):
     """PUT adds or updates a person on the list; DELETE removes them."""
     building = _building(request)
-    lst = _own_list(building, slug)
+    lst = _usable_list(building, slug)
     if request.method == "DELETE":
         person = find_person(building=building, external_id=external_id)
         if person is not None:
@@ -338,6 +369,9 @@ def list_member(request, slug, external_id):
             if sub is not None and sub.state == "off" and lst.kind == "app" and wanted is None:
                 states[channel] = "off"  # they turned it off themselves; a sync does not turn it back on
                 continue
+            if sub is not None and sub.state == "off" and lst.kind == "campaign" and consent_data["given_at"] <= sub.updated_at:
+                states[channel] = "off"  # they left after agreeing; only a newer yes brings them back
+                continue
             if lst.kind == "campaign" and consent is None:
                 consent = record_consent(person, [lst], "api", consent_data["wording"], ip=_valid_ip(consent_data["ip"]),
                                          user_agent=consent_data["user_agent"], given_at=consent_data["given_at"],
@@ -347,6 +381,86 @@ def list_member(request, slug, external_id):
             except ConsentRequired as exc:
                 raise ApiError("consent_required", str(exc), 422) from exc
     return Response({"person": person.public_id, "list": lst.slug, "external_id": external_id, "channels": states})
+
+
+# --------------------------------------------------------------------------- campaigns
+
+def _campaign_answer(campaign, problems=()):
+    return {"id": campaign.public_id, "state": campaign.state, "name": campaign.name,
+            "lists": [lst.slug for lst in campaign.lists.all()],
+            "scheduled_at": campaign.scheduled_at.isoformat() if campaign.scheduled_at else None,
+            "url": f"{settings.PUBLIC_URL}/campaigns/{campaign.public_id}/", "problems": [str(p) for p in problems]}
+
+
+@endpoint(["POST"])
+def campaigns(request):
+    """POST /campaigns: a newsletter from one of the building's campaign templates to campaign lists.
+
+    send is "now" (the default: queued for this moment, started within a minute), "draft" (staff look it over and send
+    it in Post Office) or a date and time to schedule it for. A campaign that isn't ready (no sender, nothing written)
+    stays a draft and its problems are answered.
+    """
+    from campaigns import checks, services as campaign_services
+    from campaigns.models import Campaign
+    from content.services import copy_content
+
+    building = _building(request)
+    data = _body(request)
+    key = _text(data, "idempotency_key", limit=200)
+    if not key:
+        raise ApiError("idempotency_key_required", "Send an idempotency_key so a repeated call cannot send twice.")
+    existing = Campaign.objects.filter(building=building, idempotency_key=key).first()
+    if existing is not None:
+        return Response(_campaign_answer(existing))
+    template = Template.objects.filter(key=_text(data, "template", required=True, limit=120), kind="campaign").first()
+    if template is None or template.building_id not in (None, building.pk):
+        raise ApiError("unknown_template", "No campaign template has this key. Register it with PUT /templates "
+                                           'and "kind": "campaign".', 404)
+    slugs = data.get("lists")
+    if not isinstance(slugs, list) or not slugs or not all(isinstance(x, str) for x in slugs):
+        raise ApiError("invalid", "lists is a list of campaign list slugs.")
+    chosen = []
+    for slug in dict.fromkeys(slugs):
+        lst = _usable_list(building, slug)
+        if lst.kind != "campaign":
+            raise ApiError("invalid", f"{slug} is an app list. Campaigns go to campaign lists.")
+        chosen.append(lst)
+    channels = data.get("channels") or ["email"]
+    if not isinstance(channels, list) or any(c not in ("email", "telegram", "push") for c in channels):
+        raise ApiError("invalid", "channels is a list of email, telegram and push.")
+    payload = data.get("data") or {}
+    if not isinstance(payload, dict):
+        raise ApiError("invalid", "data must be an object.")
+    send = data.get("send") or "now"
+    at = None
+    if send not in ("now", "draft"):
+        at = parse_datetime(str(send))
+        if at is None:
+            raise ApiError("invalid", 'send is "now", "draft" or a date and time such as 2026-01-31T18:40:00Z.')
+        if timezone.is_naive(at):
+            at = timezone.make_aware(at, datetime.timezone.utc)
+    name = _text(data, "name", limit=200) or template.name
+    try:
+        with transaction.atomic():
+            channels = list(dict.fromkeys(channels))
+            campaign = Campaign.objects.create(
+                name=name, state="draft", channels=channels, building=building, data=payload, idempotency_key=key,
+                # the defaults staff set in Channels; they can pick others while it's a draft
+                sender=EmailSender.default_newsletter() if "email" in channels else None,
+                bot=TelegramBot.default() if "telegram" in channels else None)
+            campaign.lists.set(chosen)
+            copy_content(template, campaign)
+    except IntegrityError:
+        existing = Campaign.objects.filter(building=building, idempotency_key=key).first()
+        if existing is None:
+            raise ApiError("conflict", "This call clashed with another one. Send it again.", 409) from None
+        return Response(_campaign_answer(existing))
+    problems = []
+    if send != "draft":
+        ok, problems = checks.can_schedule(campaign, links=False)
+        if ok:
+            campaign_services.schedule(campaign, at or timezone.now())
+    return Response(_campaign_answer(campaign, problems), status=201)
 
 
 # --------------------------------------------------------------------------- push members

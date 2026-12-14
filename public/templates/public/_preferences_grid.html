@@ -8,7 +8,8 @@
     </div>
     {% if grid.campaign %}<span class="po-eyebrow">{% trans "News" %}</span>{% endif %}
     {% for row in grid.campaign %}{% include "public/_preferences_row.html" %}{% endfor %}
-    {% if grid.app %}<span class="po-eyebrow">{% trans "About things you signed up for" %}</span>{% endif %}
+    {% if grid.app %}<span class="po-eyebrow">{% trans "About things you signed up for" %}</span>
+    <p class="po-muted sg__note">{% trans "Messages you need to use your account, like password resets, always come by email." %}</p>{% endif %}
     {% for row in grid.app %}{% include "public/_preferences_row.html" %}{% endfor %}
   </div></div>
 </div>

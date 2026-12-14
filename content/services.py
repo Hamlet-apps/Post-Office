@@ -11,6 +11,7 @@ import secrets
 
 from django.db import transaction
 from django.utils.text import slugify
+from django.utils.translation import gettext as _
 
 from core.models import Language
 from people.models import Person
@@ -186,19 +187,24 @@ def register_templates(building, definitions):
             key = str(definition.get("key") or "").strip()
             if not key:
                 continue
+            # "kind": "campaign" registers a starting point for the building's campaigns (POST /campaigns uses it,
+            # staff can start their own from it); anything else is an app message.
+            kind = "campaign" if definition.get("kind") == "campaign" else "app"
             fields = {
                 "name": str(definition.get("name") or key)[:160],
                 "fires": str(definition.get("fires") or "")[:240],
                 "variables": definition.get("variables") or {},
                 "default_content": definition.get("content") or {},
+                "essential": kind == "app" and definition.get("essential") is True,
             }
             template = Template.objects.filter(key=key).first()
             if template is None:
-                template = Template.objects.create(key=key, kind="app", building=building, message_type="service", **fields)
+                template = Template.objects.create(key=key, kind=kind, building=building,
+                                                   message_type="newsletter" if kind == "campaign" else "service", **fields)
                 _apply_default(template)
                 result["created"] += 1
                 continue
-            if template.kind != "app" or template.building_id != getattr(building, "pk", None):
+            if template.kind != kind or template.building_id != getattr(building, "pk", None):
                 # The key belongs to something else; leave it alone.
                 result["kept"] += 1
                 continue
@@ -215,7 +221,7 @@ def register_templates(building, definitions):
 
 def reset_to_default(template):
     """"Reset to default": restore the building's version and clear the customised mark."""
-    if template.kind != "app":
+    if template.building_id is None:  # staff's own campaign templates have no default to go back to
         return template
     with transaction.atomic():
         _apply_default(template)
@@ -245,4 +251,25 @@ def save_as_campaign_template(campaign, name):
     with transaction.atomic():
         template = create_campaign_template(name or campaign.name)
         copy_content(campaign, template)
+    return template
+
+
+PLAIN_KEY = "campaign.plain"
+
+
+def ensure_plain_template():
+    """The built-in "Plain message" starting point: a greeting and one paragraph, nothing else. Made once, in every
+    language that's on (first-run setup, and a migration for older installs); staff may change or delete it."""
+    from django.utils import translation
+
+    languages = list(Language.objects.all())
+    if not languages or Template.objects.filter(key=PLAIN_KEY).exists():
+        return None
+    template = Template.objects.create(key=PLAIN_KEY, kind="campaign", message_type="newsletter",
+                                       name=str(_("Plain message")))
+    for language in languages:
+        with translation.override(language.code):
+            blocks = clean_blocks([{"type": "text", "text": str(_("Hi {first_name},"))},
+                                   {"type": "text", "text": str(_("Write your message here."))}])
+        Content.objects.create(template=template, language=language.code, form="email", mode="visual", blocks=blocks)
     return template

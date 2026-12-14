@@ -356,11 +356,12 @@ def checklist(campaign, links=True, by_language=None):
     return checks
 
 
-def can_schedule(campaign):
-    """Whether the campaign may be scheduled or sent, and the reasons when it may not."""
+def can_schedule(campaign, links=True):
+    """Whether the campaign may be scheduled or sent, and the reasons when it may not. links=False skips checking
+    the links over the network (the API does, so an app's call never waits on other sites)."""
     if campaign.state not in ("draft", "scheduled"):
         return False, [_("This campaign has already been sent.")]
-    reasons = [c.label for c in checklist(campaign) if not c.ok and c.blocking]
+    reasons = [c.label for c in checklist(campaign, links=links) if not c.ok and c.blocking]
     return (not reasons), reasons
 
 
