@@ -4840,3 +4840,18 @@ msgstr "Безкоштовно"
 
 msgid "All ages"
 msgstr "Для всіх віків"
+
+msgid "Label above it (optional)"
+msgstr "Мітка над ним (необовʼязково)"
+
+msgid "Label colour"
+msgstr "Колір мітки"
+
+msgid "Size"
+msgstr "Розмір"
+
+msgid "Normal"
+msgstr "Звичайний"
+
+msgid "Small"
+msgstr "Малий"

@@ -28,7 +28,10 @@ EVERY_BLOCK = [
      "color": "#1F4A3A", "accent": "#F2A93B", "font": "serif"},
     {"id": "l", "type": "date", "month": "{month}", "day": "{day}", "title": "{date}", "text": "{times}"},
     {"id": "m", "type": "chips", "label": "Open for", "items": "{channels}\nCatering"},
-    {"id": "n", "type": "heading", "text": "{title}", "align": "left", "font": "serif"},
+    {"id": "n", "type": "heading", "text": "{title}", "align": "left", "font": "serif", "eyebrow": ""},
+    {"id": "q", "type": "heading", "text": "{event}", "align": "left", "color": "#00434D", "eyebrow": "You're invited",
+     "accent": "#AC3509"},
+    {"id": "r", "type": "text", "text": "Can't make it? Cancel from the event page.", "color": "#3A5454", "size": "small"},
     {"id": "o", "type": "button", "text": "See the menu →", "href": "{link}", "color": "#F2A93B"},
     {"id": "p", "type": "card", "title": "Where", "text": "{where}", "color": "#FBF5EA"},
 ]
@@ -61,12 +64,12 @@ def test_a_buildings_html_becomes_visual_blocks():
     blocks = _plain(html_to_blocks(PAVILION_RECEIPT))
     assert blocks == [
         {"type": "heading", "text": "Thanks for your order", "align": "left"},
-        {"type": "text", "text": "Order #{number} · {when}"},
+        {"type": "text", "text": "Order #{number} · {when}", "color": "#5B6A62", "size": "small"},  # its grey kept
         {"type": "repeat", "source": "items", "show": ["{qty}× {name}", "total"]},
         {"type": "repeat", "source": "totals", "show": ["label", "value"]},
-        {"type": "card", "title": "", "text": "{message}", "when": "message"},
+        {"type": "card", "title": "", "text": "{message}", "color": "#F1F4F2", "when": "message"},
         {"type": "repeat", "source": "changes", "show": []},
-        {"type": "button", "text": "Review the changes", "href": "{order_url}"},
+        {"type": "button", "text": "Review the changes", "href": "{order_url}", "color": "#F4A93B"},
     ]
 
 
@@ -146,8 +149,9 @@ def test_switching_back_from_changed_html_reads_it_into_blocks(editor_client):
     answer = _save(editor_client, campaign, lang="en", form="email", html=html, mode="visual", from_html=True)
     assert answer["ok"]
     blocks = _plain(get_content(campaign, "en", "email").blocks)
-    assert blocks[:2] == [{"type": "heading", "text": "Carols night", "align": "left", "font": ""},
-                          {"type": "text", "text": "Hi {first_name}, join us."}]
+    assert blocks[:2] == [{"type": "heading", "text": "Carols night", "align": "left", "font": "", "color": "",
+                           "eyebrow": "", "accent": ""},
+                          {"type": "text", "text": "Hi {first_name}, join us.", "color": "", "size": ""}]
     # campaigns have no repeating lists: the loop stays as HTML instead of being dropped
     assert blocks[2]["type"] == "html" and "{% for item in rows %}" in blocks[2]["html"]
 
@@ -189,3 +193,33 @@ def test_designed_blocks_send_with_their_colours_and_words():
 def test_colours_that_are_not_colours_are_dropped():
     block = clean_blocks([{"type": "button", "text": "Go", "href": "#", "color": "red;background:url(x)"}])[0]
     assert block["color"] == ""
+
+
+# How Town Hall writes its emails (brand colours inline)
+TOWN_HALL_INVITATION = (
+    '<p style="margin:0 0 6px;font-size:13px;font-weight:700;text-transform:uppercase;color:#ac3509">You\'re invited</p>\n'
+    '<h1 style="font-size:26px;font-weight:800;color:#00434d">{{ event }}</h1>\n'
+    '<p style="margin:0 0 16px;font-weight:600;color:#3a5454">{{ role }} &middot; {{ date }}</p>\n'
+    '<div style="padding:16px 20px;border-radius:16px;background-color:#dff1f0;white-space:pre-line">{{ message }}</div>\n'
+    '<table role="presentation" style="width:100%;border-radius:16px;background-color:#dff1f0">\n'
+    '<tr><td style="padding:16px 20px 4px;text-transform:uppercase;color:#3a5454">Hours logged</td></tr>\n'
+    '<tr><td style="padding:0 20px 12px">{{ hours }}</td></tr>\n'
+    '{% if points %}<tr><td style="text-transform:uppercase">Impact points earned</td></tr>\n'
+    '<tr><td>{{ points }}</td></tr>{% endif %}\n</table>\n'
+    '<table role="presentation"><tr><td style="border-radius:999px;background-color:#ac3509"><a style="display:inline-block;'
+    'padding:14px 28px;color:#ffffff" href="{{ link }}">View invitation</a></td></tr></table>\n'
+    '<p style="margin:20px 0 0;font-size:14px;color:#3a5454">Can\'t make it? Cancel from the event page.</p>'
+)
+
+
+def test_an_apps_colours_labels_and_detail_boxes_are_kept():
+    assert _plain(html_to_blocks(TOWN_HALL_INVITATION)) == [
+        {"type": "heading", "text": "{event}", "align": "left", "color": "#00434D", "eyebrow": "You're invited",
+         "accent": "#AC3509"},
+        {"type": "text", "text": "*{role} · {date}*", "color": "#3A5454"},
+        {"type": "card", "title": "", "text": "{message}", "color": "#DFF1F0"},
+        {"type": "card", "title": "Hours logged", "text": "{hours}", "color": "#DFF1F0"},
+        {"type": "card", "title": "Impact points earned", "text": "{points}", "color": "#DFF1F0", "when": "points"},
+        {"type": "button", "text": "View invitation", "href": "{link}", "color": "#AC3509"},
+        {"type": "text", "text": "Can't make it? Cancel from the event page.", "color": "#3A5454", "size": "small"},
+    ]

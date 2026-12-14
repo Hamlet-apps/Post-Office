@@ -23,7 +23,7 @@ import html as html_lib
 import re
 from html.parser import HTMLParser
 
-from .render import TemplateNotAllowed, validate_jinja
+from .render import INK, TemplateNotAllowed, validate_jinja
 
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 INLINE = {"a", "abbr", "b", "big", "br", "cite", "code", "em", "font", "i", "kbd", "mark", "q", "s", "small", "span",
@@ -238,11 +238,15 @@ def _is_button_link(element):
         "background" in style or ("inline-block" in style and "padding" in style))
 
 
-def _button(link):
+def _button(link, box=None):
     text = inline(tokens(link.children)).strip()
     if not text or "\n" in text:
         raise CannotConvert("button text")
-    return {"type": "button", "text": text, "href": _href(link.attrs.get("href") or "")}
+    block = {"type": "button", "text": text, "href": _href(link.attrs.get("href") or "")}
+    colour = _colour(link, background=True) or (_colour(box, background=True) if box is not None else "")
+    if colour:
+        block["color"] = colour
+    return block
 
 
 def _lone(element):
@@ -260,9 +264,53 @@ def _align(element):
     return element.attrs.get("align") if element.attrs.get("align") in ("left", "center", "right") else "left"
 
 
-def _text_block(items):
+def _hex(value):
+    value = value.upper()
+    return "#" + "".join(c * 2 for c in value[1:]) if len(value) == 4 else value
+
+
+def _colour(element, background=False):
+    """The element's own text (or background) colour, as #RRGGBB, else ""."""
+    style = element.style()
+    pattern = r"background(?:-color)?:(#[0-9a-f]{6}|#[0-9a-f]{3})\b" if background else \
+        r"(?:^|;)color:(#[0-9a-f]{6}|#[0-9a-f]{3})\b"
+    m = re.search(pattern, style)
+    if m:
+        value = _hex(m.group(1))
+        return "" if not background and value == INK else value  # Post Office's own ink is no choice
+    bg = element.attrs.get("bgcolor") or ""
+    return _hex(bg) if background and re.fullmatch(r"#[0-9A-Fa-f]{6}|#[0-9A-Fa-f]{3}", bg) else ""
+
+
+def _small(element):
+    m = re.search(r"font-size:(\d+)px", element.style())
+    return bool(m) and int(m.group(1)) <= 14
+
+
+def _bold(element):
+    m = re.search(r"font-weight:(\d+|bold)", element.style())
+    return bool(m) and (m.group(1) == "bold" or int(m.group(1)) >= 600)
+
+
+def _text_block(items, element=None):
+    """A text block; with the element it came from, its colour, small size and bold (all of it) are kept, and a
+    small capitals line becomes a label (_eyebrow) that html_to_blocks puts on the heading after it."""
     text = inline(items).strip()
-    return [{"type": "text", "text": text}] if text else []
+    if not text:
+        return []
+    block = {"type": "text", "text": text}
+    if element is not None:
+        colour = _colour(element)
+        if "text-transform:uppercase" in element.style() and "\n" not in text:
+            block["_eyebrow"] = colour
+            return [block]
+        if colour:
+            block["color"] = colour
+        if _small(element):
+            block["size"] = "small"
+        if _bold(element) and "\n" not in text and "*" not in text:
+            block["text"] = f"*{text}*"
+    return [block]
 
 
 def _has_box(element):
@@ -276,6 +324,11 @@ PARTS = ("div", "p", "strong", "b", "h2", "h3", "h4")
 
 def _card(box):
     """A coloured box: two parts are a title and text, one part (or just text) is text."""
+    colour = _colour(box, background=True)
+    return [dict(b, color=colour) if colour else b for b in _card_parts(box)]
+
+
+def _card_parts(box):
     parts = [c for c in box.children if not _blank(c)]
     if len(parts) == 2 and all(isinstance(p, Element) and p.tag in PARTS and not _has_blocks(p) for p in parts):
         first, second = parts
@@ -363,11 +416,15 @@ def _table(table):
             cells = [c for c in rows[0].elements() if c.tag in ("td", "th")]
             out.append(_repeat_from(loop_var, source, [tokens(c.children) for c in cells]))
         return out
+    details = _details(table, body)
+    if details is not None:
+        return details
     if any(isinstance(t, tuple) for t in tokens(body.children)):
         raise CannotConvert("statements between rows")
     links = _find(table, "a")
     if len(links) == 1 and not _find(table, "img") and _is_button_link_or_boxed(links[0], table):
-        return [_button(links[0])]
+        boxed = next((td for td in _find(table, "td") if _has_box(td)), None)
+        return [_button(links[0], boxed)]
     one = _single_cell(table)
     if one is not None:
         if _has_box(one):
@@ -380,6 +437,47 @@ def _table(table):
             out.extend(_row(row.elements()[0]))
         return out
     raise CannotConvert("table layout")
+
+
+def _details(table, body):
+    """A coloured table of label rows (small capitals) each followed by its value, some maybe inside
+    {% if name %}: a box per label. None when the table isn't that."""
+    if not _has_box(table):
+        return None
+    colour = _colour(table, background=True)
+    out, label, when = [], None, ""
+    for item in tokens(body.children):
+        if _blank(item):
+            continue
+        if isinstance(item, tuple):
+            word = _word(item)
+            head = IF_RE.match(item[1])
+            if word == "if" and head and not when and label is None:
+                when = head.group(1)
+            elif word == "endif" and when and label is None:
+                when = ""
+            else:
+                return None
+            continue
+        if not (isinstance(item, Element) and item.tag == "tr"):
+            return None
+        cells = item.elements()
+        if len(cells) != 1 or cells[0].tag not in ("td", "th") or _has_blocks(cells[0]):
+            return None
+        cell = cells[0]
+        if label is None:
+            if "text-transform:uppercase" not in cell.style():
+                return None
+            label = inline(tokens(cell.children)).strip()
+            continue
+        block = {"type": "card", "title": label, "text": inline(tokens(cell.children)).strip()}
+        if colour:
+            block["color"] = colour
+        if when:
+            block["when"] = when
+        out.append(block)
+        label = None
+    return out if out and label is None and not when else None
 
 
 def _is_button_link_or_boxed(link, table):
@@ -410,7 +508,8 @@ def _texts(element):
 def _row(cell):
     """One layout row (what HTML mode shows for one block): its blocks, paragraphs kept together in one text block."""
     blocks = convert_flow(tokens(cell.children))
-    if len(blocks) > 1 and all(b["type"] == "text" for b in blocks) and len({b.get("when", "") for b in blocks}) == 1:
+    if len(blocks) > 1 and all(b["type"] == "text" and set(b) <= {"type", "text", "when"} for b in blocks) \
+            and len({b.get("when", "") for b in blocks}) == 1:
         merged = {"type": "text", "text": "\n\n".join(b["text"] for b in blocks)}
         if blocks[0].get("when"):
             merged["when"] = blocks[0]["when"]
@@ -437,11 +536,11 @@ def _list(element):
     return [{"type": "text", "text": "\n".join(lines)}] if lines else []
 
 
-MARKED = {"heading": ("align", "font"), "button": ("color",), "card": ("color",),
+MARKED = {"heading": ("align", "font", "color", "accent"), "text": ("color", "size"), "button": ("color",), "card": ("color",),
           "banner": ("color", "accent", "font"), "date": ("color",), "chips": ("color",)}
 
 
-TEXT_FIELDS = {"heading": ("text",), "button": ("text",), "card": ("title", "text"),
+TEXT_FIELDS = {"heading": ("text", "eyebrow"), "text": ("text",), "button": ("text",), "card": ("title", "text"),
                "banner": ("eyebrow", "title", "text"), "date": ("month", "day", "title", "text"), "chips": ("label",)}
 
 
@@ -481,14 +580,19 @@ def _element(element):
         return _marked(element)
     if tag in ("h1", "h2", "h3", "h4", "h5", "h6"):
         text = inline(tokens(element.children)).strip()
-        return [{"type": "heading", "text": text, "align": _align(element)}] if text else []
+        if not text:
+            return []
+        block = {"type": "heading", "text": text, "align": _align(element)}
+        if _colour(element):
+            block["color"] = _colour(element)
+        return [block]
     if tag == "p":
         lone = _lone(element)
         if lone is not None and _is_button_link(lone):
             return [_button(lone)]
         if lone is not None and lone.tag == "img":
             return _image(lone)
-        return _text_block(tokens(element.children))
+        return _text_block(tokens(element.children), element)
     if tag == "img":
         return _image(element)
     if tag == "a":
@@ -629,6 +733,27 @@ def _top_level(items):
                 yield item
 
 
+def _eyebrows(blocks):
+    """A label line (small capitals) right before a heading becomes the heading's label; elsewhere it stays text."""
+    out = []
+    for n, block in enumerate(blocks):
+        if "_eyebrow" not in block:
+            out.append(block)
+            continue
+        colour = block.pop("_eyebrow")
+        after = blocks[n + 1] if n + 1 < len(blocks) else None
+        if after and after["type"] == "heading" and not after.get("eyebrow") and after.get("when") == block.get("when"):
+            after["eyebrow"] = block["text"]
+            if colour:
+                after["accent"] = colour
+            continue
+        if colour:
+            block["color"] = colour
+        block["size"] = "small"
+        out.append(block)
+    return out
+
+
 def _merge_html(blocks):
     out = []
     for block in blocks:
@@ -675,7 +800,7 @@ def html_to_blocks(source):
                     blocks.append({"type": "html", "html": serialize(row)})
         else:
             blocks = convert_flow(tokens(root.children))
-        blocks = _merge_html(blocks)
+        blocks = _merge_html(_eyebrows(blocks))
         for block in blocks:
             if block["type"] == "html":
                 validate_jinja(block["html"])

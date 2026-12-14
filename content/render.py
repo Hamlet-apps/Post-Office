@@ -288,13 +288,28 @@ def render_block(block, context, *, warnings, labels=None, mode="fill", track=No
 
     if kind == "heading":
         align = block.get("align") if block.get("align") in ("left", "center", "right") else "left"
-        settings_mark = mark(type="heading", align=align, font="serif") if block.get("font") == "serif" else ""
-        return (f'<h1{settings_mark}{field("text") if settings_mark else ""} style="margin:0;font-family:{font_of(block)};'
-                f'font-size:26px;line-height:1.25;font-weight:700;color:{INK};text-align:{align}">{rich(block.get("text"))}</h1>')
+        styled = any(block.get(k) for k in ("font", "color", "accent", "eyebrow"))
+        own = mark(type="heading", align=align, font=block.get("font"), color=block.get("color"),
+                   accent=block.get("accent")) if styled else ""
+        title = (f'<h1{field("text") if own else ""} style="margin:0;font-family:{font_of(block)};font-size:26px;'
+                 f'line-height:1.25;font-weight:700;color:{colour(block.get("color"), INK)};text-align:{align}">'
+                 f'{rich(block.get("text"))}</h1>')
+        if not (block.get("eyebrow") or "").strip():
+            return f'<div{own}>{title}</div>' if own else title
+        eyebrow = (f'<div{field("eyebrow")} style="margin:0 0 6px;font-family:{FONT};font-size:13px;font-weight:700;'
+                   f'letter-spacing:.08em;text-transform:uppercase;color:{colour(block.get("accent"), ACCENT)};'
+                   f'text-align:{align}">{rich(block.get("eyebrow"))}</div>')
+        return f'<div{own}>{eyebrow}{title}</div>'
     if kind == "text":
+        ink = colour(block.get("color"), INK)
+        size = "14px" if block.get("size") == "small" else "16px"
+        if marks and (block.get("color") or block.get("size")):
+            return (f'<div{mark(type="text", color=block.get("color"), size=block.get("size"))}{field("text")} '
+                    f'style="font-family:{FONT};font-size:{size};line-height:1.55;color:{ink}">'
+                    f'{"<br><br>".join(rich(p) for p in _paragraphs(block.get("text") or ""))}</div>')
         paras = _paragraphs(fill(block.get("text")))
         return "".join(
-            f'<p style="margin:0 0 12px;font-family:{FONT};font-size:16px;line-height:1.55;color:{INK}">'
+            f'<p style="margin:0 0 12px;font-family:{FONT};font-size:{size};line-height:1.55;color:{ink}">'
             f'{inline_html(p, track, link_style).replace(chr(10), "<br>")}</p>' for p in paras
         ) or ""
     if kind == "image":
@@ -481,7 +496,8 @@ def blocks_to_text(blocks, context, warnings=None):
         kind = block.get("type")
         fill = lambda v: strip_marks(fill_placeholders(v or "", context, warnings))  # noqa: E731
         if kind == "heading":
-            out.append(fill(block.get("text")).upper())
+            eyebrow = fill(block.get("eyebrow")).strip()
+            out.append((eyebrow + "\n" if eyebrow else "") + fill(block.get("text")).upper())
         elif kind == "text":
             out.append(fill(block.get("text")))
         elif kind == "image" and block.get("alt"):

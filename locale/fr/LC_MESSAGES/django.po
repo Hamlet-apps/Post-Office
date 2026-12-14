@@ -4849,3 +4849,18 @@ msgstr "Gratuit"
 
 msgid "All ages"
 msgstr "Tous âges"
+
+msgid "Label above it (optional)"
+msgstr "Étiquette au-dessus (facultatif)"
+
+msgid "Label colour"
+msgstr "Couleur de l’étiquette"
+
+msgid "Size"
+msgstr "Taille"
+
+msgid "Normal"
+msgstr "Normal"
+
+msgid "Small"
+msgstr "Petit"

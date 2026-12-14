@@ -117,8 +117,10 @@ safe to repeat.
       }
     ]}
 
-Blocks are what staff edit in the visual editor: `heading` (`text`, `align`),
-`text` (`text`: line breaks kept, `*bold*`, `_italic_`, `[label](url)`),
+Blocks are what staff edit in the visual editor: `heading` (`text`, `align`,
+`color`, and an optional small `eyebrow` label above it in `accent`),
+`text` (`text`: line breaks kept, `*bold*`, `_italic_`, `[label](url)`;
+`color`, `"size": "small"`),
 `button` (`text`, `href`, `color`), `image` (`src`, `alt`, `href`), `card`
 (`title`, `text`, `color`), `banner` (a coloured box at the top: `eyebrow`,
 `title`, `text`, `color`, `accent`), `date` (a calendar tile: `month`, `day`,
@@ -140,7 +142,10 @@ nothing else. Subjects use `{variable}`. Post Office turns it into blocks so
 staff can edit it visually: headings, paragraphs, button-styled links,
 pictures, coloured boxes, `{% for %}` rows and `{% if variable %}` around
 blocks become their blocks, and anything else stays as an `html` block, so
-nothing is lost. Your own styling of those pieces gives way to Post Office's.
+nothing is lost. Your colours are kept (headings, text, buttons, boxes), small
+grey text stays small and grey, a small capitals line right above a heading
+becomes its label, and a coloured table of label rows each followed by a value
+becomes a box per label. Other styling gives way to Post Office's.
 
 Two more keys a definition may carry:
 

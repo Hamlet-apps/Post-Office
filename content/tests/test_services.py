@@ -121,6 +121,7 @@ def test_clean_blocks_keeps_known_fields_and_gives_every_block_an_id():
         "not a block",
     ])
     assert [b["type"] for b in blocks] == ["heading", "text"]  # no repeat blocks outside app templates
-    assert blocks[0] == {"id": "b1", "type": "heading", "text": "Hello", "align": "left", "font": ""}
+    assert blocks[0] == {"id": "b1", "type": "heading", "text": "Hello", "align": "left", "font": "", "color": "",
+                         "eyebrow": "", "accent": ""}
     assert blocks[1]["id"] != "b1"
     assert clean_blocks([{"type": "repeat", "source": "order.items", "show": ["name"]}], allow_repeat=True)[0]["show"] == ["name"]

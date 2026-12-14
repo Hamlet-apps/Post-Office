@@ -195,6 +195,10 @@ canvas is always rendered by the server with content.render.
                   <input id="ed-f-heading" type="text" class="po-input" x-model="cur.text" @input="touch()" data-insertable data-main :readonly="!editable">
                 </div>
                 <div class="po-field">
+                  <label for="ed-f-headlabel">{% trans "Label above it (optional)" %}</label>
+                  <input id="ed-f-headlabel" type="text" class="po-input" x-model="cur.eyebrow" @input="touch()" data-insertable :readonly="!editable">
+                </div>
+                <div class="po-field">
                   <span class="po-label">{% trans "Align" %}</span>
                   <div class="po-seg po-seg--ground" role="group" aria-label="{% trans 'Align' %}">
                     <button type="button" :aria-pressed="(cur.align || 'left') === 'left' ? 'true' : 'false'" @click="setField('align', 'left')" :disabled="!editable">{% trans "Left" %}</button>
@@ -209,14 +213,28 @@ canvas is always rendered by the server with content.render.
                     <button type="button" :aria-pressed="cur.font === 'serif' ? 'true' : 'false'" @click="setField('font', 'serif')" :disabled="!editable">{% trans "Classic" %}</button>
                   </div>
                 </div>
+                {% trans "Colour" as l %}{% include "content/_colour.html" with field="color" label=l default="#1B1F2A" %}
+                <template x-if="(cur.eyebrow || '').trim()">
+                  <div>{% trans "Label colour" as l %}{% include "content/_colour.html" with field="accent" label=l default="#0B7A85" %}</div>
+                </template>
               </div>
             </template>
 
             <template x-if="cur.type === 'text'">
-              <div class="po-field">
-                <label for="ed-f-text">{% trans "Text" %}</label>
-                <textarea id="ed-f-text" class="po-textarea ed-panel__text" x-model="cur.text" @input="touch()" data-insertable data-main :readonly="!editable"></textarea>
-                <span class="po-hint">{% trans "Line breaks are kept. Use *bold*, _italic_ and [link text](https://address)." %}</span>
+              <div class="po-stack">
+                <div class="po-field">
+                  <label for="ed-f-text">{% trans "Text" %}</label>
+                  <textarea id="ed-f-text" class="po-textarea ed-panel__text" x-model="cur.text" @input="touch()" data-insertable data-main :readonly="!editable"></textarea>
+                  <span class="po-hint">{% trans "Line breaks are kept. Use *bold*, _italic_ and [link text](https://address)." %}</span>
+                </div>
+                <div class="po-field">
+                  <span class="po-label">{% trans "Size" %}</span>
+                  <div class="po-seg po-seg--ground" role="group" aria-label="{% trans 'Size' %}">
+                    <button type="button" :aria-pressed="cur.size !== 'small' ? 'true' : 'false'" @click="setField('size', '')" :disabled="!editable">{% trans "Normal" %}</button>
+                    <button type="button" :aria-pressed="cur.size === 'small' ? 'true' : 'false'" @click="setField('size', 'small')" :disabled="!editable">{% trans "Small" %}</button>
+                  </div>
+                </div>
+                {% trans "Colour" as l %}{% include "content/_colour.html" with field="color" label=l default="#1B1F2A" %}
               </div>
             </template>
 

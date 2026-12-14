@@ -399,8 +399,8 @@
       makeBlock: function (type, extra) {
         var d = this.i18n.defaults || {};
         var fields = {
-          heading: { text: d.heading || "", align: "left", font: "" },
-          text: { text: d.text || "" },
+          heading: { text: d.heading || "", align: "left", font: "", color: "", eyebrow: "", accent: "" },
+          text: { text: d.text || "", color: "", size: "" },
           image: { src: "", alt: "", href: null },
           button: { text: d.button || "", href: "", color: "" },
           card: { title: d.card_title || "", text: d.card_text || "", color: "" },

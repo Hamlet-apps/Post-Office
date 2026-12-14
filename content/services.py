@@ -22,8 +22,8 @@ from .render import BLOCK_TYPES, HEX_RE
 
 # The fields each block type keeps (spec section 9). Anything else is dropped on save.
 BLOCK_FIELDS = {
-    "heading": ("text", "align", "font"),
-    "text": ("text",),
+    "heading": ("text", "align", "font", "color", "eyebrow", "accent"),
+    "text": ("text", "color", "size"),
     "image": ("src", "alt", "href"),
     "button": ("text", "href", "color"),
     "card": ("title", "text", "color"),
@@ -69,6 +69,8 @@ def clean_blocks(blocks, allow_repeat=False):
                 block[name] = value if isinstance(value, str) and HEX_RE.match(value) else ""
             elif name == "font":
                 block[name] = "serif" if value == "serif" else ""
+            elif name == "size":
+                block[name] = "small" if value == "small" else ""
             elif name == "href" and kind == "image":
                 block[name] = str(value).strip() if value else None
             else:
