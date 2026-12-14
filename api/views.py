@@ -404,16 +404,24 @@ def _campaign_content(value):
 
     if not isinstance(value, dict) or not value:
         raise ApiError("invalid", "content is an object of languages, each with an email (and a notification).")
+    have = set(Language.objects.values_list("code", flat=True))
+    kept, skipped = {}, []
     for code, forms in value.items():
-        if not isinstance(forms, dict) or not Language.objects.filter(code=code).exists():
-            raise ApiError("invalid", f"content.{code}: not a language Post Office has, or not an object.")
+        if not isinstance(forms, dict):
+            raise ApiError("invalid", f"content.{code}: not an object.")
+        if code not in have:
+            skipped.append(code)  # a language this Post Office doesn't write; readers get the default
+            continue
+        kept[code] = forms
         email = forms.get("email")
         if isinstance(email, dict) and email.get("html"):
             try:
                 validate_jinja(str(email["html"]))
             except TemplateNotAllowed as exc:
                 raise ApiError("invalid", f"content.{code}.email.html: {exc}") from exc
-    return value
+    if not kept:
+        raise ApiError("invalid", "content has none of the languages Post Office writes: " + ", ".join(sorted(have)) + ".")
+    return kept, skipped
 
 
 @endpoint(["POST"])
@@ -436,9 +444,9 @@ def campaigns(request):
     existing = Campaign.objects.filter(building=building, idempotency_key=key).first()
     if existing is not None:
         return Response(_campaign_answer(existing))
-    written = data.get("content")
+    written, skipped = data.get("content"), []
     if written is not None:
-        written = _campaign_content(written)
+        written, skipped = _campaign_content(written)
     template = None
     if data.get("template") or written is None:
         template = Template.objects.filter(key=_text(data, "template", required=True, limit=120), kind="campaign").first()
@@ -494,7 +502,9 @@ def campaigns(request):
         ok, problems = checks.can_schedule(campaign, links=False)
         if ok:
             campaign_services.schedule(campaign, at or timezone.now())
-    return Response(_campaign_answer(campaign, problems), status=201)
+    answer = _campaign_answer(campaign, problems)
+    answer["skipped_languages"] = skipped
+    return Response(answer, status=201)
 
 
 # --------------------------------------------------------------------------- push members

@@ -214,5 +214,10 @@ def test_an_app_writes_a_campaign_itself_in_each_language(pavilion, smtp):
 
     bad = dict(body, idempotency_key="event-10", content={"en": {"email": {"subject": "x", "html": "{{ x|upper }}"}}})
     assert client.post("/api/v1/campaigns", bad, format="json").status_code == 400
+    elsewhere = dict(body, idempotency_key="event-12", content={**body["content"], "de": {"email": {"subject": "x", "html": "<p>x</p>"}}})
+    answer = client.post("/api/v1/campaigns", elsewhere, format="json").json()
+    assert answer["skipped_languages"] == ["de"]  # a language this Post Office doesn't write is left out
+    only = dict(body, idempotency_key="event-13", content={"de": {"email": {"subject": "x", "html": "<p>x</p>"}}})
+    assert client.post("/api/v1/campaigns", only, format="json").status_code == 400
     nameless = dict(body, idempotency_key="event-11", name="")
     assert client.post("/api/v1/campaigns", nameless, format="json").status_code == 400

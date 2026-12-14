@@ -222,7 +222,9 @@ Answer: `201` with `{"id": "cmp_9", "state": "scheduled", "name": "...", "lists"
 - Instead of a template, or over some of its languages, you may write the
   newsletter yourself: `"content": {"en": {"email": {"subject": "...", "html": "..."}}, "uk": {...}}`
   (the same shape as a template's content in section 1; `name` is then
-  required). Use this when your wording changes with every send, such as an
+  required). Languages Post Office doesn't write are left out and listed in
+  the answer's `skipped_languages`; their readers get the default language.
+  Use this when your wording changes with every send, such as an
   event's details in each language. Post Office still adds its layout, the
   unsubscribe footer and click tracking.
 - `lists` are campaign lists you may use: your own and the ones staff made
