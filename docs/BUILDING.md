@@ -101,3 +101,19 @@ Run things with the project's virtualenv from the repository root:
 pytest + pytest-django, in `<app>/tests/test_*.py`. Every "Done when" check in spec section 16
 that falls in your area gets a test. Never call the network in tests: patch `smtplib`, `httpx`
 and `TelegramClient`. `core/tests/test_foundation.py` shows the style.
+
+## Commits and releases
+
+Releases are made by Release Please (`.github/workflows/release-please.yml`) from commit messages, like Pavilion
+and Town Hall, so every commit on `main` must start with a [Conventional Commits](https://www.conventionalcommits.org/)
+type, scoped to the area it touches:
+
+- `feat(settings): connect buildings with one click` - something new a user can see or use (minor: 0.1.0 → 0.2.0)
+- `fix(outbox): failed messages no longer show as queued` - a bug fix (patch: 0.1.0 → 0.1.1)
+- `feat(api)!: …` plus a `BREAKING CHANGE: <what the person upgrading has to do>` line in the body - an upgrade that
+  needs manual work, such as a changed `/api/v1/` contract or a renamed env setting. While Post Office is below 1.0
+  this bumps the minor version (`bump-minor-pre-major`); 1.0.0 is released on purpose.
+- `chore:`, `docs:`, `refactor:`, `style:`, `test:`, `ci:`, `build:`, `perf:` - no release on their own
+
+The description after the colon is what goes into the CHANGELOG, so write it for the people running Post Office.
+Never edit `version.txt`, `CHANGELOG.md` or `.release-please-manifest.json` by hand.
