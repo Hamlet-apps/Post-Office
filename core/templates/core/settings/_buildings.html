@@ -29,17 +29,23 @@
       <span class="po-small po-muted">{% if b.last_seen_at %}{% timezone org.tz %}{% blocktrans with when=b.last_seen_at|date:"M j, g:i A" %}Last sent {{ when }}{% endblocktrans %}{% endtimezone %}{% else %}{% trans "Has not sent anything yet" %}{% endif %}</span>
       {% if b.connected %}
       <span class="po-tag po-tag--ok">{% icon "check" 14 2.8 %}{% trans "Connected" %}</span>
+      {% if b.base_url %}
+      <form method="post" action="{% url 'settings_building_reconnect' b.public_id %}">{% csrf_token %}
+        <button class="po-btn po-btn--sm" title="{% trans 'Approve it again in the app; it gets a new key' %}">{% icon "refresh" %}{% trans "Reconnect" %}</button>
+      </form>
+      {% else %}
       <form method="post" action="{% url 'settings_building_rotate' b.public_id %}"
             data-confirm="{% blocktrans with name=b.name %}Give {{ name }} a new key? Its current key stops working at once, so {{ name }} cannot send until you paste the new key into it.{% endblocktrans %}">{% csrf_token %}
         <button class="po-btn po-btn--sm">{% icon "refresh" %}{% trans "New key" %}</button>
       </form>
+      {% endif %}
       <form method="post" action="{% url 'settings_building_disconnect' b.public_id %}"
             data-confirm="{% blocktrans with name=b.name %}Disconnect {{ name }}? It will not be able to send messages through Post Office. Its templates and past messages stay.{% endblocktrans %}">{% csrf_token %}
         <button class="po-btn po-btn--danger po-btn--sm">{% trans "Disconnect" %}</button>
       </form>
       {% else %}
       <span class="po-tag">{% icon "close" 14 2.4 %}{% trans "Not connected" %}</span>
-      <form method="post" action="{% url 'settings_building_rotate' b.public_id %}">{% csrf_token %}
+      <form method="post" action="{% if b.base_url %}{% url 'settings_building_reconnect' b.public_id %}{% else %}{% url 'settings_building_rotate' b.public_id %}{% endif %}">{% csrf_token %}
         <button class="po-btn po-btn--sm">{% icon "key" %}{% trans "Connect again" %}</button>
       </form>
       <form method="post" action="{% url 'settings_building_remove' b.public_id %}"
@@ -54,30 +60,50 @@
   <div class="po-notice po-notice--plain">{% icon "building" %}<span>{% trans "No building is connected yet. Connect Town Hall, Pavilion or Bell Tower so it can send its messages through Post Office." %}</span></div>
   {% endif %}
 
-  <details class="st-details"{% if errors.bld %} open{% endif %}>
+  {% if form.bld.invited %}
+  <div class="po-notice po-notice--plain" role="status">{% icon "building" %}<span>{% blocktrans with address=form.bld.base_url %}{{ address }} asked to connect to Post Office. Press Connect to approve it there.{% endblocktrans %}</span></div>
+  {% endif %}
+  <details class="st-details"{% if errors.bld or errors.bldkey or form.bld.invited %} open{% endif %}>
     <summary class="po-btn st-tintbtn po-btn--sm">{% icon "plus" %}{% trans "Connect a building" %}</summary>
     <form method="post" action="{% url 'settings_building_connect' %}" class="po-stack st-details__body" novalidate>
       {% csrf_token %}
-      <div class="po-fieldrow">
-        <div class="po-field st-kind">
-          <label for="st-bkind">{% trans "Building" %}</label>
-          <select id="st-bkind" class="po-select" name="kind">{% for value, label in building_kinds %}<option value="{{ value }}"{% if form.bld.kind == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
-        </div>
-        <div class="po-field">
-          <label for="st-bname">{% trans "Name" %}</label>
-          <input id="st-bname" class="po-input" name="name" value="{{ form.bld.name }}" placeholder="Town Hall" maxlength="120" required{% if errors.bld.name %} aria-invalid="true" aria-describedby="st-bname-e"{% endif %}>
-          {% if errors.bld.name %}<span class="po-error" id="st-bname-e">{{ errors.bld.name }}</span>{% endif %}
-        </div>
-        <div class="po-field">
-          <label for="st-burl">{% trans "Address" %}</label>
-          <input id="st-burl" class="po-input po-input--mono" name="base_url" value="{{ form.bld.base_url }}" placeholder="https://townhall.example.org" maxlength="200">
-        </div>
+      {% if form.bld.return_to %}<input type="hidden" name="return_to" value="{{ form.bld.return_to }}">{% endif %}
+      <div class="po-field">
+        <label for="st-burl">{% trans "The app's address" %}</label>
+        <input id="st-burl" class="po-input po-input--mono" name="base_url" value="{{ form.bld.base_url }}" placeholder="https://pavilion.example.org" maxlength="200" required{% if errors.bld.base_url %} aria-invalid="true" aria-describedby="st-burl-e"{% endif %}>
+        {% if errors.bld.base_url %}<span class="po-error" id="st-burl-e">{{ errors.bld.base_url }}</span>{% endif %}
       </div>
       <div class="po-flex po-flex--between">
-        <span class="po-hint">{% trans "You get a key to paste into the building. It is shown once." %}</span>
-        <button class="po-btn po-btn--teal po-btn--sm">{% icon "key" %}{% trans "Connect and show the key" %}</button>
+        <span class="po-hint">{% trans "You go to the app to sign in and approve, then come back here." %}</span>
+        <button class="po-btn po-btn--teal po-btn--sm">{% icon "external" %}{% trans "Connect" %}</button>
       </div>
     </form>
+
+    <details class="st-details"{% if errors.bldkey %} open{% endif %}>
+      <summary class="po-btn po-btn--ghost po-btn--sm">{% trans "The app has no Connect screen? Use a key instead" %}</summary>
+      <form method="post" action="{% url 'settings_building_key' %}" class="po-stack st-details__body" novalidate>
+        {% csrf_token %}
+        <div class="po-fieldrow">
+          <div class="po-field st-kind">
+            <label for="st-bkind">{% trans "Building" %}</label>
+            <select id="st-bkind" class="po-select" name="kind">{% for value, label in building_kinds %}<option value="{{ value }}"{% if form.bldkey.kind == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+          </div>
+          <div class="po-field">
+            <label for="st-bname">{% trans "Name" %}</label>
+            <input id="st-bname" class="po-input" name="name" value="{{ form.bldkey.name }}" placeholder="Bell Tower" maxlength="120" required{% if errors.bldkey.name %} aria-invalid="true" aria-describedby="st-bname-e"{% endif %}>
+            {% if errors.bldkey.name %}<span class="po-error" id="st-bname-e">{{ errors.bldkey.name }}</span>{% endif %}
+          </div>
+          <div class="po-field">
+            <label for="st-bkurl">{% trans "Address" %}</label>
+            <input id="st-bkurl" class="po-input po-input--mono" name="base_url" value="{{ form.bldkey.base_url }}" placeholder="https://belltower.example.org" maxlength="200">
+          </div>
+        </div>
+        <div class="po-flex po-flex--between">
+          <span class="po-hint">{% trans "You get a key to paste into the app. It is shown once." %}</span>
+          <button class="po-btn po-btn--sm">{% icon "key" %}{% trans "Show a key to paste" %}</button>
+        </div>
+      </form>
+    </details>
   </details>
 
   <hr class="po-divider">

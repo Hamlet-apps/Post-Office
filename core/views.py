@@ -6,6 +6,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
@@ -242,26 +243,21 @@ def _setup_channels(request, org):
 
 
 def _setup_buildings(request, org):
-    new_key = None
-    new_building = None
     error = ""
+    address = ""
     if request.method == "POST":
         if "finish" in request.POST:
             org.setup_complete = True
             org.save(update_fields=["setup_complete", "updated_at"])
             messages.success(request, _("Your post office is open."))
             return redirect("dashboard")
-        name = request.POST.get("name", "").strip()
-        kind = request.POST.get("kind", "other")
-        if not name:
-            error = _("Give the building a name.")
-        else:
-            new_building = Building.objects.create(
-                name=name, kind=kind if kind in dict(Building.KIND_CHOICES) else "other",
-                base_url=request.POST.get("base_url", "").strip(),
-            )
-            new_key = new_building.issue_key()
+        from . import linking
+
+        address = request.POST.get("base_url", "").strip()
+        try:
+            return redirect(linking.start(request, address, back=reverse("setup_step", args=[4])))
+        except linking.LinkError as exc:
+            error = str(exc)
     return _render_step(
-        request, 4, org, buildings=Building.objects.all(), kinds=Building.KIND_CHOICES,
-        new_key=new_key, new_building=new_building, error=error, now=timezone.now(),
+        request, 4, org, buildings=Building.objects.exclude(key_hash=""), address=address, error=error, now=timezone.now(),
     )

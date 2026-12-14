@@ -10,8 +10,10 @@ building's key:
 
     Authorization: Bearer po_bld_...
 
-An owner creates the building and its key in Post Office under Settings. The key
-is shown once. A key that is not a building key (an API key with a scope) can
+The building gets its key when an owner connects it from Post Office's
+Settings and approves it in the building (section 0). An app without that
+approval screen can be given a key by hand instead (Settings, "Use a key
+instead"), shown once to be pasted in. A key that is not a building key (an API key with a scope) can
 only do what its scope allows: `send` may call `/messages`, `subscribe` may call
 `/subscribe`, `all` may do both. Everything else below needs the building key.
 
@@ -23,6 +25,70 @@ Limit: 60 requests per second per key. Beyond that the answer is `429` with the
 code `throttled`; wait a second and continue.
 
 Ids in addresses and answers are public ids (`p_2041`, `msg_17`), never database keys.
+
+## 0. Let Post Office connect
+
+An owner opens Post Office's Settings, Connected buildings, types your address
+and presses Connect. Post Office sends them to your approval screen; they
+approve, and Post Office hands your building its key, server to server. Your
+building needs three addresses.
+
+### 0a. Discovery: `GET <your address>/.well-known/post-office`
+
+No authentication:
+
+    {"name": "Maple Grove Café", "kind": "pavilion",
+     "authorize_url": "/post-office/authorize", "token_url": "/post-office/v1/token"}
+
+`kind` is `town_hall`, `pavilion`, `bell_tower` or `other`. The two addresses may
+be full addresses or paths starting with `/`.
+
+### 0b. Approval screen: `GET <authorize_url>`
+
+Post Office sends the owner's browser here with:
+
+| Parameter | |
+| --- | --- |
+| `callback` | Where to send the browser back: Post Office's `/settings/buildings/callback/` |
+| `state` | Send it back unchanged |
+| `name` | The organization's name in Post Office, to show |
+| `post_office` | Post Office's address, to show |
+
+Ask them to sign in if they are not, and let only people who may change your
+settings approve. Show who is asking and its host (from `callback`), and two
+buttons. **Approve** redirects to `callback?code=<one-time code>&state=<state>`;
+**Cancel** redirects to `callback?error=access_denied&state=<state>`. Keep only a
+hash of the code with the callback's host; it works once, for 10 minutes.
+
+### 0c. Receiving the key: `POST <token_url>`
+
+Post Office calls this right after the owner comes back, with JSON:
+
+    {"code": "<the code>", "api_key": "po_bld_...", "api_url": "https://<post office>/api/v1/",
+     "name": "Maple Grove Community Centre", "post_office": "https://<post office>"}
+
+Check the code (unused, not expired) and that `api_url` is on the host the
+owner approved. Store `api_key` encrypted, with `api_url` and `name`; a new
+connection replaces the previous one. Answer `200` with
+`{"name": "<your name>", "kind": "pavilion"}`. Answer `400` with
+`{"error": {"code": "invalid_code", "message": "..."}}` for a wrong, used or
+expired code; Post Office then keeps nothing and says the connection failed.
+
+Post Office saves the key only after your `200`. Connecting a building it
+already knows (same host) gives that building a new key; until then the old
+one keeps working. Then register your templates (section 1).
+
+### 0d. Starting from your app
+
+Your settings can offer a "Connect to Post Office" button too. Ask for Post
+Office's address, then send the browser to:
+
+    GET https://<post office>/settings/buildings/connect/?address=<your address>&return_to=<your settings page>
+
+The owner signs in to Post Office if needed and presses Connect on the form it
+opens; the rest is 0b and 0c. Afterwards they come back to `return_to` (only if
+it is on your own host) with `?post_office=connected` or `?post_office=failed`
+added, for you to show.
 
 ## 1. Register your templates
 
@@ -50,6 +116,12 @@ safe to repeat.
         }
       }
     ]}
+
+Instead of `blocks`, email content may be `"html"`: a fragment of HTML that
+Post Office puts inside its own email layout (header, footer, unsubscribe
+reason). It may use `{{ variable }}`, `{% for item in list %}...{% endfor %}`
+and `{% if variable %}...{% else %}...{% endif %}` (also `not`, `and`, `or`);
+nothing else. Subjects use `{variable}`.
 
 A bare list of definitions is accepted too. Answer: `{"created": 1, "updated": 0, "kept": 0}`.
 

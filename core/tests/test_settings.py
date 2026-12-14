@@ -134,8 +134,8 @@ def test_missing_translation_choice_is_saved(client):
 
 # --------------------------------------------------------------------------- buildings
 
-def test_connecting_a_building_shows_its_key_once(client):
-    response = client.post("/settings/buildings/connect/", {"name": "Town Hall", "kind": "town_hall",
+def test_a_building_without_a_connect_screen_gets_a_key_shown_once(client):
+    response = client.post("/settings/buildings/key/", {"name": "Town Hall", "kind": "town_hall",
                                                             "base_url": "townhall.maplegrove.example"})
     building = Building.objects.get()
     key = re.search(r'value="(po_bld_[^"]+)"', response.content.decode()).group(1)
@@ -160,7 +160,8 @@ def test_a_connected_building_cannot_be_removed_directly(client):
     building.issue_key()
     client.post(f"/settings/buildings/{building.public_id}/remove/")
     assert Building.objects.filter(pk=building.pk).exists()
-    assert client.post("/settings/buildings/connect/", {"name": ""}).status_code == 422
+    assert client.post("/settings/buildings/key/", {"name": ""}).status_code == 422
+    assert client.post("/settings/buildings/connect/", {"base_url": ""}).status_code == 422
 
 
 # --------------------------------------------------------------------------- consent

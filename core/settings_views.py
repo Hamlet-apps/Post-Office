@@ -22,6 +22,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_POST
 
+from . import linking
 from .models import KNOWN_LANGUAGES, ApiKey, Building, Language, Organization, TeamMember
 from .permissions import role_required
 from .views import COMMON_TIMEZONES
@@ -230,16 +231,66 @@ def language_missing(request):
 # --------------------------------------------------------------------------- connected buildings
 
 @role_required("owner")
-@require_POST
 def building_connect(request):
+    """Connect with one click: off to the building's own approval screen (core/linking.py).
+
+    A building can start it too: its "Connect to Post Office" button links here (GET) with `address` (its own) and
+    `return_to` (its settings page), and the owner presses Connect on the form it opens.
+    """
+    if request.method != "POST":
+        address = request.GET.get("address", "").strip()[:200]
+        return_to = request.GET.get("return_to", "").strip()[:500]
+        return _render(request, focus="st-bld", form={"bld": {"base_url": address, "return_to": return_to, "invited": bool(address)}})
+    address = request.POST.get("base_url", "").strip()
+    return_to = request.POST.get("return_to", "").strip()
+    try:
+        return redirect(linking.start(request, address, back=reverse("settings") + "#st-bld", return_to=return_to))
+    except linking.LinkError as exc:
+        return _render(request, status=422, focus="st-bld", errors={"bld": {"base_url": str(exc)}},
+                       form={"bld": {"base_url": address, "return_to": return_to}})
+
+
+@role_required("owner")
+@require_POST
+def building_reconnect(request, building_id):
+    """Run the approval again for a building with an address: it gets a new key once it is approved."""
+    building = Building.get_by_public_id(building_id)
+    try:
+        return redirect(linking.start(request, building.base_url, back=reverse("settings") + "#st-bld", building=building))
+    except linking.LinkError as exc:
+        messages.error(request, str(exc))
+        return _back("st-bld")
+
+
+@role_required("owner")
+def building_callback(request):
+    """The building sends the owner back here after its approval screen."""
+    back = linking.pending(request).get("back") or reverse("settings") + "#st-bld"
+    building, problem = linking.finish(request)
+    if back.startswith(("http://", "https://")):
+        # The building started this: send the owner back to it, saying how it went (its page shows the message).
+        joiner = "&" if "?" in back else "?"
+        return redirect(f"{back}{joiner}post_office={'failed' if problem else 'connected'}")
+    if problem:
+        messages.error(request, problem)
+    else:
+        messages.success(request, _("%(name)s is connected. It can now send its messages through Post Office.")
+                         % {"name": building.name})
+    return redirect(back)
+
+
+@role_required("owner")
+@require_POST
+def building_key(request):
+    """For an app without a Connect screen: add the building by hand and show a key to paste, once."""
     name = request.POST.get("name", "").strip()
     kind = request.POST.get("kind", "other")
     base_url = request.POST.get("base_url", "").strip()
     if base_url and "://" not in base_url:
         base_url = "https://" + base_url
     if not name:
-        return _render(request, status=422, focus="st-bld", errors={"bld": {"name": _("Give the building a name.")}},
-                       form={"bld": {"name": name, "kind": kind, "base_url": base_url}})
+        return _render(request, status=422, focus="st-bld", errors={"bldkey": {"name": _("Give the building a name.")}},
+                       form={"bldkey": {"name": name, "kind": kind, "base_url": base_url}})
     building = Building.objects.create(name=name[:120], kind=kind if kind in dict(Building.KIND_CHOICES) else "other",
                                        base_url=base_url[:200])
     return _render(request, focus="st-bld", new_key={"owner": "building", "name": building.name, "key": building.issue_key()})
@@ -443,6 +494,9 @@ urlpatterns = [
     path("settings/languages/<str:code>/default/", language_default, name="settings_language_default"),
     path("settings/languages/<str:code>/remove/", language_remove, name="settings_language_remove"),
     path("settings/buildings/connect/", building_connect, name="settings_building_connect"),
+    path("settings/buildings/key/", building_key, name="settings_building_key"),
+    path("settings/buildings/callback/", building_callback, name="settings_building_callback"),
+    path("settings/buildings/<str:building_id>/reconnect/", building_reconnect, name="settings_building_reconnect"),
     path("settings/buildings/<str:building_id>/rotate/", building_rotate, name="settings_building_rotate"),
     path("settings/buildings/<str:building_id>/disconnect/", building_disconnect, name="settings_building_disconnect"),
     path("settings/buildings/<str:building_id>/remove/", building_remove, name="settings_building_remove"),
