@@ -261,6 +261,14 @@ canvas is always rendered by the server with content.render.
               <span class="po-small po-muted">{% trans "A thin line between two parts of the email. There is nothing to set." %}</span>
             </template>
 
+            <template x-if="cur.type === 'html'">
+              <div class="po-field">
+                <label for="ed-f-html">{% trans "HTML" %}</label>
+                <textarea id="ed-f-html" class="po-textarea ed-panel__code" x-model="cur.html" @input="touch()" spellcheck="false" autocomplete="off" data-insertable data-jinja data-main :readonly="!editable"></textarea>
+                <span class="po-hint">{% trans "A piece of the email written as code. The other blocks stay as they are." %} {% trans "Placeholders are written like this:" %} <code>{% templatetag openvariable %} name {% templatetag closevariable %}</code></span>
+              </div>
+            </template>
+
             {% if is_app %}
             <template x-if="cur.type === 'repeat'">
               <div class="po-stack">
@@ -281,15 +289,35 @@ canvas is always rendered by the server with content.render.
                   </template>
                   <span class="po-small po-muted" x-show="!cur.source">{% trans "Choose a list first." %}</span>
                 </fieldset>
+                <div class="po-stack po-stack--sm" x-show="cur.source">
+                  <span class="po-label">{% trans "Columns with your own words" %}</span>
+                  <template x-for="c in ownCells(cur)" :key="c.i">
+                    <div class="po-flex">
+                      <input type="text" class="po-input po-grow" :value="c.v" @input="setOwnCell(c.i, $event.target.value)" :readonly="!editable" aria-label="{% trans 'Column text' %}">
+                      <button type="button" class="po-iconbtn" @click="removeOwnCell(c.i)" :disabled="!editable" aria-label="{% trans 'Remove this column' %}" title="{% trans 'Remove this column' %}">{% icon "trash" 16 %}</button>
+                    </div>
+                  </template>
+                  <button type="button" class="po-btn po-btn--sm" @click="addOwnCell()" :disabled="!editable">{% icon "plus" 16 %}{% trans "Add a column" %}</button>
+                  <span class="po-hint">{% trans "Put a field in curly brackets, like {name}, to mix it with your own words." %}</span>
+                </div>
               </div>
             </template>
             {% endif %}
 
             {% if not is_app %}
-            <template x-if="['heading', 'text', 'card', 'button'].indexOf(cur.type) !== -1">
+            <template x-if="['heading', 'text', 'card', 'button', 'html'].indexOf(cur.type) !== -1">
               {% include "content/_placeholders.html" %}
             </template>
             {% endif %}
+
+            <div class="po-field">
+              <label for="ed-f-when">{% trans "Show this block" %}</label>
+              <select id="ed-f-when" class="po-select" :value="cur.when || ''" @change="setWhen($event.target.value)" :disabled="!editable">
+                <option value="">{% trans "Always" %}</option>
+                {% for p in placeholders %}{% if not p.list %}<option value="{{ p.name }}">{% blocktrans with name=p.label %}Only when there is: {{ name }}{% endblocktrans %}</option>{% endif %}{% endfor %}
+              </select>
+              <span class="po-hint">{% trans "Leave the block out of emails where this is empty." %}</span>
+            </div>
 
             {% if can_edit %}
             <hr class="po-divider">

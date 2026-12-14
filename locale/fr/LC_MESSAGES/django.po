@@ -4755,3 +4755,37 @@ msgstr "Ouvrez Post Office à l’adresse %(address)s pour connecter une applica
 
 msgid "This browser lost the connection you started, so nothing was connected. That happens when you had to sign in again on the way. Press Connect again."
 msgstr "Ce navigateur a perdu la connexion commencée, donc rien n’a été connecté. Cela arrive quand il a fallu se reconnecter en chemin. Appuyez de nouveau sur Connecter."
+
+msgid "Turning the HTML into blocks"
+msgstr "Conversion du HTML en blocs"
+
+msgid "A piece of the email written as code. The other blocks stay as they are."
+msgstr "Une partie du courriel écrite en code. Les autres blocs restent tels quels."
+
+msgid "Columns with your own words"
+msgstr "Colonnes avec votre propre texte"
+
+msgid "Column text"
+msgstr "Texte de la colonne"
+
+msgid "Remove this column"
+msgstr "Retirer cette colonne"
+
+msgid "Add a column"
+msgstr "Ajouter une colonne"
+
+msgid "Put a field in curly brackets, like {name}, to mix it with your own words."
+msgstr "Mettez un champ entre accolades, comme {name}, pour le mêler à votre texte."
+
+msgid "Show this block"
+msgstr "Afficher ce bloc"
+
+msgid "Always"
+msgstr "Toujours"
+
+#, python-format
+msgid "Only when there is: %(name)s"
+msgstr "Seulement s’il y a : %(name)s"
+
+msgid "Leave the block out of emails where this is empty."
+msgstr "Ne pas afficher le bloc dans les courriels où ce champ est vide."

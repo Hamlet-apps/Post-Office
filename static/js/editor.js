@@ -236,17 +236,16 @@
       },
 
       setView: function (view) {
-        var self = this;
         if (view === this.view) return;
         if (view === "html") { this.go(this.pageUrl({ view: "html" })); return; }
         var url = this.pageUrl({ view: "visual" });
         if (this.storedMode !== "html" && !htmlDirty) { this.go(url); return; }
         if (!this.editable) return;
-        if (!window.confirm(this.i18n.back_to_blocks)) return;
-        htmlDirty = false;
-        this.view = "visual";       // so the payload carries no HTML
-        this.save({ mode: "visual", blocks: this.blocks }).then(function (ok) {
-          if (ok) window.location.href = url; else self.view = "html";
+        // The server turns the HTML into blocks (or gives back the blocks it came from, when it wasn't changed):
+        // what has no block of its own stays as an HTML block, so nothing is lost.
+        toast(this.i18n.converting);
+        this.save({ mode: "visual", from_html: true }).then(function (ok) {
+          if (ok) { htmlDirty = false; window.location.href = url; }
         });
       },
 
@@ -406,7 +405,8 @@
           button: { text: d.button || "", href: "" },
           card: { title: d.card_title || "", text: d.card_text || "" },
           divider: {},
-          repeat: { source: "", show: [] }
+          repeat: { source: "", show: [] },
+          html: { html: "" }
         }[type];
         if (!fields) return null;
         var block = { id: newId(), type: type };
@@ -478,11 +478,44 @@
       toggleShow: function (field) {
         var block = this.selected;
         if (!block || !this.editable) return;
-        var show = block.show || [], on = show.indexOf(field) === -1;
-        // Keep the building's own order of fields.
-        block.show = this.listFields(block.source).map(function (f) { return f.name; }).filter(function (n) {
-          return n === field ? on : show.indexOf(n) !== -1;
-        });
+        var show = (block.show || []).slice(), at = show.indexOf(field);
+        // Columns keep their order; a field switched on goes last. Columns of your own text stay where they are.
+        if (at === -1) show.push(field); else show.splice(at, 1);
+        block.show = show;
+        this.touch(true);
+      },
+
+      // Columns written as text with the item's fields in it, like "{qty}× {name}".
+      ownCells: function (block) {
+        return (block && block.show || []).map(function (v, i) { return { i: i, v: v }; })
+          .filter(function (c) { return c.v.indexOf("{") !== -1; });
+      },
+
+      addOwnCell: function () {
+        var block = this.selected;
+        if (!block || !this.editable) return;
+        var first = this.listFields(block.source)[0];
+        block.show = (block.show || []).concat(["{" + (first ? first.name : "name") + "}"]);
+        this.touch(true);
+      },
+
+      setOwnCell: function (index, value) {
+        var block = this.selected;
+        if (!block || !this.editable) return;
+        block.show.splice(index, 1, value);
+        this.touch();
+      },
+
+      removeOwnCell: function (index) {
+        var block = this.selected;
+        if (!block || !this.editable) return;
+        block.show.splice(index, 1);
+        this.touch(true);
+      },
+
+      setWhen: function (value) {
+        if (!this.selected || !this.editable) return;
+        if (value) this.selected.when = value; else delete this.selected.when;
         this.touch(true);
       },
 

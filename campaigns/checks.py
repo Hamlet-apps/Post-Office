@@ -128,6 +128,9 @@ def collect_links(campaign):
                 elif kind == "image":
                     add(block.get("href"), block.get("alt"))
                     add(block.get("src"), block.get("alt"))
+                elif kind == "html":
+                    for url in _HREF_RE.findall(block.get("html") or ""):
+                        add(url)
                 for key in ("text", "title"):
                     if kind != "button" and isinstance(block.get(key), str):
                         from_text(block[key])

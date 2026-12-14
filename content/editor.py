@@ -15,6 +15,7 @@ The canvas is always rendered by content.render, the same code that sends.
 """
 import json
 import os
+import re
 import secrets
 
 from django.conf import settings
@@ -44,6 +45,7 @@ from .render import (
     sample_context,
     validate_jinja,
 )
+from .convert import html_to_blocks
 from .services import block_problems, clean_blocks, copy_language, language_states
 
 FORMS = ("email", "notification")
@@ -112,7 +114,12 @@ def preview_context(owner):
     shows the data it sent (the event's title, its link)."""
     context = sample_context(owner_variables(owner), PREVIEW_LINKS)
     if isinstance(owner, Campaign) and owner.data:
-        context.update(owner.data)
+        data = dict(owner.data)
+        by_language = data.pop("by_language", None)
+        if isinstance(by_language, dict) and by_language:
+            chosen = by_language.get(Language.default_code()) or next(iter(by_language.values()))
+            data.update(chosen if isinstance(chosen, dict) else {})
+        context.update(data)
     return context
 
 
@@ -300,7 +307,7 @@ def _editor_page(request, owner, context):
             "saving": _("Saving"),
             "unsaved": _("Not saved yet"),
             "failed": _("Could not save. Check your connection and try again."),
-            "back_to_blocks": _("Go back to blocks? Your HTML changes will be lost."),
+            "converting": _("Turning the HTML into blocks"),
             "pick_field": _("Click into a text field first, then pick what to insert."),
             "upload_failed": _("That picture could not be uploaded."),
             "drop_here": _("Drop a block here to add it at the end"),
@@ -320,7 +327,7 @@ def _editor_page(request, owner, context):
             "block": _("block"),
             "types": {
                 "heading": _("Heading"), "text": _("Text"), "image": _("Image"), "button": _("Button"),
-                "card": _("Event card"), "divider": _("Divider"), "repeat": _("Repeating list"),
+                "card": _("Event card"), "divider": _("Divider"), "repeat": _("Repeating list"), "html": _("HTML"),
             },
             "defaults": {
                 "heading": _("New heading"), "text": _("Write something here."), "button": _("Button label"),
@@ -350,7 +357,7 @@ def _editor_page(request, owner, context):
         "block_palette": [
             ("heading", _("Heading")), ("text", _("Text")), ("image", _("Image")), ("button", _("Button")),
             ("card", _("Event card")),
-        ] + ([("repeat", _("Repeating list"))] if app else []) + [("divider", _("Divider"))],
+        ] + ([("repeat", _("Repeating list"))] if app else []) + [("divider", _("Divider")), ("html", _("HTML"))],
         "placeholders": state["placeholders"],
         "org_name": org.name,
     })
@@ -414,6 +421,19 @@ def _lang_and_form(data):
     return lang, form
 
 
+def _blocks_for(owner, blocks):
+    """Repeat blocks are for app templates only: elsewhere a loop stays as a piece of HTML."""
+    if is_app_template(owner):
+        return blocks
+    return [{"type": "html", "html": blocks_to_editable_html([b]).split(">", 2)[-1].rsplit("</td>", 1)[0]}
+            if b.get("type") == "repeat" else b for b in blocks]
+
+
+def _same_html(a, b):
+    squash = lambda value: re.sub(r"\s+", " ", value or "").strip()  # noqa: E731
+    return squash(a) == squash(b)
+
+
 def _mark_customised(owner):
     if is_app_template(owner) and not owner.customised:
         owner.customised = True
@@ -442,6 +462,13 @@ def editor_save(request, owner):
             validate_jinja(str(data["html"] or ""))
         except TemplateNotAllowed as exc:
             return JsonResponse({"ok": False, "error": str(exc), "field": "html"})
+    if form == "email" and isinstance(data.get("blocks"), list):
+        for block in data["blocks"]:
+            if isinstance(block, dict) and block.get("type") == "html":
+                try:
+                    validate_jinja(str(block.get("html") or ""))
+                except TemplateNotAllowed as exc:
+                    return JsonResponse({"ok": False, "error": str(exc), "field": "block", "block": block.get("id")})
 
     name = data.get("name")
     if isinstance(name, str) and name.strip() and name.strip() != owner.name and not is_app_template(owner):
@@ -454,8 +481,21 @@ def editor_save(request, owner):
             content.subject = str(data["subject"] or "")[:300]
         if "preview_text" in data:
             content.preview_text = str(data["preview_text"] or "")[:300]
-        if "html" in data:
-            # Editing the HTML makes this content HTML (spec section 9).
+        if data.get("mode") == "visual" and data.get("from_html"):
+            # Back to the visual editor from HTML: the blocks the HTML came from when it wasn't changed, else the
+            # blocks read from it (what has no block stays a piece of HTML), so switching never loses anything.
+            source = str(data["html"] or "") if "html" in data else (content.html if content.mode == "html" else "")
+            if content.mode == "html" or "html" in data:
+                if _same_html(source, blocks_to_editable_html(content.blocks)):
+                    content.blocks = clean_blocks(content.blocks, allow_repeat=True)
+                else:
+                    content.blocks = clean_blocks(_blocks_for(owner, html_to_blocks(source)), allow_repeat=True)
+            content.mode = "visual"
+            content.html = ""
+            data.pop("blocks", None)
+        elif "html" in data:
+            # Editing the HTML makes this content HTML (spec section 9); its blocks are kept, so going back to the
+            # visual editor without changing anything gives them back exactly.
             content.mode = "html"
             content.html = str(data["html"] or "")
         elif data.get("mode") == "visual":

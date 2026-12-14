@@ -117,11 +117,24 @@ safe to repeat.
       }
     ]}
 
+Blocks are what staff edit in the visual editor: `heading` (`text`, `align`),
+`text` (`text`: line breaks kept, `*bold*`, `_italic_`, `[label](url)`),
+`button` (`text`, `href`), `image` (`src`, `alt`, `href`), `card` (`title`,
+`text`), `divider`, `repeat` (`source`: a list variable; `show`: one entry per
+column, a field name such as `"total"` or text with the item's fields such as
+`"{qty}× {name}"`; empty when the list holds plain text) and `html` (`html`: a
+piece written as code, with the `{{ }}` rules below). Any block may add
+`"when": "variable"`: it is left out of emails where that variable is empty.
+
 Instead of `blocks`, email content may be `"html"`: a fragment of HTML that
 Post Office puts inside its own email layout (header, footer, unsubscribe
 reason). It may use `{{ variable }}`, `{% for item in list %}...{% endfor %}`
 and `{% if variable %}...{% else %}...{% endif %}` (also `not`, `and`, `or`);
-nothing else. Subjects use `{variable}`.
+nothing else. Subjects use `{variable}`. Post Office turns it into blocks so
+staff can edit it visually: headings, paragraphs, button-styled links,
+pictures, coloured boxes, `{% for %}` rows and `{% if variable %}` around
+blocks become their blocks, and anything else stays as an `html` block, so
+nothing is lost. Your own styling of those pieces gives way to Post Office's.
 
 Two more keys a definition may carry:
 
@@ -216,6 +229,12 @@ staff write in Post Office. Start one from a campaign template you registered
       "idempotency_key": "event-44-announced"
     }
 
+`data` fills the template's variables for every reader. Values that differ by
+language (dates, words your app translates) go in `"by_language"`:
+`{"title": "Trivia night", "by_language": {"en": {"when": "Friday, 7 PM"}, "uk": {"when": "пʼятниця, 19:00"}}}`.
+Each reader gets their language's values over the rest (else the default
+language's).
+
 Answer: `201` with `{"id": "cmp_9", "state": "scheduled", "name": "...", "lists": [...], "scheduled_at": "...",
 "url": "https://<post office>/campaigns/cmp_9/", "problems": []}`.
 
@@ -229,7 +248,7 @@ Answer: `201` with `{"id": "cmp_9", "state": "scheduled", "name": "...", "lists"
   unsubscribe footer and click tracking.
 - `lists` are campaign lists you may use: your own and the ones staff made
   (`GET /lists`, section 3). App lists are refused.
-- `send` is `"now"` (the default; it starts within a minute), `"draft"` (staff
+- `send` is `"now"` (the default; it starts straight away), `"draft"` (staff
   look it over and send it from Post Office) or a date and time to schedule it.
 - `channels` defaults to `["email"]`. The default newsletter sender sends it.
 - A campaign that cannot go out yet (no newsletter sender set up, nothing

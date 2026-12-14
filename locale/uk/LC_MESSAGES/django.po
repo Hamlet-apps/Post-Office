@@ -4746,3 +4746,37 @@ msgstr "Щоб підключити застосунок, відкрийте Pos
 
 msgid "This browser lost the connection you started, so nothing was connected. That happens when you had to sign in again on the way. Press Connect again."
 msgstr "Цей браузер втратив розпочате підключення, тож нічого не підключено. Так буває, коли дорогою довелося знову ввійти. Натисніть «Підключити» ще раз."
+
+msgid "Turning the HTML into blocks"
+msgstr "Перетворюємо HTML на блоки"
+
+msgid "A piece of the email written as code. The other blocks stay as they are."
+msgstr "Частина листа, написана кодом. Інші блоки лишаються як є."
+
+msgid "Columns with your own words"
+msgstr "Стовпці з вашим текстом"
+
+msgid "Column text"
+msgstr "Текст стовпця"
+
+msgid "Remove this column"
+msgstr "Прибрати цей стовпець"
+
+msgid "Add a column"
+msgstr "Додати стовпець"
+
+msgid "Put a field in curly brackets, like {name}, to mix it with your own words."
+msgstr "Візьміть поле у фігурні дужки, як-от {name}, щоб поєднати його з вашим текстом."
+
+msgid "Show this block"
+msgstr "Показувати цей блок"
+
+msgid "Always"
+msgstr "Завжди"
+
+#, python-format
+msgid "Only when there is: %(name)s"
+msgstr "Лише коли є: %(name)s"
+
+msgid "Leave the block out of emails where this is empty."
+msgstr "Не показувати блок у листах, де це поле порожнє."

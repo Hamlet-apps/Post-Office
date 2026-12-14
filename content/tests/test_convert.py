@@ -1,0 +1,152 @@
+"""Moving between the HTML editor and the visual one never loses the email: HTML becomes blocks (what has no block
+stays a piece of HTML), and blocks become HTML that reads back as the same blocks."""
+import json
+
+import pytest
+from django.urls import reverse
+
+from campaigns.models import Campaign
+from content.convert import editor_html, html_to_blocks
+from content.models import Content, get_content
+from content.render import blocks_to_editable_html, build_context, render_email
+from content.services import register_templates
+
+pytestmark = pytest.mark.django_db
+
+EVERY_BLOCK = [
+    {"id": "a", "type": "heading", "text": "Hi {first_name}", "align": "center"},
+    {"id": "b", "type": "text", "text": "Line *one*\nline _two_ [here]({link})\n\nSecond paragraph"},
+    {"id": "c", "type": "button", "text": "See it", "href": "{link}"},
+    {"id": "d", "type": "image", "src": "https://maplegrove.example/a.png", "alt": "The hall", "href": "https://maplegrove.example"},
+    {"id": "e", "type": "card", "title": "Where", "text": "{place}"},
+    {"id": "f", "type": "card", "title": "", "text": "{message}", "when": "message"},
+    {"id": "g", "type": "divider"},
+    {"id": "h", "type": "repeat", "source": "items", "show": ["{qty}× {name}", "total"]},
+    {"id": "i", "type": "repeat", "source": "shifts", "show": []},
+    {"id": "j", "type": "html", "html": "<table><tr><td>Left</td><td>{{ right }}</td></tr></table>"},
+]
+
+# What Pavilion registers (its emails as HTML with Jinja)
+PAVILION_RECEIPT = (
+    '<h1 style="font-size:24px">Thanks for your order</h1>\n'
+    '<p style="color:#5B6A62;font-size:13px">Order #{{ number }} · {{ when }}</p>\n'
+    '<table style="width:100%">{% for item in items %}<tr><td>{{ item.qty }}× {{ item.name }}</td>'
+    '<td style="text-align:right">{{ item.total }}</td></tr>{% endfor %}{% for item in totals %}<tr><td>{{ item.label }}</td>'
+    '<td>{{ item.value }}</td></tr>{% endfor %}</table>\n'
+    '{% if message %}<div style="padding:12px;background:#F1F4F2">{{ message }}</div>{% endif %}'
+    '<ul>{% for item in changes %}<li>{{ item }}</li>{% endfor %}</ul>\n'
+    '<p><a href="{{ order_url }}" style="display:inline-block;padding:12px 22px;background:#F4A93B">Review the changes</a></p>'
+)
+
+
+def _plain(blocks):
+    return [{k: v for k, v in b.items() if k != "id"} for b in blocks]
+
+
+def test_every_block_comes_back_the_same_from_html():
+    html = blocks_to_editable_html(EVERY_BLOCK)
+    assert "{{ link }}" in html and 'href="#"' not in html  # placeholder links survive
+    assert "{% for item in items %}" in html and "{% if message %}" in html
+    assert _plain(html_to_blocks(html)) == _plain(EVERY_BLOCK)
+
+
+def test_a_buildings_html_becomes_visual_blocks():
+    blocks = _plain(html_to_blocks(PAVILION_RECEIPT))
+    assert blocks == [
+        {"type": "heading", "text": "Thanks for your order", "align": "left"},
+        {"type": "text", "text": "Order #{number} · {when}"},
+        {"type": "repeat", "source": "items", "show": ["{qty}× {name}", "total"]},
+        {"type": "repeat", "source": "totals", "show": ["label", "value"]},
+        {"type": "card", "title": "", "text": "{message}", "when": "message"},
+        {"type": "repeat", "source": "changes", "show": []},
+        {"type": "button", "text": "Review the changes", "href": "{order_url}"},
+    ]
+
+
+def test_what_has_no_block_stays_as_html_and_nothing_is_lost():
+    source = ('<h2>Our week</h2><table><tr><td>Mon</td><td>{{ mon }}</td></tr><tr><td>Tue</td><td>{{ tue }}</td></tr></table>'
+              '{% if vip %}<p>Hello VIP</p>{% else %}<p>Hello</p>{% endif %}')
+    blocks = html_to_blocks(source)
+    assert blocks[0] == {"type": "heading", "text": "Our week", "align": "left"}
+    kept = "".join(b["html"] for b in blocks if b["type"] == "html")
+    assert "<td>{{ mon }}</td>" in kept and "{% else %}" in kept and "Hello VIP" in kept
+    context = build_context(None, {"mon": "Choir", "tue": "Quilting", "vip": True}, {})
+    sent = render_email(Content(language="en", form="email", subject="x", blocks=blocks), context).html
+    assert "Choir" in sent and "Quilting" in sent and "Hello VIP" in sent and ">Hello<" not in sent
+
+
+def test_html_that_cannot_be_read_stays_whole():
+    source = "<p>{% for x in xs %}{{ x }}</p>"  # a loop that never ends
+    assert html_to_blocks(source) == [{"type": "html", "html": source}]
+
+
+def test_the_canvas_shows_html_blocks_without_scripts():
+    shown = editor_html('<p onclick="steal()">Hi {{ name }}</p><script>steal()</script><a href="javascript:steal()">x</a>'
+                        '{% if vip %}<b>VIP</b>{% endif %}', {"name": "first name"})
+    assert "script" not in shown and "onclick" not in shown and "javascript:" not in shown
+    assert ">first name</span>" in shown and ">if vip</span>" in shown
+
+
+def test_blocks_only_show_when_their_variable_has_a_value():
+    content = Content(language="en", form="email", subject="x", blocks=[
+        {"id": "a", "type": "text", "text": "Always"},
+        {"id": "b", "type": "card", "title": "", "text": "Note: {message}", "when": "message"},
+    ])
+    without = render_email(content, build_context(None, {"message": ""}, {})).html
+    with_note = render_email(content, build_context(None, {"message": "Bring chairs"}, {})).html
+    assert "Note:" not in without and "Note: Bring chairs" in with_note
+
+
+def test_campaign_data_can_be_written_per_language():
+    data = {"link": "https://x", "by_language": {"en": {"when": "Saturday"}, "uk": {"when": "Субота"}}}
+    assert build_context(None, data, {}, language="uk")["when"] == "Субота"
+    assert build_context(None, data, {}, language="fr")["when"] == "Saturday"  # the default language's
+    assert build_context(None, data, {}, language="uk")["link"] == "https://x"
+
+
+def test_registered_html_opens_in_the_visual_editor(pavilion):
+    register_templates(pavilion, [{"key": "pavilion.receipt", "name": "Receipt",
+                                   "content": {"en": {"email": {"subject": "Receipt", "html": PAVILION_RECEIPT}}}}])
+    content = Content.objects.get(template__key="pavilion.receipt")
+    assert content.mode == "visual" and content.html == ""
+    assert [b["type"] for b in content.blocks] == ["heading", "text", "repeat", "repeat", "card", "repeat", "button"]
+
+
+def _save(client, owner, **data):
+    url = reverse("content:editor_save", args=[owner.public_id])
+    return client.post(url, data=json.dumps(data), content_type="application/json").json()
+
+
+def test_switching_back_from_unchanged_html_gives_the_same_blocks(editor_client):
+    campaign = Campaign.objects.create(name="December")
+    blocks = [b for b in EVERY_BLOCK if b["type"] != "repeat"]
+    Content.objects.create(campaign=campaign, language="en", form="email", subject="x", blocks=blocks)
+    html = blocks_to_editable_html(blocks)
+    assert _save(editor_client, campaign, lang="en", form="email", html=html)["ok"]  # typed in the HTML view
+    assert get_content(campaign, "en", "email").mode == "html"
+    answer = _save(editor_client, campaign, lang="en", form="email", html=html, mode="visual", from_html=True)
+    assert answer["ok"] and answer["mode"] == "visual"
+    content = get_content(campaign, "en", "email")
+    assert content.blocks == blocks and content.html == ""  # ids and all
+
+
+def test_switching_back_from_changed_html_reads_it_into_blocks(editor_client):
+    campaign = Campaign.objects.create(name="December")
+    Content.objects.create(campaign=campaign, language="en", form="email", subject="x", mode="html",
+                           html="<h1>Old</h1>")
+    html = ("<h1>Carols night</h1><p>Hi {{ first_name }}, join us.</p>"
+            "<table>{% for row in rows %}<tr><td>{{ row.name }}</td></tr>{% endfor %}</table>")
+    answer = _save(editor_client, campaign, lang="en", form="email", html=html, mode="visual", from_html=True)
+    assert answer["ok"]
+    blocks = _plain(get_content(campaign, "en", "email").blocks)
+    assert blocks[:2] == [{"type": "heading", "text": "Carols night", "align": "left"},
+                          {"type": "text", "text": "Hi {first_name}, join us."}]
+    # campaigns have no repeating lists: the loop stays as HTML instead of being dropped
+    assert blocks[2]["type"] == "html" and "{% for item in rows %}" in blocks[2]["html"]
+
+
+def test_an_html_block_with_a_mistake_is_refused(editor_client):
+    campaign = Campaign.objects.create(name="December")
+    answer = _save(editor_client, campaign, lang="en", form="email",
+                   blocks=[{"id": "x", "type": "html", "html": "{{ name|upper }}"}])
+    assert not answer["ok"] and answer["field"] == "block" and answer["block"] == "x"

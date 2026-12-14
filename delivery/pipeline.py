@@ -840,7 +840,7 @@ def _render_email(message, batch):
         telegram_link = _footer_telegram_link(person, org)
         if telegram_link:
             links["telegram"] = telegram_link
-    context = render.build_context(person, message.data, links)
+    context = render.build_context(person, message.data, links, language=message.language)
     track = batch.tracker(message)
     pixel = f"{settings.PUBLIC_URL}/t/o/{message.token}.gif" if track else ""
     list_name = message.list.display_name(message.language) if (newsletter and message.list_id) else None
@@ -902,7 +902,7 @@ def _deliver_telegram(message, batch):
         return _fail(message, _("There is nothing written to send in this language any more"))
     if not limits.take_telegram_token(bot):
         return _back_to_queue(message)
-    context = render.build_context(person, message.data, links_for(person, message))
+    context = render.build_context(person, message.data, links_for(person, message), language=message.language)
     out = render.render_notification(content, context, track=batch.tracker(message))
     button = (out.button_label, out.button_url) if (out.button_label and out.button_url) else None
     image = out.image_url if (out.image_url and len(out.telegram_html) <= render.TELEGRAM_CAPTION_LIMIT) else None
@@ -945,7 +945,7 @@ def _deliver_push(messages, batch):
             if content is None:
                 _fail(message, _("There is nothing written to send in this language any more"))
                 continue
-            context = render.build_context(message.person, message.data, links_for(message.person, message))
+            context = render.build_context(message.person, message.data, links_for(message.person, message), language=message.language)
             out = render.render_notification(content, context, track=batch.tracker(message))
             items.append({"external_id": external_id, "title": batch.org.name, "body": out.push_body, "url": out.button_url})
             by_external[external_id] = message

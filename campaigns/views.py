@@ -305,13 +305,14 @@ def test(request, public_id):
         send_test_email = pipeline.send_test_email
     except (ImportError, AttributeError):
         return answer(False, _("Sending is not set up on this install yet."))
-    context = build_context(None, {}, {"unsubscribe": "#", "preferences": "#"})
     name = request.user.first_name
-    context.update({"first_name": name, "last_name": ""})
-    context["person"].update({"first_name": name, "email": to_email})
     sent, errors = 0, []
     for content in contents:
-        rendered = render_email(content, dict(context), message_type="newsletter", org=org)
+        # A building's campaign carries its data (an event's title and dates), in each language when it sent them so.
+        context = build_context(None, campaign.data or {}, {"unsubscribe": "#", "preferences": "#"}, language=content.language)
+        context.update({"first_name": name, "last_name": ""})
+        context["person"].update({"first_name": name, "email": to_email})
+        rendered = render_email(content, context, message_type="newsletter", org=org)
         rendered.subject = f"[{_('Test')}] {rendered.subject}"
         ok, error = send_test_email(campaign.sender, to_email, rendered)
         if ok:

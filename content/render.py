@@ -34,7 +34,7 @@ CAMPAIGN_PLACEHOLDERS = {
     "last_name": "last name",
     "preferences_link": "preferences link",
 }
-BLOCK_TYPES = ["heading", "text", "image", "button", "card", "divider", "repeat"]
+BLOCK_TYPES = ["heading", "text", "image", "button", "card", "divider", "repeat", "html"]
 
 
 @dataclass
@@ -59,15 +59,24 @@ class RenderedNotification:
 
 # --------------------------------------------------------------------------- context
 
-def build_context(person=None, data=None, links=None):
+def build_context(person=None, data=None, links=None, language=None):
     """The values placeholders can use.
 
-    person: a Person (or None for previews)
-    data:   what a building sent with an app message ({"order": {...}})
-    links:  {"preferences": url, "unsubscribe": url, "telegram": url}
+    person:   a Person (or None for previews)
+    data:     what a building sent with an app message ({"order": {...}}). Its optional "by_language"
+              ({"uk": {...}, "en": {...}}) holds values written per language: the reader's language (else the
+              default one) is laid over the rest, so a campaign to many languages can carry translated dates and words.
+    links:    {"preferences": url, "unsubscribe": url, "telegram": url}
+    language: the language the message is written in (else the person's)
     """
     links = links or {}
     ctx = dict(data or {})
+    by_language = ctx.pop("by_language", None)
+    if isinstance(by_language, dict) and by_language:
+        code = language or (person.language_code if person else None) or Language.default_code()
+        chosen = by_language.get(code) or by_language.get(Language.default_code()) or next(iter(by_language.values()))
+        if isinstance(chosen, dict):
+            ctx.update(chosen)
     p = {
         "id": person.public_id if person and person.pk else "",
         "first_name": person.first_name if person else "",
@@ -269,13 +278,45 @@ def render_block(block, context, *, warnings, labels=None, mode="fill", track=No
     if kind == "card":
         return (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>'
                 f'<td style="background:#DDF0F1;border-radius:14px;padding:16px 18px;font-family:{FONT}">'
-                f'<div style="font-size:17px;font-weight:700;color:{INK};margin:0 0 4px">{rich(block.get("title"))}</div>'
-                f'<div style="font-size:15px;line-height:1.5;color:{INK}">{rich(block.get("text"))}</div></td></tr></table>')
+                + (f'<div style="font-size:17px;font-weight:700;color:{INK};margin:0 0 4px">{rich(block.get("title"))}</div>'
+                   if (block.get("title") or "").strip() else "")
+                +                 f'<div style="font-size:15px;line-height:1.5;color:{INK}">{rich(block.get("text"))}</div></td></tr></table>')
     if kind == "divider":
         return '<div style="height:1px;line-height:1px;font-size:1px;background:#E4DFD6">&nbsp;</div>'
     if kind == "repeat":
         return _render_repeat(block, context, warnings=warnings, mode=mode, labels=labels)
+    if kind == "html":
+        if mode == "tags":
+            from .convert import editor_html  # the editor canvas: made safe to show in the page, variables as tags
+            return editor_html(block.get("html") or "", labels)
+        try:
+            out = render_jinja(block.get("html") or "", context, warnings)
+        except TemplateNotAllowed as exc:
+            warnings.append(str(exc))
+            return ""
+        if track:
+            out = re.sub(r'href="(https?://[^"]+)"', lambda m: f'href="{html_lib.escape(track(html_lib.unescape(m.group(1))))}"', out)
+        return out
     return ""
+
+
+def shows(block, context):
+    """False when the block has a "when" variable and that variable is empty (it is left out of the email)."""
+    when = (block.get("when") or "").strip()
+    if not when:
+        return True
+    value, found = lookup(context, when)
+    return found and bool(value)
+
+
+def cell(entry, item, *, mode="fill", warnings=None):
+    """One cell of a repeat row: a field name ("total") or a little text with the item's fields ("{qty}× {name}")."""
+    if not isinstance(item, dict):
+        return "" if item is None else str(item)
+    if "{" in entry:
+        return fill_placeholders(entry, item, warnings, None, mode)
+    value = item.get(entry, "")
+    return "" if value is None else str(value)
 
 
 def _render_repeat(block, context, *, warnings, mode, labels):
@@ -283,7 +324,8 @@ def _render_repeat(block, context, *, warnings, mode, labels):
     show = block.get("show") or []
     if mode == "tags":
         label = (labels or {}).get(source) or source
-        items = [{f: f"\x00{f.replace('_', ' ')}\x01" for f in show}]
+        fields = [m.group(1) for f in show for m in PLACEHOLDER_RE.finditer(f)] + [f for f in show if "{" not in f]
+        items = [{f: f"\x00{f.replace('_', ' ')}\x01" for f in fields} if show else f"\x00{label}\x01"]
         note = f'<div style="font-family:{FONT};font-size:12px;color:{MUTED};padding-bottom:6px">One row for each of: {html_lib.escape(label)}</div>'
     else:
         items, found = lookup(context, source)
@@ -294,10 +336,10 @@ def _render_repeat(block, context, *, warnings, mode, labels):
     rows = []
     for item in items:
         cells = []
-        for i, name in enumerate(show):
-            value = item.get(name, "") if isinstance(item, dict) else ""
-            value = "" if value is None else str(value)
-            align = "right" if i == len(show) - 1 and len(show) > 1 else "left"
+        columns = show if isinstance(item, dict) else ["."]
+        for i, name in enumerate(columns):
+            value = cell(name, item, mode="tags" if mode == "tags" else "fill")
+            align = "right" if i == len(columns) - 1 and len(columns) > 1 else "left"
             weight = "600" if i == 0 else "400"
             cells.append(f'<td style="padding:10px 0;border-bottom:1px solid #F0ECE5;font-family:{FONT};font-size:15px;'
                          f'color:{INK};text-align:{align};font-weight:{weight}">{inline_html(value)}</td>')
@@ -311,7 +353,17 @@ def render_blocks(blocks, context, *, warnings=None, labels=None, mode="fill", t
     warnings = warnings if warnings is not None else []
     rows = []
     for block in blocks or []:
+        if mode == "fill" and not wrap_ids and not shows(block, context):
+            continue
         inner = render_block(block, context, warnings=warnings, labels=labels, mode=mode, track=track)
+        if wrap_ids and block.get("type") == "html" and mode == "fill":
+            from .convert import editor_html  # the editor's sample view sits in the page: no scripts
+            inner = editor_html(inner, labels)
+        if wrap_ids and (block.get("when") or "").strip():
+            when = block["when"].strip()
+            label = (labels or {}).get(when) or when
+            inner = (f'<div style="font-family:{FONT};font-size:12px;color:{MUTED};padding-bottom:6px">'
+                     f'Only when there is: {html_lib.escape(str(label))}</div>' + inner)
         if not inner and not wrap_ids:
             continue
         attr = f' data-block-id="{html_lib.escape(str(block.get("id", "")))}"' if wrap_ids else ""
@@ -323,6 +375,8 @@ def blocks_to_text(blocks, context, warnings=None):
     """The plain-text part of an email."""
     out = []
     for block in blocks or []:
+        if not shows(block, context):
+            continue
         kind = block.get("type")
         fill = lambda v: strip_marks(fill_placeholders(v or "", context, warnings))  # noqa: E731
         if kind == "heading":
@@ -340,7 +394,14 @@ def blocks_to_text(blocks, context, warnings=None):
         elif kind == "repeat":
             items, found = lookup(context, block.get("source") or "")
             for item in items if found and isinstance(items, list) else []:
-                out.append("  ".join(str(item.get(f, "")) for f in block.get("show") or [] if isinstance(item, dict)))
+                columns = block.get("show") or [] if isinstance(item, dict) else ["."]
+                out.append("  ".join(strip_marks(cell(f, item)) for f in columns))
+        elif kind == "html":
+            try:
+                body = render_jinja(block.get("html") or "", context)
+            except TemplateNotAllowed:
+                body = ""
+            out.append(html_to_text(body))
     return "\n\n".join(p for p in out if p.strip())
 
 
@@ -433,16 +494,71 @@ def placeholders_to_jinja(text):
     return PLACEHOLDER_RE.sub(repl, text or "")
 
 
+def html_to_text(body):
+    """The plain-text part of some email HTML."""
+    text = re.sub(r"</(p|div|tr|h\d|li)>|<br\s*/?>", "\n", body or "")
+    return re.sub(r"\n{3,}", "\n\n", html_lib.unescape(re.sub(r"<[^>]+>", "", text))).strip()
+
+
+_HREF_MARK = "https://link.post-office.invalid/"
+
+
+def _editable_block(block):
+    """One block as HTML with Jinja placeholders, the way HTML mode shows it (content/convert.py reads it back)."""
+    kind = block.get("type")
+    if kind == "html":
+        return block.get("html") or ""
+    if kind == "repeat":
+        source = block.get("source") or ""
+        show = block.get("show") or []
+        loop_var = "item"
+        cells = []
+        for i, entry in enumerate(show or ["."]):
+            if entry == ".":
+                value = "{{ " + loop_var + " }}"
+            elif "{" in entry:
+                value = html_lib.escape(entry, quote=False)
+                value = PLACEHOLDER_RE.sub(lambda m: "{{ " + loop_var + "." + m.group(1) + " }}", value)
+            else:
+                value = "{{ " + loop_var + "." + entry + " }}"
+            align = "right" if i == len(show) - 1 and len(show) > 1 else "left"
+            weight = "600" if i == 0 else "400"
+            cells.append(f'<td style="padding:10px 0;border-bottom:1px solid #F0ECE5;font-family:{FONT};font-size:15px;'
+                         f'color:{INK};text-align:{align};font-weight:{weight}">{value}</td>')
+        return ('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">'
+                "{% for " + loop_var + " in " + source + " %}<tr>" + "".join(cells) + "</tr>{% endfor %}</table>")
+    # A link may be a placeholder ({link}), which render_block would refuse as an unsafe address: it goes through as
+    # a numbered stand-in and comes back as {{ link }}.
+    hrefs = []
+
+    def stand_in(href):
+        hrefs.append(href)
+        return f"{_HREF_MARK}{len(hrefs) - 1}"
+
+    block = dict(block)
+    if kind in ("button", "image") and block.get("href"):
+        block["href"] = stand_in(block["href"])
+    for name in ("text", "title"):
+        if block.get(name):
+            block[name] = _LINK_RE.sub(lambda m: f"[{m.group(1)}]({stand_in(m.group(2))})", block[name])
+    inner = render_block(block, {}, warnings=[], labels=_IdentityLabels(), mode="tags")
+    for n in range(len(hrefs) - 1, -1, -1):
+        inner = inner.replace(f"{_HREF_MARK}{n}", html_lib.escape(placeholders_to_jinja(hrefs[n])))
+    inner = _TAG_RE.sub(lambda m: m.group(1), inner)
+    return re.sub(r'<span class="po-var"[^>]*>(.*?)</span>', lambda m: placeholders_to_jinja("{" + m.group(1) + "}"), inner)
+
+
 def blocks_to_editable_html(blocks):
-    """What HTML mode starts from: the blocks' HTML with Jinja placeholders."""
-    marker_ctx = {}
-    rows = render_blocks(
-        [b for b in blocks or [] if b.get("type") != "repeat"], marker_ctx, mode="tags",
-        labels=_IdentityLabels(),
-    )
-    rows = _TAG_RE.sub(lambda m: m.group(1), rows)
-    rows = re.sub(r'<span class="po-var"[^>]*>(.*?)</span>', lambda m: placeholders_to_jinja("{" + m.group(1) + "}"), rows)
-    return rows.replace("</tr><tr>", "</tr>\n<tr>")
+    """What HTML mode starts from: every block's HTML with Jinja placeholders, one row each, so switching back to the
+    visual editor (content/convert.py) gives the same blocks."""
+    rows = []
+    for block in blocks or []:
+        inner = _editable_block(block)
+        when = (block.get("when") or "").strip()
+        if when:
+            inner = "{% if " + when + " %}" + inner + "{% endif %}"
+        rows.append(f'<tr><td style="padding:10px 32px">{inner}</td></tr>')
+    return "\n".join(rows)
 
 
 class _IdentityLabels(dict):
@@ -552,7 +668,7 @@ def render_email(content, context, *, message_type="newsletter", org=None, label
             rows = body
         else:
             rows = f'<tr><td style="padding:10px 32px;font-family:{FONT};font-size:16px;line-height:1.55;color:{INK}">{body}</td></tr>'
-        text = re.sub(r"\n{3,}", "\n\n", html_lib.unescape(re.sub(r"<[^>]+>", "", re.sub(r"</(p|div|tr|h\d)>|<br\s*/?>", "\n", body)))).strip()
+        text = html_to_text(body)
     else:
         rows = render_blocks(content.blocks, context, warnings=warnings, labels=labels, mode=mode, track=track, wrap_ids=wrap_ids)
         text = blocks_to_text(content.blocks, context)

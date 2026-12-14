@@ -17,6 +17,7 @@ from core.models import Language
 from people.models import Person
 
 from .models import Content, Template, get_content, owner_filter
+from .convert import PATH_RE, html_to_blocks
 from .render import BLOCK_TYPES
 
 # The fields each block type keeps (spec section 9). Anything else is dropped on save.
@@ -28,6 +29,7 @@ BLOCK_FIELDS = {
     "card": ("title", "text"),
     "divider": (),
     "repeat": ("source", "show"),
+    "html": ("html",),
 }
 ALIGNMENTS = ("left", "center", "right")
 COPY_FIELDS = ("subject", "preview_text", "mode", "blocks", "html", "text", "button_label", "button_url", "image")
@@ -51,6 +53,9 @@ def clean_blocks(blocks, allow_repeat=False):
             block_id = new_block_id()
         seen.add(block_id)
         block = {"id": block_id, "type": kind}
+        when = str(raw.get("when") or "").strip()
+        if when and PATH_RE.match(when):
+            block["when"] = when  # shown only when this variable has a value
         for name in BLOCK_FIELDS[kind]:
             value = raw.get(name)
             if name == "show":
@@ -164,9 +169,12 @@ def write_content(owner, content_by_language):
             content.preview_text = str(email.get("preview_text") or "")
             blocks = clean_blocks(email.get("blocks"), allow_repeat=True)
             html = str(email.get("html") or "")
-            content.mode = "html" if html.strip() and not blocks else "visual"
+            if html.strip() and not blocks:
+                # HTML from a building opens in the visual editor: what has no block stays a piece of HTML there.
+                blocks = clean_blocks(html_to_blocks(html), allow_repeat=True)
+            content.mode = "visual"
             content.blocks = blocks
-            content.html = html if content.mode == "html" else ""
+            content.html = ""
             content.save()
             keep.append(content.pk)
         note = forms.get("notification")
