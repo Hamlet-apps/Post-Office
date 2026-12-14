@@ -4864,3 +4864,41 @@ msgstr "Normal"
 
 msgid "Small"
 msgstr "Petit"
+
+msgid "Campaign emails"
+msgstr "E-mails de campagne"
+
+msgid "Sent to one person at a time"
+msgstr "Envoyés à une personne à la fois"
+
+msgid "From your buildings"
+msgstr "De vos bâtiments"
+
+msgid "The emails, campaigns and Telegram messages your buildings send on their own. Restyle them here; the building fills in the details."
+msgstr "Les e-mails, campagnes et messages Telegram que vos bâtiments envoient d’eux-mêmes. Changez leur présentation ici ; le bâtiment remplit les détails."
+
+msgid "Nothing from your buildings matches your search."
+msgstr "Rien de vos bâtiments ne correspond à votre recherche."
+
+msgid "Nothing from your buildings yet"
+msgstr "Rien de vos bâtiments pour l’instant"
+
+msgid "When a building such as Pavilion or Town Hall connects, the emails it sends show up here."
+msgstr "Quand un bâtiment comme Pavilion ou Town Hall se connecte, les e-mails qu’il envoie apparaissent ici."
+
+msgid "Your own designs: start a campaign from one of these"
+msgstr "Vos propres modèles : lancez une campagne à partir de l’un d’eux"
+
+#, python-format
+msgid "%(building)s sends from these, so they can't be deleted here. Restyle them as you like; to remove them, disconnect %(building)s in Settings › Connected buildings."
+msgstr "%(building)s envoie à partir de ces modèles : ils ne peuvent donc pas être supprimés ici. Changez leur présentation comme vous voulez ; pour les retirer, déconnectez %(building)s dans Réglages › Bâtiments connectés."
+
+#, python-format
+msgid "%(building)s starts these itself, for example when an event is published"
+msgstr "%(building)s les lance lui-même, par exemple quand un événement est publié"
+
+#, python-format
+msgid "%(n)s template"
+msgid_plural "%(n)s templates"
+msgstr[0] "%(n)s modèle"
+msgstr[1] "%(n)s modèles"

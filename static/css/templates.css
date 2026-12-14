@@ -24,7 +24,15 @@
 .tp-none{align-items:center;justify-content:center;min-height:120px}
 
 /* ---------- App messages ---------- */
-.tp-group{padding:22px;gap:10px}
+.tp-group{padding:22px;gap:12px}
+.tp-owned{display:flex;align-items:flex-start;gap:8px;margin:0;padding:10px 14px;border-radius:12px;background:var(--ground-deep);color:var(--ink)}
+.tp-owned svg{flex:0 0 auto;margin-top:2px;color:var(--teal)}
+.tp-subhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:6px 0 0;font-size:15px;font-weight:600;color:var(--ink)}
+.tp-cards--app{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.tp-card--app{border:1px solid var(--line);box-shadow:none}
+.tp-card--app .tp-thumb{position:relative;height:110px}
+.tp-card--app .tp-thumb__page{height:110px;margin:12px 24px 0}
+.tp-thumb__badge{position:absolute;right:10px;bottom:10px;display:inline-flex;border-radius:10px;background:var(--surface);padding:3px;box-shadow:0 1px 3px rgba(27,31,42,.15)}
 .tp-table{min-width:700px}
 .tp-channels{display:flex;gap:6px;align-items:center}
 .tp-channel{width:30px;height:30px;border-radius:10px;background:var(--teal-tint);color:var(--teal);display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}

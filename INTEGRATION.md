@@ -154,8 +154,11 @@ Two more keys a definition may carry:
   the person turned email off for your app list. Use it only for those.
 - `"kind": "campaign"` registers a starting point for your newsletters instead
   of an app message (section 2b). It may use the same variables; the reader's
-  own `{first_name}` works too. Staff see it with the campaign templates and
-  may restyle it.
+  own `{first_name}` works too. Staff see it under your building on the
+  Templates page, next to your app messages, and may restyle it.
+
+Your templates, campaign ones included, can't be deleted in Post Office while
+you're connected: you send from them. Disconnecting your building removes them.
 
 **Messages your staff write.** When the text comes from a person (a note to a
 volunteer, an announcement to an event's team), send it as plain text in a

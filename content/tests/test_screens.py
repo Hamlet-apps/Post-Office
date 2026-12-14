@@ -65,6 +65,38 @@ def test_a_new_campaign_template_opens_in_the_editor(editor_client):
     assert not Template.objects.exclude(key=PLAIN_KEY).exists()
 
 
+def test_a_buildings_campaign_templates_sit_with_it_and_cannot_be_deleted(editor_client, pavilion):
+    register_templates(pavilion, [{
+        "key": "pavilion.event_open", "kind": "campaign", "name": "Extra hours", "fires": "When an event opens the store",
+        "content": {"en": {"email": {"subject": "{event}", "blocks": [{"type": "heading", "text": "{event}"}]}}},
+    }])
+    event = Template.objects.get(key="pavilion.event_open")
+    assert event.kind == "campaign" and event.building == pavilion
+
+    page = editor_client.get(reverse("content:templates"))
+    html = page.content.decode()
+    assert event not in page.context["campaign_templates"]  # not with staff's own designs
+    group, = [g for g in page.context["groups"] if g["building"] == pavilion]
+    assert group["campaigns"] == [event] and group["count"] == 1
+    assert "Campaign emails" in html and "Extra hours" in html and "When an event opens the store" in html
+    assert "disconnect Pavilion in Settings" in html
+    assert reverse("content:template_delete", args=[event.key]) not in html
+    assert 'value="pavilion.event_open"' not in html  # no "Start a campaign" from it by hand
+
+    # Deleting it anyway is refused; it stays until Pavilion is disconnected.
+    assert editor_client.post(reverse("content:template_delete", args=[event.key])).status_code == 404
+    assert Template.objects.filter(pk=event.pk).exists()
+    # It isn't offered when starting a campaign from a template either.
+    assert event not in editor_client.get(reverse("campaigns:list")).context["campaign_templates"]
+
+    # Reset to default works for it like for the building's other emails.
+    Template.objects.filter(pk=event.pk).update(customised=True)
+    response = editor_client.post(reverse("content:template_reset", args=[event.key]))
+    assert response.status_code == 302
+    event.refresh_from_db()
+    assert not event.customised
+
+
 # --------------------------------------------------------------------------- Quick message
 
 @pytest.fixture

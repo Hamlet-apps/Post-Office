@@ -4855,3 +4855,43 @@ msgstr "Звичайний"
 
 msgid "Small"
 msgstr "Малий"
+
+msgid "Campaign emails"
+msgstr "Розсилки"
+
+msgid "Sent to one person at a time"
+msgstr "Надсилаються одній людині за раз"
+
+msgid "From your buildings"
+msgstr "Від ваших будівель"
+
+msgid "The emails, campaigns and Telegram messages your buildings send on their own. Restyle them here; the building fills in the details."
+msgstr "Листи, розсилки та повідомлення в Telegram, які ваші будівлі надсилають самі. Змінюйте їхній вигляд тут; подробиці додає будівля."
+
+msgid "Nothing from your buildings matches your search."
+msgstr "Нічого від ваших будівель не відповідає пошуку."
+
+msgid "Nothing from your buildings yet"
+msgstr "Від ваших будівель ще нічого немає"
+
+msgid "When a building such as Pavilion or Town Hall connects, the emails it sends show up here."
+msgstr "Коли підключиться будівля, як-от Pavilion чи Town Hall, листи, які вона надсилає, з’являться тут."
+
+msgid "Your own designs: start a campaign from one of these"
+msgstr "Ваші власні шаблони: почніть розсилку з одного з них"
+
+#, python-format
+msgid "%(building)s sends from these, so they can't be deleted here. Restyle them as you like; to remove them, disconnect %(building)s in Settings › Connected buildings."
+msgstr "%(building)s надсилає листи за цими шаблонами, тому їх не можна видалити тут. Змінюйте їхній вигляд як завгодно; щоб прибрати їх, від’єднайте %(building)s у Налаштування › Підключені будівлі."
+
+#, python-format
+msgid "%(building)s starts these itself, for example when an event is published"
+msgstr "%(building)s запускає їх самостійно, наприклад коли публікується подія"
+
+#, python-format
+msgid "%(n)s template"
+msgid_plural "%(n)s templates"
+msgstr[0] "%(n)s шаблон"
+msgstr[1] "%(n)s шаблони"
+msgstr[2] "%(n)s шаблонів"
+msgstr[3] "%(n)s шаблону"

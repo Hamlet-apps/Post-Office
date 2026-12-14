@@ -80,7 +80,8 @@ def list_view(request):
         "rows": reports.campaign_rows(page.object_list),
         "total": sum(counts.values()),
         "any_campaigns": bool(q) or Campaign.objects.exists(),
-        "campaign_templates": Template.objects.filter(kind="campaign").order_by("name") if request.user.can_edit else [],
+        "campaign_templates": Template.objects.filter(kind="campaign", building__isnull=True).order_by("name")
+        if request.user.can_edit else [],
     })
 
 

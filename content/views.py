@@ -76,12 +76,15 @@ def templates(request):
         template.has_email = bool(forms.get("email"))
         template.has_telegram = bool(forms.get("notification"))
         template.sent_30 = sent.get(template.pk, 0)
-        if template.kind == "campaign":
+        if template.kind == "campaign" and template.building_id is None:
             campaign_templates.append(template)
-        else:
-            group = groups.setdefault(template.building_id, {"building": template.building, "templates": []})
-            group["templates"].append(template)
+            continue
+        # A building's templates, campaign ones included, sit with that building: it keeps them.
+        group = groups.setdefault(template.building_id, {"building": template.building, "templates": [], "campaigns": []})
+        group["campaigns" if template.kind == "campaign" else "templates"].append(template)
     campaign_templates.sort(key=lambda t: t.name.lower())
+    for group in groups.values():
+        group["count"] = len(group["templates"]) + len(group["campaigns"])
 
     return render(request, "content/templates.html", {
         "q": q,
@@ -103,7 +106,7 @@ def template_new(request):
 @role_required("editor")
 @require_POST
 def template_reset(request, key):
-    template = get_object_or_404(Template, key=key, kind="app")
+    template = get_object_or_404(Template, key=key, building__isnull=False)
     reset_to_default(template)
     messages.success(request, _("%(name)s is back to the version %(building)s sent.") % {
         "name": template.name, "building": template.building.name if template.building else _("the building")})
@@ -115,8 +118,9 @@ def template_reset(request, key):
 @role_required("editor")
 @require_POST
 def template_delete(request, key):
-    """Campaign templates only; app messages belong to their building."""
-    template = get_object_or_404(Template, key=key, kind="campaign")
+    """Staff's own campaign templates only. A building's templates, campaign ones too, belong to it: it sends
+    from them, so they go only when the building is disconnected."""
+    template = get_object_or_404(Template, key=key, kind="campaign", building__isnull=True)
     name = template.name
     template.delete()
     messages.success(request, _("%(name)s was deleted.") % {"name": name})
