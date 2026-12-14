@@ -84,12 +84,14 @@ def test_email_renders_blocks_placeholders_and_footer():
     assert "https://po/t/c/x?u=https://example.org/x" in tracked.html
 
 
-def test_html_mode_allows_only_variables_and_loops():
+def test_html_mode_allows_only_variables_loops_and_ifs():
     assert render_jinja("{{ order.number }} {% for i in order.items %}[{{ i.name }}]{% endfor %}",
                         {"order": {"number": "#1", "items": [{"name": "<b>"}]}}) == "#1 [&lt;b&gt;]"
     warnings = []
     assert render_jinja("a{{ nope.deep }}b", {}, warnings) == "ab" and warnings
-    for bad in ("{% if x %}y{% endif %}", "{{ x|upper }}", "{{ x.__class__ }}", "{{ f() }}", "{% set a = 1 %}"):
+    assert render_jinja("{% if note %}[{{ note }}]{% else %}none{% endif %}{% if not gone %}!{% endif %}", {"note": "hi"}) == "[hi]!"
+    assert render_jinja("{% if note %}[{{ note }}]{% endif %}", {}) == ""
+    for bad in ("{% if x == 1 %}y{% endif %}", "{{ x|upper }}", "{{ x.__class__ }}", "{{ f() }}", "{% set a = 1 %}"):
         with pytest.raises(TemplateNotAllowed):
             validate_jinja(bad)
 

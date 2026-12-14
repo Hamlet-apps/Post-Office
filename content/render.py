@@ -359,7 +359,7 @@ class _Quiet(Undefined):
 
 _missing = []
 _ALLOWED_NODES = (nodes.Template, nodes.Output, nodes.TemplateData, nodes.Name, nodes.Getattr, nodes.Getitem,
-                  nodes.Const, nodes.For)
+                  nodes.Const, nodes.For, nodes.If, nodes.Not, nodes.And, nodes.Or)
 
 
 class TemplateNotAllowed(ValueError):
@@ -380,7 +380,7 @@ def _jinja_env():
 
 
 def validate_jinja(source):
-    """Only variable output and for loops are allowed. Raises TemplateNotAllowed."""
+    """Only variable output, for loops and if/else on a variable are allowed. Raises TemplateNotAllowed."""
     env = _jinja_env()
     try:
         tree = env.parse(source or "")
@@ -389,7 +389,7 @@ def validate_jinja(source):
     for node in tree.find_all(nodes.Node):
         if not isinstance(node, _ALLOWED_NODES):
             raise TemplateNotAllowed(
-                f"Only {{{{ variables }}}} and {{% for %}} loops can be used here (found {type(node).__name__.lower()})."
+                f"Only {{{{ variables }}}}, {{% for %}} loops and {{% if %}} can be used here (found {type(node).__name__.lower()})."
             )
         if isinstance(node, nodes.For) and (node.else_ or node.test or node.recursive):
             raise TemplateNotAllowed("Loops cannot use else, if or recursive here.")

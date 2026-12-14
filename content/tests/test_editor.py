@@ -109,14 +109,15 @@ def test_saving_in_the_template_editor_marks_it_customised(editor_client, pavili
     assert get_content(template, "en", "email").subject == "Your order {order.number} is in"
 
 
-def test_html_mode_refuses_if_tags_and_filters(editor_client, campaign):
-    for bad in ("{% if person.first_name %}Hi{% endif %}", "<p>{{ person.first_name|upper }}</p>", "{{ person.__class__ }}"):
+def test_html_mode_refuses_filters_and_comparisons(editor_client, campaign):
+    for bad in ("{% if person.first_name == 'x' %}Hi{% endif %}", "<p>{{ person.first_name|upper }}</p>", "{{ person.__class__ }}"):
         data = save(editor_client, campaign, lang="en", form="email", html=bad).json()
         assert not data["ok"] and data["field"] == "html" and data["error"]
     content = get_content(campaign, "en", "email")
     assert content.mode == "visual" and content.html == ""  # nothing was stored
 
-    good = "<p>Hi {{ person.first_name }}</p>{% for item in order.items %}<p>{{ item.name }}</p>{% endfor %}"
+    good = ("<p>Hi {{ person.first_name }}</p>{% for item in order.items %}<p>{{ item.name }}</p>{% endfor %}"
+            "{% if not order.note %}<p>No note</p>{% endif %}")
     data = save(editor_client, campaign, lang="en", form="email", html=good).json()
     assert data["ok"] and data["mode"] == "html"
     content.refresh_from_db()
