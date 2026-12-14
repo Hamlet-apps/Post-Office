@@ -4739,3 +4739,10 @@ msgstr "Вітаємо, {first_name}!"
 
 msgid "Write your message here."
 msgstr "Напишіть тут своє повідомлення."
+
+#, python-format
+msgid "Open Post Office at %(address)s to connect a building: that’s the address buildings send you back to."
+msgstr "Щоб підключити застосунок, відкрийте Post Office за адресою %(address)s: саме туди застосунки повертають вас."
+
+msgid "This browser lost the connection you started, so nothing was connected. That happens when you had to sign in again on the way. Press Connect again."
+msgstr "Цей браузер втратив розпочате підключення, тож нічого не підключено. Так буває, коли дорогою довелося знову ввійти. Натисніть «Підключити» ще раз."

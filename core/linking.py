@@ -113,6 +113,12 @@ def start(request, address, back, building=None, return_to=""):
     `return_to` is where to send the owner when the building itself started connecting (its "Connect to Post
     Office" button): used only when it is on the building's own host, else they come back to `back`.
     """
+    public = urlsplit(settings.PUBLIC_URL)
+    if request.get_host().lower() != public.netloc.lower():
+        # The building sends the browser back to PUBLIC_URL; on any other address this browser's session (and the
+        # attempt in it) isn't there.
+        raise LinkError(_("Open Post Office at %(address)s to connect a building: that’s the address buildings send "
+                          "you back to.") % {"address": settings.PUBLIC_URL})
     info = discover(address)
     if return_to and _host(return_to) == _host(info["base_url"]) and urlsplit(return_to).scheme in ("http", "https"):
         back = return_to
@@ -136,7 +142,10 @@ def finish(request):
     """Handle the building sending the owner back. Returns (building, None) or (None, message)."""
     attempt = request.session.pop(SESSION_KEY, None)
     state = request.GET.get("state", "")
-    if not attempt or not state or not secrets.compare_digest(state, attempt.get("state", "")):
+    if not attempt:
+        return None, _("This browser lost the connection you started, so nothing was connected. That happens when "
+                       "you had to sign in again on the way. Press Connect again.")
+    if not state or not secrets.compare_digest(state, attempt.get("state", "")):
         return None, _("That approval did not match a connection started here. Press Connect again.")
     if request.GET.get("error"):
         if request.GET["error"] == "access_denied":

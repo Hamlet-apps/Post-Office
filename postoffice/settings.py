@@ -182,5 +182,11 @@ REST_FRAMEWORK = {
 }
 
 SESSION_COOKIE_SAMESITE = "Lax"
+# Post Office's own cookie names: browsers keep cookies per host, not per port, so another Django app on the same
+# address (Pavilion on localhost:8001, say) would otherwise share "sessionid" and "csrftoken" and sign people out
+# of one when they sign in to the other, in the middle of connecting a building.
+SESSION_COOKIE_NAME = "postoffice_session"
+CSRF_COOKIE_NAME = "postoffice_csrftoken"
+LANGUAGE_COOKIE_NAME = "postoffice_language"
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 MESSAGE_STORAGE = "django.contrib.messages.storage.session.SessionStorage"

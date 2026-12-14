@@ -33,7 +33,7 @@ def client():
     org.setup_complete = True
     org.save()
     owner = TeamMember.objects.create_user("andrew@maplegrove.example", "long password", role="owner", name="Andrew")
-    c = Client()
+    c = Client(HTTP_HOST="post.maplegrove.example")  # the address buildings send people back to (PUBLIC_URL)
     c.force_login(owner)
     return c
 
@@ -196,3 +196,25 @@ def test_return_to_on_another_host_is_ignored(client):
         location = client.post("/settings/buildings/connect/", {"base_url": PAVILION, "return_to": "https://evil.example/x"})["Location"]
     response, _ = _come_back(client, _query(location)["state"], code="c")
     assert response["Location"].endswith("/settings/#st-bld")
+
+
+def test_connecting_from_another_address_than_the_public_one_says_where_to_go(client):
+    other = Client(HTTP_HOST="127.0.0.1")
+    other.force_login(TeamMember.objects.get())
+    with mock.patch("core.linking.httpx.get") as get:
+        response = other.post("/settings/buildings/connect/", {"base_url": "pavilion.maplegrove.example"})
+    get.assert_not_called()
+    assert "Open Post Office at https://post.maplegrove.example" in response.content.decode()
+
+
+def test_a_lost_session_says_so(client):
+    fresh = Client(HTTP_HOST="post.maplegrove.example")
+    fresh.force_login(TeamMember.objects.get())  # signed in again on the way: the attempt is gone
+    response = fresh.get("/settings/buildings/callback/?code=abc&state=xyz", follow=True)
+    assert "lost the connection you started" in response.content.decode()
+
+
+def test_post_office_has_its_own_cookie_names(settings):
+    from django.conf import settings as live
+    assert (live.SESSION_COOKIE_NAME, live.CSRF_COOKIE_NAME) == ("postoffice_session", "postoffice_csrftoken")
+

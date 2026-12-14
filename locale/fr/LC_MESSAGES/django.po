@@ -4748,3 +4748,10 @@ msgstr "Bonjour {first_name},"
 
 msgid "Write your message here."
 msgstr "Écrivez votre message ici."
+
+#, python-format
+msgid "Open Post Office at %(address)s to connect a building: that’s the address buildings send you back to."
+msgstr "Ouvrez Post Office à l’adresse %(address)s pour connecter une application : c’est là que les applications vous renvoient."
+
+msgid "This browser lost the connection you started, so nothing was connected. That happens when you had to sign in again on the way. Press Connect again."
+msgstr "Ce navigateur a perdu la connexion commencée, donc rien n’a été connecté. Cela arrive quand il a fallu se reconnecter en chemin. Appuyez de nouveau sur Connecter."
