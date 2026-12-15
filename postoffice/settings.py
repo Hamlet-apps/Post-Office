@@ -82,6 +82,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "core.middleware.FirstRunMiddleware",
+    "core.local_beat.LocalBeatMiddleware",  # without Redis: runs CELERY_BEAT_SCHEDULE in-process
 ]
 
 ROOT_URLCONF = "postoffice.urls"

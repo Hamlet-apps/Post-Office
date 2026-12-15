@@ -231,3 +231,32 @@ def test_the_card_says_how_many_wait_for_tomorrow(org, smtp):
     assert "2 emails, the rest wait until tomorrow" in html
     assert "Lobby display" in html and "@MapleGroveBot" in html and "pavilion.maplegrove.example/api/notifications" in html
     assert "shared-secret" not in html and ">secret<" not in html
+
+
+def test_a_blocked_port_587_falls_back_to_465_with_ssl():
+    """Some networks block 587: the same server is tried on 465 before giving up; a refused password is not retried."""
+    import smtplib
+    from unittest import mock
+
+    from channels import email as email_channel
+    from channels.models import EmailSender
+
+    sender = EmailSender(kind="gmail", host="smtp.gmail.com", port=587, tls_mode="starttls",
+                         username="news@gmail.com", password="abcd efgh ijkl mnop", from_email="news@gmail.com")
+    ssl_box = mock.Mock()
+    with mock.patch("smtplib.SMTP", side_effect=OSError(101, "Network is unreachable")), \
+            mock.patch("smtplib.SMTP_SSL", return_value=ssl_box) as ssl_cls:
+        assert email_channel.open_connection(sender) is ssl_box
+    assert ssl_cls.call_args.args[:2] == ("smtp.gmail.com", 465)
+    ssl_box.login.assert_called_once_with("news@gmail.com", "abcdefghijklmnop")
+
+    with mock.patch("smtplib.SMTP", side_effect=OSError(101, "Network is unreachable")), \
+            mock.patch("smtplib.SMTP_SSL", side_effect=TimeoutError("timed out")):
+        ok, error = email_channel.test_connection(sender)
+    assert not ok and "Network is unreachable" in error  # the first error, which says more
+
+    box = mock.Mock()
+    box.login.side_effect = smtplib.SMTPAuthenticationError(535, b"Username and Password not accepted")
+    with mock.patch("smtplib.SMTP", return_value=box), mock.patch("smtplib.SMTP_SSL") as ssl_cls:
+        ok, error = email_channel.test_connection(sender)
+    assert not ok and "refused" in error and not ssl_cls.called

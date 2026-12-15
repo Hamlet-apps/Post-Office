@@ -9,16 +9,34 @@ import ssl
 TIMEOUT = 20
 
 
-def open_connection(sender):
-    context = ssl.create_default_context()
-    if sender.tls_mode == "ssl":
-        smtp = smtplib.SMTP_SSL(sender.host, sender.port, timeout=TIMEOUT, context=context)
-    else:
-        smtp = smtplib.SMTP(sender.host, sender.port, timeout=TIMEOUT)
+SSL_PORT = 465
+
+
+def _connect(host, port, tls_mode, context):
+    if tls_mode == "ssl":
+        return smtplib.SMTP_SSL(host, port, timeout=TIMEOUT, context=context)
+    smtp = smtplib.SMTP(host, port, timeout=TIMEOUT)
+    smtp.ehlo()
+    if tls_mode == "starttls":
+        smtp.starttls(context=context)
         smtp.ehlo()
-        if sender.tls_mode == "starttls":
-            smtp.starttls(context=context)
-            smtp.ehlo()
+    return smtp
+
+
+def open_connection(sender):
+    """Sign in to the sender's mail server. Some networks block port 587; when a STARTTLS server on
+    587 can't even be reached, the same server is tried on 465 with SSL from the start (Gmail and
+    most providers take both)."""
+    context = ssl.create_default_context()
+    try:
+        smtp = _connect(sender.host, sender.port, sender.tls_mode, context)
+    except (TimeoutError, ConnectionError, OSError) as exc:
+        if isinstance(exc, smtplib.SMTPException) or sender.tls_mode != "starttls" or sender.port != 587:
+            raise
+        try:
+            smtp = _connect(sender.host, SSL_PORT, "ssl", context)
+        except (TimeoutError, ConnectionError, OSError):
+            raise exc from None  # the first error says more
     if sender.username:
         # Gmail app passwords are shown with spaces; SMTP wants them without.
         password = sender.password.replace(" ", "") if sender.kind == "gmail" else sender.password

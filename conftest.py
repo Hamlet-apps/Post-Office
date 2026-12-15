@@ -20,3 +20,10 @@ def no_dns(request, settings):
     if request.node.get_closest_marker("dns_check") is None:
         settings.EMAIL_DOMAIN_CHECK = False
     yield
+
+
+@pytest.fixture(autouse=True)
+def no_local_beat(settings):
+    """The local timer (core/local_beat.py) never starts in tests."""
+    settings.LOCAL_BEAT = False
+    yield
