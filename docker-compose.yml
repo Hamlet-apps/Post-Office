@@ -1,6 +1,7 @@
 # Post Office: one image for web, worker and beat, plus PostgreSQL and Redis.
 #   cp .env.example .env    (then set SECRET_KEY, ENCRYPTION_KEY and PUBLIC_URL)
 #   docker compose up -d
+# The web app listens on port 8000 inside the stack; point your proxy or platform's domain at it.
 x-app: &app
   build: .
   image: post-office
@@ -21,9 +22,11 @@ x-app: &app
 services:
   web:
     <<: *app
-    ports:
-      # Only this machine: put an https proxy in front (docs/PILOT.md). "8000:8000" opens it to the network.
-      - "127.0.0.1:8000:8000"
+    # No port on the host, so it never clashes with another app: a platform's proxy (Dokploy, Coolify...)
+    # reaches it on port 8000 inside its own network. With a proxy on the same machine instead, copy
+    # docker-compose.override.example.yml to docker-compose.override.yml (docs/PILOT.md).
+    expose:
+      - "8000"
 
   worker:
     <<: *app

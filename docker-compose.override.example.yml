@@ -1,0 +1,7 @@
+# Publishes the web app on this machine, for an https proxy running on the same server
+# (Caddy, nginx) or for trying Post Office out. Copy it to docker-compose.override.yml;
+# `docker compose up -d` reads that file by itself. Not needed on Dokploy or Coolify.
+services:
+  web:
+    ports:
+      - "127.0.0.1:8000:8000"   # change the first 8000 if that port is taken

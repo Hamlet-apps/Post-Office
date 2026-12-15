@@ -18,17 +18,22 @@ the README ("Install with Docker").
   http to https, marks its cookies https-only, sends HSTS and accepts only that host
   name (set `ALLOWED_HOSTS` to add more).
 
-**2. HTTPS in front.** `docker compose` publishes the web app on `127.0.0.1:8000`
-only. Put a proxy that gets a certificate in front of it. With Caddy, the whole
-config is:
+**2. HTTPS in front.** The web app listens on port 8000 inside the stack and
+publishes nothing on the server, so it never clashes with other apps.
 
-    post.example.org {
-        reverse_proxy 127.0.0.1:8000
-    }
+- *Dokploy (or Coolify):* add a domain to the `web` service, port 8000, with HTTPS.
+  The platform's proxy gets the certificate and reaches the container directly.
+- *A proxy on the same server:* copy `docker-compose.override.example.yml` to
+  `docker-compose.override.yml`, which publishes it on `127.0.0.1:8000` (change the
+  port if it's taken), and point the proxy there. With Caddy, the whole config is:
 
-The proxy must pass `X-Forwarded-Proto` (Caddy and nginx's usual setups do), or every
-page redirects to itself. Apps connect to `PUBLIC_URL`, so it has to be reachable
-from where Pavilion and Town Hall run.
+      post.example.org {
+          reverse_proxy 127.0.0.1:8000
+      }
+
+The proxy must pass `X-Forwarded-Proto` (Traefik, Caddy and nginx's usual setups do),
+or every page redirects to itself. Apps connect to `PUBLIC_URL`, so it has to be
+reachable from where Pavilion and Town Hall run.
 
 **3. Sending email.**
 
