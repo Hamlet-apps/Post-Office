@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -18,12 +19,34 @@ def env_bool(name, default=False):
 
 
 DEBUG = env_bool("DEBUG", False)
-SECRET_KEY = env("SECRET_KEY") or "dev-only-secret-key-change-me"
-ALLOWED_HOSTS = [h.strip() for h in env("ALLOWED_HOSTS", "*").split(",") if h.strip()]
+DEV_SECRET_KEY = "dev-only-secret-key-change-me"
+SECRET_KEY = env("SECRET_KEY") or DEV_SECRET_KEY
 
 # Used in tracking, unsubscribe and signup links.
 PUBLIC_URL = (env("PUBLIC_URL") or "http://localhost:8000").rstrip("/")
 CSRF_TRUSTED_ORIGINS = [PUBLIC_URL] if PUBLIC_URL.startswith("http") else []
+
+# A Post Office people reach over https is a real deployment: it needs its own keys, and its
+# cookies and pages are https-only. Anything else (http://localhost, the tests, building the
+# Docker image) is development.
+PRODUCTION = PUBLIC_URL.startswith("https://") and not DEBUG
+_public_host = PUBLIC_URL.split("://", 1)[-1].split("/", 1)[0].split(":", 1)[0]
+ALLOWED_HOSTS = [h.strip() for h in env("ALLOWED_HOSTS", _public_host if PRODUCTION else "*").split(",") if h.strip()]
+if PRODUCTION:
+    if SECRET_KEY == DEV_SECRET_KEY or len(SECRET_KEY) < 32:
+        raise ImproperlyConfigured("Set SECRET_KEY to a long random string (32 characters or more) in .env.")
+    if not env("ENCRYPTION_KEY"):
+        raise ImproperlyConfigured(
+            "Set ENCRYPTION_KEY in .env (see .env.example) and keep a copy somewhere safe: "
+            "it encrypts saved passwords and keys, which can't be read without it.")
+    SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", True)
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = int(env("SECURE_HSTS_SECONDS", str(30 * 24 * 3600)))
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+# HSTS stays on this host only, and off the browsers' preload list: the organization's other apps
+# (Pavilion, Town Hall) may live on sibling subdomains, and the preload list is hard to leave.
+SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W021"]
 
 # Fernet key for secrets at rest. If ENCRYPTION_KEY is not a valid Fernet key,
 # one is derived from it (or from SECRET_KEY in development).

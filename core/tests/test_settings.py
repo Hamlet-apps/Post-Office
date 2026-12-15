@@ -279,3 +279,31 @@ def test_a_new_api_key_is_shown_once_and_stored_only_as_a_hash(client):
     client.post(f"/settings/keys/{api_key.public_id}/revoke/")
     api_key.refresh_from_db()
     assert api_key.revoked_at is not None and not api_key.allows("subscribe")
+
+
+def _settings_with(env):
+    """Load the settings module in a fresh interpreter with this environment; returns (ok, output)."""
+    import os
+    import subprocess
+    import sys
+    clean = {k: v for k, v in os.environ.items() if k not in ("SECRET_KEY", "ENCRYPTION_KEY", "PUBLIC_URL", "DEBUG", "ALLOWED_HOSTS")}
+    code = ("import django, os; os.environ['DJANGO_SETTINGS_MODULE']='postoffice.settings'; from django.conf import settings; "
+            "print(settings.ALLOWED_HOSTS, settings.SESSION_COOKIE_SECURE, getattr(settings, 'SECURE_SSL_REDIRECT', False), "
+            "getattr(settings, 'SECURE_HSTS_SECONDS', 0))")
+    done = subprocess.run([sys.executable, "-c", code], env={**clean, **env}, capture_output=True, text=True, timeout=60)
+    return done.returncode == 0, done.stdout + done.stderr
+
+
+def test_an_https_post_office_needs_its_own_keys_and_is_https_only():
+    from cryptography.fernet import Fernet
+    key = Fernet.generate_key().decode()
+    ok, out = _settings_with({"PUBLIC_URL": "https://post.maplegrove.example"})
+    assert not ok and "SECRET_KEY" in out
+    ok, out = _settings_with({"PUBLIC_URL": "https://post.maplegrove.example", "SECRET_KEY": "x" * 50})
+    assert not ok and "ENCRYPTION_KEY" in out
+    ok, out = _settings_with({"PUBLIC_URL": "https://post.maplegrove.example", "SECRET_KEY": "x" * 50, "ENCRYPTION_KEY": key})
+    assert ok, out
+    assert "['post.maplegrove.example'] True True 2592000" in out
+    # Local development and the Docker build stay as they were.
+    ok, out = _settings_with({})
+    assert ok and "['*'] False False 0" in out
