@@ -132,6 +132,12 @@ WORDING = {
     "%(list)s by push": ("«%(list)s» push-сповіщенням", "%(list)s par notification"),
     "Sent with Post Office": ("Надіслано через Post Office", "Envoyé avec Post Office"),
     "Push": ("Push", "Notifications"),
+    "Language": ("Мова", "Langue"),
+    "Telegram": ("Telegram", "Telegram"),
+    "on": ("увімкнено", "activé"),
+    "off": ("вимкнено", "désactivé"),
+    "This is a preview. Nothing can be sent from here.":
+        ("Це попередній перегляд. Звідси нічого не надсилається.", "Ceci est un aperçu. Rien ne peut être envoyé d’ici."),
     # --- the bot's own replies
     "Connect this chat to your subscription": ("Під’єднати цей чат до вашої підписки", "Relier cette conversation à votre abonnement"),
     "Stop newsletters here": ("Зупинити розсилки тут", "Arrêter les infolettres ici"),

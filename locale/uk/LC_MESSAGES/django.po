@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-20 14:01-0700\n"
+"POT-Creation-Date: 2026-12-15 06:33+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -123,8 +123,14 @@ msgstr ""
 msgid "Choose a Telegram bot"
 msgstr ""
 
-msgid "Choose a push app"
+msgid "None of these lists gets app notifications"
+msgstr "Жоден із цих списків не отримує сповіщень застосунку"
+
+msgid ""
+"Notifications go through an app's own list, such as its customers or users."
 msgstr ""
+"Сповіщення йдуть через власний список застосунку, наприклад його клієнтів чи"
+" користувачів."
 
 #, python-format
 msgid "%(n)s person has no recorded consent"
@@ -175,6 +181,17 @@ msgid "Half of all opens came within %(n)s hour of sending."
 msgid_plural "Half of all opens came within %(n)s hours of sending."
 msgstr[0] ""
 msgstr[1] ""
+
+#, fuzzy, python-format
+#| msgid "Hi %(name)s,"
+msgid "Hour %(n)s"
+msgstr "Вітаємо, %(name)s,"
+
+msgid "open"
+msgstr ""
+
+msgid "opens"
+msgstr ""
 
 #, python-format
 msgid "%(n)s opens in the first 48 hours"
@@ -257,7 +274,7 @@ msgid "Write %(name)s"
 msgstr ""
 
 msgid "Language"
-msgstr ""
+msgstr "Мова"
 
 msgid "Readers"
 msgstr ""
@@ -315,6 +332,9 @@ msgstr ""
 msgid "Lists and segments"
 msgstr ""
 
+msgid "notifications"
+msgstr ""
+
 msgid "Segment. Sending to segments comes later."
 msgstr ""
 
@@ -332,17 +352,20 @@ msgid "%(n)s reachable"
 msgstr ""
 
 msgid "Telegram"
-msgstr ""
+msgstr "Telegram"
 
 msgid "No bot connected yet"
 msgstr ""
 
-msgid "Push notifications, through your apps"
+msgid "Notifications"
 msgstr ""
 
-#, python-format
-msgid "%(building)s app"
+msgid ""
+"Notifications reach the people on the lists picked who turned them on in "
+"that list's app."
 msgstr ""
+"Сповіщення отримають люди з вибраних списків, які увімкнули їх у застосунку "
+"цього списку."
 
 msgid "Email sender"
 msgstr ""
@@ -813,6 +836,9 @@ msgid "There is no written email to test in that language yet."
 msgstr ""
 
 msgid "Sending is not set up on this install yet."
+msgstr ""
+
+msgid "Test"
 msgstr ""
 
 msgid "The mail server refused it."
@@ -1904,8 +1930,8 @@ msgstr ""
 msgid "Could not save. Check your connection and try again."
 msgstr ""
 
-msgid "Go back to blocks? Your HTML changes will be lost."
-msgstr ""
+msgid "Turning the HTML into blocks"
+msgstr "Перетворюємо HTML на блоки"
 
 msgid "Click into a text field first, then pick what to insert."
 msgstr ""
@@ -1975,6 +2001,15 @@ msgstr ""
 msgid "Repeating list"
 msgstr ""
 
+msgid "HTML"
+msgstr ""
+
+msgid "Banner"
+msgstr "Банер"
+
+msgid "Chips"
+msgstr "Мітки"
+
 msgid "New heading"
 msgstr ""
 
@@ -1989,6 +2024,15 @@ msgstr ""
 
 msgid "When and where."
 msgstr ""
+
+msgid "Something to celebrate"
+msgstr "Є що святкувати"
+
+msgid "Free"
+msgstr "Безкоштовно"
+
+msgid "All ages"
+msgstr "Для всіх віків"
 
 msgid "Image: choose a picture in the panel"
 msgstr ""
@@ -2032,6 +2076,13 @@ msgstr ""
 msgid "That file is not a picture we can read."
 msgstr ""
 
+#, python-brace-format
+msgid "Hi {first_name},"
+msgstr "Вітаємо, {first_name}!"
+
+msgid "Write your message here."
+msgstr "Напишіть тут своє повідомлення."
+
 #, python-format
 msgid "You are getting this because you signed up for %(list)s."
 msgstr "Ви отримали цей лист, бо підписалися на «%(list)s»."
@@ -2045,16 +2096,17 @@ msgid ""
 msgstr ""
 "Ви отримали цей лист через вашу дію в нас, наприклад замовлення чи зміну."
 
-#| msgid "Subscribe"
 msgid "Unsubscribe"
 msgstr "Відписатися"
 
 msgid "Manage preferences"
 msgstr "Керувати налаштуваннями"
 
-#| msgid "Open Telegram"
 msgid "Get this on Telegram"
 msgstr "Отримувати це в Telegram"
+
+msgid "Plain message"
+msgstr "Просте повідомлення"
 
 msgid "About this message"
 msgstr ""
@@ -2163,9 +2215,6 @@ msgstr ""
 msgid "Visual"
 msgstr ""
 
-msgid "HTML"
-msgstr ""
-
 msgid "Blocks"
 msgstr ""
 
@@ -2248,6 +2297,9 @@ msgstr ""
 msgid "Selected block"
 msgstr ""
 
+msgid "Label above it (optional)"
+msgstr "Мітка над ним (необовʼязково)"
+
 msgid "Align"
 msgstr ""
 
@@ -2260,9 +2312,33 @@ msgstr ""
 msgid "Right"
 msgstr ""
 
+msgid "Lettering"
+msgstr "Шрифт"
+
+msgid "Plain"
+msgstr "Простий"
+
+msgid "Classic"
+msgstr "Класичний"
+
+msgid "Colour"
+msgstr "Колір"
+
+msgid "Label colour"
+msgstr "Колір мітки"
+
 msgid ""
 "Line breaks are kept. Use *bold*, _italic_ and [link text](https://address)."
 msgstr ""
+
+msgid "Size"
+msgstr "Розмір"
+
+msgid "Normal"
+msgstr "Звичайний"
+
+msgid "Small"
+msgstr "Малий"
 
 msgid "Description for screen readers"
 msgstr ""
@@ -2276,8 +2352,46 @@ msgstr ""
 msgid "Title"
 msgstr ""
 
+msgid "Background"
+msgstr "Тло"
+
+msgid "Label above the title (optional)"
+msgstr "Мітка над заголовком (необовʼязково)"
+
+msgid "Text (optional)"
+msgstr "Текст (необовʼязково)"
+
+msgid "Highlight"
+msgstr "Акцент"
+
+msgid "The words turn light on dark colours by themselves."
+msgstr "На темних кольорах текст сам стає світлим."
+
+msgid "Month"
+msgstr "Місяць"
+
+msgid "Day"
+msgstr "День"
+
+msgid "Next to it"
+msgstr "Поруч"
+
+msgid "Under that (optional)"
+msgstr "Під цим (необовʼязково)"
+
+msgid "Label (optional)"
+msgstr "Підпис (необовʼязково)"
+
+msgid ""
+"One chip a line. A field that holds several lines gives a chip for each."
+msgstr "Одна мітка на рядок. Поле з кількома рядками дає мітку на кожен."
+
 msgid "A thin line between two parts of the email. There is nothing to set."
 msgstr ""
+
+msgid ""
+"A piece of the email written as code. The other blocks stay as they are."
+msgstr "Частина листа, написана кодом. Інші блоки лишаються як є."
 
 msgid "Repeat once for each"
 msgstr ""
@@ -2290,6 +2404,38 @@ msgstr ""
 
 msgid "Choose a list first."
 msgstr ""
+
+msgid "Columns with your own words"
+msgstr "Стовпці з вашим текстом"
+
+msgid "Column text"
+msgstr "Текст стовпця"
+
+msgid "Remove this column"
+msgstr "Прибрати цей стовпець"
+
+msgid "Add a column"
+msgstr "Додати стовпець"
+
+#, python-brace-format
+msgid ""
+"Put a field in curly brackets, like {name}, to mix it with your own words."
+msgstr ""
+"Візьміть поле у фігурні дужки, як-от {name}, щоб поєднати його з вашим "
+"текстом."
+
+msgid "Show this block"
+msgstr "Показувати цей блок"
+
+msgid "Always"
+msgstr "Завжди"
+
+#, python-format
+msgid "Only when there is: %(name)s"
+msgstr "Лише коли є: %(name)s"
+
+msgid "Leave the block out of emails where this is empty."
+msgstr "Не показувати блок у листах, де це поле порожнє."
 
 msgid "Move up"
 msgstr ""
@@ -2433,8 +2579,8 @@ msgstr ""
 msgid "Campaign templates"
 msgstr ""
 
-msgid "Start a campaign from one of these"
-msgstr ""
+msgid "Your own designs: start a campaign from one of these"
+msgstr "Ваші власні шаблони: почніть розсилку з одного з них"
 
 #, python-format
 msgid "%(name)s is not written"
@@ -2459,19 +2605,51 @@ msgstr ""
 msgid "No campaign templates yet."
 msgstr ""
 
-msgid "App messages"
-msgstr ""
+msgid "From your buildings"
+msgstr "Від ваших будівель"
 
 msgid ""
-"Emails and Telegram messages your buildings send on their own. Restyle them "
-"here; the building fills in the details."
+"The emails, campaigns and Telegram messages your buildings send on their "
+"own. Restyle them here; the building fills in the details."
 msgstr ""
+"Листи, розсилки та повідомлення в Telegram, які ваші будівлі надсилають "
+"самі. Змінюйте їхній вигляд тут; подробиці додає будівля."
 
 #, python-format
-msgid "%(n)s message"
-msgid_plural "%(n)s messages"
-msgstr[0] ""
-msgstr[1] ""
+msgid "%(n)s template"
+msgid_plural "%(n)s templates"
+msgstr[0] "%(n)s шаблон"
+msgstr[1] "%(n)s шаблони"
+msgstr[2] "%(n)s шаблонів"
+msgstr[3] "%(n)s шаблону"
+
+#, python-format
+msgid ""
+"%(building)s sends from these, so they can't be deleted here. Restyle them "
+"as you like; to remove them, disconnect %(building)s in Settings › Connected"
+" buildings."
+msgstr ""
+"%(building)s надсилає листи за цими шаблонами, тому їх не можна видалити "
+"тут. Змінюйте їхній вигляд як завгодно; щоб прибрати їх, від’єднайте "
+"%(building)s у Налаштування › Підключені будівлі."
+
+msgid "Campaign emails"
+msgstr "Розсилки"
+
+#, python-format
+msgid ""
+"%(building)s starts these itself, for example when an event is published"
+msgstr ""
+"%(building)s запускає їх самостійно, наприклад коли публікується подія"
+
+msgid "Customised"
+msgstr ""
+
+msgid "Messages"
+msgstr ""
+
+msgid "Sent to one person at a time"
+msgstr "Надсилаються одній людині за раз"
 
 msgid "Sent, 30 days"
 msgstr ""
@@ -2479,24 +2657,23 @@ msgstr ""
 msgid "Nothing written"
 msgstr ""
 
-msgid "Customised"
-msgstr ""
-
 #, python-format
 msgid ""
 "Reset %(name)s to the version the building sent? Your changes will be lost."
 msgstr ""
 
-msgid "No app messages match your search."
-msgstr ""
+msgid "Nothing from your buildings matches your search."
+msgstr "Нічого від ваших будівель не відповідає пошуку."
 
-msgid "No app messages yet"
-msgstr ""
+msgid "Nothing from your buildings yet"
+msgstr "Від ваших будівель ще нічого немає"
 
 msgid ""
-"When a building such as Pavilion or Town Hall connects, the messages it "
-"sends show up here."
+"When a building such as Pavilion or Town Hall connects, the emails it sends "
+"show up here."
 msgstr ""
+"Коли підключиться будівля, як-от Pavilion чи Town Hall, листи, які вона "
+"надсилає, з’являться тут."
 
 msgid "Untitled template"
 msgstr ""
@@ -2593,6 +2770,22 @@ msgstr ""
 msgid "Week of %(day)s"
 msgstr ""
 
+msgid "link click"
+msgstr ""
+
+msgid "link clicks"
+msgstr ""
+
+#, fuzzy
+#| msgid "Unsubscribe"
+msgid "new subscriber"
+msgstr "Відписатися"
+
+#, fuzzy
+#| msgid "Unsubscribe"
+msgid "new subscribers"
+msgstr "Відписатися"
+
 #, python-format
 msgid "the last %(n)s day"
 msgid_plural "the last %(n)s days"
@@ -2615,7 +2808,65 @@ msgstr ""
 msgid "%(n)s new subscribers over %(span)s"
 msgstr ""
 
-msgid "Messages"
+msgid "Enter the app's address, such as https://pavilion.example.org."
+msgstr ""
+
+#, python-format
+msgid ""
+"Could not reach an app at %(address)s. Check the address and that the app is"
+" running."
+msgstr ""
+
+#, python-format
+msgid ""
+"%(address)s did not answer like a Hamlet app that can connect to Post "
+"Office. If it has no Connect screen, get a key to paste instead."
+msgstr ""
+
+#, python-format
+msgid "%(address)s answered, but did not say where to approve the connection."
+msgstr ""
+
+#, python-format
+msgid ""
+"Open Post Office at %(address)s to connect a building: that’s the address "
+"buildings send you back to."
+msgstr ""
+"Щоб підключити застосунок, відкрийте Post Office за адресою %(address)s: "
+"саме туди застосунки повертають вас."
+
+msgid ""
+"This browser lost the connection you started, so nothing was connected. That"
+" happens when you had to sign in again on the way. Press Connect again."
+msgstr ""
+"Цей браузер втратив розпочате підключення, тож нічого не підключено. Так "
+"буває, коли дорогою довелося знову ввійти. Натисніть «Підключити» ще раз."
+
+msgid ""
+"That approval did not match a connection started here. Press Connect again."
+msgstr ""
+
+#, python-format
+msgid "%(name)s was not connected: the approval was cancelled."
+msgstr ""
+
+#, python-format
+msgid ""
+"%(name)s could not approve the connection (%(error)s). Press Connect again."
+msgstr ""
+
+#, python-format
+msgid "%(name)s sent you back without approving. Press Connect again."
+msgstr ""
+
+#, python-format
+msgid "Could not reach %(name)s to finish connecting. Press Connect again."
+msgstr ""
+
+#, python-format
+msgid ""
+"%(name)s did not accept the connection (it answered %(status)s). Press "
+"Connect again."
 msgstr ""
 
 msgid "Organisation"
@@ -2695,6 +2946,11 @@ msgstr ""
 
 #, python-format
 msgid "%(language)s is removed."
+msgstr ""
+
+#, python-format
+msgid ""
+"%(name)s is connected. It can now send its messages through Post Office."
 msgstr ""
 
 msgid "Give the building a name."
@@ -2889,10 +3145,6 @@ msgid ""
 "up here once a campaign has gone out."
 msgstr ""
 
-#, python-format
-msgid "%(n)s opens"
-msgstr ""
-
 msgid "Link clicks"
 msgstr ""
 
@@ -2975,6 +3227,12 @@ msgstr ""
 msgid "Has not sent anything yet"
 msgstr ""
 
+msgid "Approve it again in the app; it gets a new key"
+msgstr ""
+
+msgid "Reconnect"
+msgstr ""
+
 #, python-format
 msgid ""
 "Give %(name)s a new key? Its current key stops working at once, so %(name)s "
@@ -3011,16 +3269,31 @@ msgid ""
 "it can send its messages through Post Office."
 msgstr ""
 
+#, python-format
+msgid ""
+"%(address)s asked to connect to Post Office. Press Connect to approve it "
+"there."
+msgstr ""
+
 msgid "Connect a building"
+msgstr ""
+
+msgid "The app's address"
+msgstr ""
+
+msgid "You go to the app to sign in and approve, then come back here."
+msgstr ""
+
+msgid "The app has no Connect screen? Use a key instead"
 msgstr ""
 
 msgid "Building"
 msgstr ""
 
-msgid "You get a key to paste into the building. It is shown once."
+msgid "You get a key to paste into the app. It is shown once."
 msgstr ""
 
-msgid "Connect and show the key"
+msgid "Show a key to paste"
 msgstr ""
 
 msgid "Sign in with Gatehouse"
@@ -3362,10 +3635,8 @@ msgstr ""
 
 msgid ""
 "Other Hamlet apps, such as Town Hall and Pavilion, can send their messages "
-"through Post Office. Each one gets its own key."
-msgstr ""
-
-msgid "Connect this building"
+"through Post Office. Press Connect, approve Post Office in the app, and you "
+"come back here."
 msgstr ""
 
 msgid "Finish"
@@ -3642,9 +3913,6 @@ msgstr[1] ""
 msgid "Going out now"
 msgstr ""
 
-msgid "notifications"
-msgstr ""
-
 msgid "Nothing failed today"
 msgstr ""
 
@@ -3657,9 +3925,6 @@ msgstr ""
 
 #, python-format
 msgid "Out of %(n)s"
-msgstr ""
-
-msgid "Notifications"
 msgstr ""
 
 msgid "Still not delivered"
@@ -3814,13 +4079,13 @@ msgid "not available"
 msgstr "недоступно"
 
 msgid "on"
-msgstr ""
+msgstr "увімкнено"
 
 msgid "waiting for them to confirm"
 msgstr ""
 
 msgid "off"
-msgstr ""
+msgstr "вимкнено"
 
 msgid "Waiting for them to confirm by email. Press to switch off."
 msgstr ""
@@ -3829,6 +4094,9 @@ msgid "On. Press to switch off."
 msgstr ""
 
 msgid "Off. Press to switch on; you will be asked how they agreed."
+msgstr ""
+
+msgid "App messages"
 msgstr ""
 
 #, python-format
@@ -3846,10 +4114,28 @@ msgid ""
 msgstr ""
 
 msgid ""
-"App lists are kept by each app, so their boxes cannot be changed here. Push "
-"notifications about orders and shifts are sent by each app itself, so they "
-"are not listed."
+"Campaigns sent to this list: they said yes to news, or turned on the app's "
+"notifications."
 msgstr ""
+"Розсилки для цього списку: людина погодилася на новини або увімкнула "
+"сповіщення застосунку."
+
+msgid "They turn notifications on and off in the app."
+msgstr "Людина вмикає й вимикає сповіщення в застосунку."
+
+msgid "They say yes to news in the app or on their preferences page."
+msgstr ""
+"Людина погоджується на новини в застосунку або на своїй сторінці "
+"налаштувань."
+
+msgid ""
+"App lists are kept by each app, so their boxes cannot be changed here. Push "
+"notifications about orders and shifts are sent by each app itself; the News "
+"row shows who campaigns to that list reach."
+msgstr ""
+"Списки застосунків веде кожен застосунок, тому їхні позначки тут змінити не "
+"можна. Сповіщення про замовлення та зміни надсилає сам застосунок; рядок "
+"«Новини» показує, кого охоплять розсилки для цього списку."
 
 msgid "No lists yet"
 msgstr ""
@@ -4459,6 +4745,10 @@ msgstr ""
 msgid "%(list)s by %(channel)s"
 msgstr ""
 
+#, python-format
+msgid "News from %(building)s"
+msgstr "Новини від %(building)s"
+
 msgid "App"
 msgstr ""
 
@@ -4544,6 +4834,16 @@ msgstr "Новини"
 msgid "About things you signed up for"
 msgstr "Про те, на що ви записалися"
 
+msgid ""
+"Messages you need to use your account, like password resets, always come by "
+"email."
+msgstr ""
+"Повідомлення, без яких не обійтися в обліковому записі, як-от скидання "
+"пароля, завжди надходять електронною поштою."
+
+msgid "Turn notifications on or off in the app."
+msgstr "Вмикайте й вимикайте сповіщення в застосунку."
+
 msgid "waiting for you to confirm"
 msgstr "очікує вашого підтвердження"
 
@@ -4593,7 +4893,7 @@ msgid "News and events from %(org)s, in your language."
 msgstr "Новини та події від %(org)s вашою мовою."
 
 msgid "This is a preview. Nothing can be sent from here."
-msgstr ""
+msgstr "Це попередній перегляд. Звідси нічого не надсилається."
 
 msgid "Signing up is not open right now. Please come back later."
 msgstr "Підписка зараз недоступна. Будь ласка, зайдіть пізніше."
@@ -4713,6 +5013,10 @@ msgstr "«%(list)s» у Telegram"
 msgid "%(list)s by push"
 msgstr "«%(list)s» push-сповіщенням"
 
+#, python-format
+msgid "Announcements and offers sent to %(list)s."
+msgstr "Оголошення та пропозиції для списку «%(list)s»."
+
 msgid "Tick how you want to get each kind of message. Changes save as you go."
 msgstr ""
 "Позначте, як ви хочете отримувати кожен вид повідомлень. Зміни зберігаються "
@@ -4727,201 +5031,3 @@ msgstr ""
 
 msgid "Part of Hamlet"
 msgstr ""
-
-msgid "Messages you need to use your account, like password resets, always come by email."
-msgstr "Повідомлення, без яких не обійтися в обліковому записі, як-от скидання пароля, завжди надходять електронною поштою."
-
-msgid "Plain message"
-msgstr "Просте повідомлення"
-
-msgid "Hi {first_name},"
-msgstr "Вітаємо, {first_name}!"
-
-msgid "Write your message here."
-msgstr "Напишіть тут своє повідомлення."
-
-#, python-format
-msgid "Open Post Office at %(address)s to connect a building: that’s the address buildings send you back to."
-msgstr "Щоб підключити застосунок, відкрийте Post Office за адресою %(address)s: саме туди застосунки повертають вас."
-
-msgid "This browser lost the connection you started, so nothing was connected. That happens when you had to sign in again on the way. Press Connect again."
-msgstr "Цей браузер втратив розпочате підключення, тож нічого не підключено. Так буває, коли дорогою довелося знову ввійти. Натисніть «Підключити» ще раз."
-
-msgid "Turning the HTML into blocks"
-msgstr "Перетворюємо HTML на блоки"
-
-msgid "A piece of the email written as code. The other blocks stay as they are."
-msgstr "Частина листа, написана кодом. Інші блоки лишаються як є."
-
-msgid "Columns with your own words"
-msgstr "Стовпці з вашим текстом"
-
-msgid "Column text"
-msgstr "Текст стовпця"
-
-msgid "Remove this column"
-msgstr "Прибрати цей стовпець"
-
-msgid "Add a column"
-msgstr "Додати стовпець"
-
-msgid "Put a field in curly brackets, like {name}, to mix it with your own words."
-msgstr "Візьміть поле у фігурні дужки, як-от {name}, щоб поєднати його з вашим текстом."
-
-msgid "Show this block"
-msgstr "Показувати цей блок"
-
-msgid "Always"
-msgstr "Завжди"
-
-#, python-format
-msgid "Only when there is: %(name)s"
-msgstr "Лише коли є: %(name)s"
-
-msgid "Leave the block out of emails where this is empty."
-msgstr "Не показувати блок у листах, де це поле порожнє."
-
-msgid "Banner"
-msgstr "Банер"
-
-msgid "Chips"
-msgstr "Мітки"
-
-msgid "Lettering"
-msgstr "Шрифт"
-
-msgid "Plain"
-msgstr "Простий"
-
-msgid "Classic"
-msgstr "Класичний"
-
-msgid "Colour"
-msgstr "Колір"
-
-msgid "Background"
-msgstr "Тло"
-
-msgid "Highlight"
-msgstr "Акцент"
-
-msgid "Label above the title (optional)"
-msgstr "Мітка над заголовком (необовʼязково)"
-
-msgid "Text (optional)"
-msgstr "Текст (необовʼязково)"
-
-msgid "The words turn light on dark colours by themselves."
-msgstr "На темних кольорах текст сам стає світлим."
-
-msgid "Month"
-msgstr "Місяць"
-
-msgid "Day"
-msgstr "День"
-
-msgid "Next to it"
-msgstr "Поруч"
-
-msgid "Under that (optional)"
-msgstr "Під цим (необовʼязково)"
-
-msgid "Label (optional)"
-msgstr "Підпис (необовʼязково)"
-
-msgid "One chip a line. A field that holds several lines gives a chip for each."
-msgstr "Одна мітка на рядок. Поле з кількома рядками дає мітку на кожен."
-
-msgid "Something to celebrate"
-msgstr "Є що святкувати"
-
-msgid "Free"
-msgstr "Безкоштовно"
-
-msgid "All ages"
-msgstr "Для всіх віків"
-
-msgid "Label above it (optional)"
-msgstr "Мітка над ним (необовʼязково)"
-
-msgid "Label colour"
-msgstr "Колір мітки"
-
-msgid "Size"
-msgstr "Розмір"
-
-msgid "Normal"
-msgstr "Звичайний"
-
-msgid "Small"
-msgstr "Малий"
-
-msgid "Campaign emails"
-msgstr "Розсилки"
-
-msgid "Sent to one person at a time"
-msgstr "Надсилаються одній людині за раз"
-
-msgid "From your buildings"
-msgstr "Від ваших будівель"
-
-msgid "The emails, campaigns and Telegram messages your buildings send on their own. Restyle them here; the building fills in the details."
-msgstr "Листи, розсилки та повідомлення в Telegram, які ваші будівлі надсилають самі. Змінюйте їхній вигляд тут; подробиці додає будівля."
-
-msgid "Nothing from your buildings matches your search."
-msgstr "Нічого від ваших будівель не відповідає пошуку."
-
-msgid "Nothing from your buildings yet"
-msgstr "Від ваших будівель ще нічого немає"
-
-msgid "When a building such as Pavilion or Town Hall connects, the emails it sends show up here."
-msgstr "Коли підключиться будівля, як-от Pavilion чи Town Hall, листи, які вона надсилає, з’являться тут."
-
-msgid "Your own designs: start a campaign from one of these"
-msgstr "Ваші власні шаблони: почніть розсилку з одного з них"
-
-#, python-format
-msgid "%(building)s sends from these, so they can't be deleted here. Restyle them as you like; to remove them, disconnect %(building)s in Settings › Connected buildings."
-msgstr "%(building)s надсилає листи за цими шаблонами, тому їх не можна видалити тут. Змінюйте їхній вигляд як завгодно; щоб прибрати їх, від’єднайте %(building)s у Налаштування › Підключені будівлі."
-
-#, python-format
-msgid "%(building)s starts these itself, for example when an event is published"
-msgstr "%(building)s запускає їх самостійно, наприклад коли публікується подія"
-
-#, python-format
-msgid "%(n)s template"
-msgid_plural "%(n)s templates"
-msgstr[0] "%(n)s шаблон"
-msgstr[1] "%(n)s шаблони"
-msgstr[2] "%(n)s шаблонів"
-msgstr[3] "%(n)s шаблону"
-
-msgid "None of these lists gets app notifications"
-msgstr "Жоден із цих списків не отримує сповіщень застосунку"
-
-msgid "Notifications go through an app's own list, such as its customers or users."
-msgstr "Сповіщення йдуть через власний список застосунку, наприклад його клієнтів чи користувачів."
-
-msgid "Notifications reach the people on the lists picked who turned them on in that list's app."
-msgstr "Сповіщення отримають люди з вибраних списків, які увімкнули їх у застосунку цього списку."
-
-msgid "Turn notifications on or off in the app."
-msgstr "Вмикайте й вимикайте сповіщення в застосунку."
-
-msgid "News from %(building)s"
-msgstr "Новини від %(building)s"
-
-msgid "Announcements and offers sent to %(list)s."
-msgstr "Оголошення та пропозиції для списку «%(list)s»."
-
-msgid "Campaigns sent to this list: they said yes to news, or turned on the app's notifications."
-msgstr "Розсилки для цього списку: людина погодилася на новини або увімкнула сповіщення застосунку."
-
-msgid "They turn notifications on and off in the app."
-msgstr "Людина вмикає й вимикає сповіщення в застосунку."
-
-msgid "They say yes to news in the app or on their preferences page."
-msgstr "Людина погоджується на новини в застосунку або на своїй сторінці налаштувань."
-
-msgid "App lists are kept by each app, so their boxes cannot be changed here. Push notifications about orders and shifts are sent by each app itself; the News row shows who campaigns to that list reach."
-msgstr "Списки застосунків веде кожен застосунок, тому їхні позначки тут змінити не можна. Сповіщення про замовлення та зміни надсилає сам застосунок; рядок «Новини» показує, кого охоплять розсилки для цього списку."
