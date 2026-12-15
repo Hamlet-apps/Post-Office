@@ -80,17 +80,15 @@ def _footer_telegram_link(person, org):
 # --------------------------------------------------------------------------- step 1 and 2: who, on which channels
 
 def news_subscriptions(list_ids, service=False):
-    """The subscriptions a campaign may use. On a campaign list, every one that is on. On an app list (a
-    building's account holders), only the ones a person agreed to news on: their email there carries
-    receipts and password resets, and a campaign reaches them only once they said yes to news (the building
-    sends that consent; push consent comes with turning notifications on in the app)."""
-    subs = Subscription.objects.filter(list_id__in=list_ids, state="on")
-    return subs if service else subs.filter(Q(list__kind="campaign") | Q(consent__isnull=False))
+    """The subscriptions a campaign (or quick message) reaches: every one that is on. A campaign to a building's app
+    list is an update to everyone with an account there (Town Hall's new events); news needing a yes goes to campaign
+    lists, where joining was the yes."""
+    return Subscription.objects.filter(list_id__in=list_ids, state="on")
 
 
 def campaign_push_apps(lists, chosen=()):
     """The push channels a campaign reaches: those picked, plus every building channel that rides on one of
-    its lists (push is a channel of the building's app list, not a list of its own)."""
+    its lists (push is a channel of a list, not a list of its own)."""
     apps = {app.pk: app for app in chosen}
     for app in PushApp.objects.filter(list__in=[lst.pk for lst in lists]):
         apps.setdefault(app.pk, app)

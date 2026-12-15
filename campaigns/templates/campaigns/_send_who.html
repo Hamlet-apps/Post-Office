@@ -31,6 +31,7 @@
         </span>
         {% endfor %}
       </div>
+      {% if has_app_lists %}<span class="po-small po-muted">{% trans "A building's own list (marked with the building) is everyone with an account there. Use it for updates they all need, such as a new event in Town Hall; send offers and other marketing to a campaign list, where people chose to be." %}</span>{% endif %}
       {% else %}
       <div class="po-notice">{% icon "info" %}<span>{% trans "There are no campaign lists yet." %} <a href="/people/">{% trans "Add a list in People" %}</a></span></div>
       {% endif %}

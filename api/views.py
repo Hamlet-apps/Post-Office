@@ -348,14 +348,19 @@ def list_member(request, slug, external_id):
     if request.method == "GET":
         person = find_person(building=building, external_id=external_id)
         subs = Subscription.objects.filter(person=person, list=lst) if person is not None else Subscription.objects.none()
-        answer = {"list": lst.slug, "external_id": external_id, "channels": {sub.channel: sub.state for sub in subs}}
-        if lst.kind == "app":
-            answer["news"] = {sub.channel: bool(sub.state == "on" and sub.consent_id) for sub in subs}
-        return Response(answer)
+        return Response({"list": lst.slug, "external_id": external_id,
+                         "channels": {sub.channel: sub.state for sub in subs}})
     if request.method == "DELETE":
+        # ?channel=email turns off just that channel (a store's "menu email" unticked), leaving the Telegram or push
+        # they joined the list with.
+        channel = request.GET.get("channel") or ""
+        if channel and channel not in ("email", "telegram", "push"):
+            raise ApiError("invalid", "channel is email, telegram or push.")
         person = find_person(building=building, external_id=external_id)
         if person is not None:
             subs = Subscription.objects.filter(person=person, list=lst)
+            if channel:
+                subs = subs.filter(channel=channel)
             if lst.kind == "app":
                 subs.delete()
             else:
@@ -366,10 +371,7 @@ def list_member(request, slug, external_id):
     wanted = data.get("channels")
     if wanted is not None and (not isinstance(wanted, list) or any(c not in ("email", "telegram", "push") for c in wanted)):
         raise ApiError("invalid", "channels is a list of email, telegram and push.")
-    news = data.get("news")
-    if news is not None and (lst.kind != "app" or not isinstance(news, bool)):
-        raise ApiError("invalid", "news is true or false, and only for your app lists.")
-    consent_data = _consent_from(data, request) if (lst.kind == "campaign" or news is True) else None
+    consent_data = _consent_from(data, request) if lst.kind == "campaign" else None
     with transaction.atomic():
         person = _member_person(building, external_id, data)
         channels = wanted
@@ -396,33 +398,7 @@ def list_member(request, slug, external_id):
                 states[channel] = set_subscription(person, lst, channel, True, consent=consent).state
             except ConsentRequired as exc:
                 raise ApiError("consent_required", str(exc), 422) from exc
-        answer = {"person": person.public_id, "list": lst.slug, "external_id": external_id, "channels": states}
-        if lst.kind == "app":
-            answer["news"] = _app_news(person, lst, news, consent_data, channels)
-    return Response(answer)
-
-
-def _app_news(person, lst, news, consent_data, channels):
-    """On an app list, ``news`` says whether the person agreed to the campaigns staff send to it (on the email
-    and Telegram subscriptions they have there; push news comes with turning on the app's notifications).
-    True needs consent; a no given later than the yes wins. Answers {channel: news on}."""
-    from people.services import set_news, stop_news
-
-    if news is True:
-        consent = None
-        for sub in Subscription.objects.filter(person=person, list=lst, channel__in=[c for c in channels if c != "push"],
-                                               state="on"):
-            if sub.news_off_at is not None and sub.news_off_at >= consent_data["given_at"]:
-                continue  # they said no to news (in an email or on their preferences page) after this yes
-            if sub.consent_id is None:
-                consent = consent or record_consent(
-                    person, [lst], "api", consent_data["wording"], ip=_valid_ip(consent_data["ip"]),
-                    user_agent=consent_data["user_agent"], given_at=consent_data["given_at"], confirmed=True)
-                set_news(person, lst, sub.channel, True, consent=consent)
-    elif news is False:
-        for channel in ("email", "telegram"):
-            stop_news(person, lst, channel)
-    return {sub.channel: bool(sub.consent_id) for sub in Subscription.objects.filter(person=person, list=lst, state="on")}
+    return Response({"person": person.public_id, "list": lst.slug, "external_id": external_id, "channels": states})
 
 
 # --------------------------------------------------------------------------- campaigns
@@ -503,7 +479,7 @@ def campaigns(request):
         raise ApiError("invalid", "lists is a list of campaign list slugs.")
     chosen = []
     for slug in dict.fromkeys(slugs):
-        chosen.append(_usable_list(building, slug))  # an app list of its own reaches those who said yes to news
+        chosen.append(_usable_list(building, slug))  # an app list of its own: an update to everyone on it
     channels = data.get("channels") or ["email"]
     if not isinstance(channels, list) or any(c not in ("email", "telegram", "push") for c in channels):
         raise ApiError("invalid", "channels is a list of email, telegram and push.")

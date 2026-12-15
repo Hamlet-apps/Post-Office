@@ -438,10 +438,6 @@ def _grid_context(person, user):
             row["description"] = lst.display_description(default_code)
             for cell in row["cells"]:
                 cell["label"] = _("%(list)s by %(channel)s") % {"list": row["name"], "channel": _channel_label(cell["channel"])}
-            if row.get("news") is not None:
-                row["news_name"] = _("News from %(building)s") % {"building": lst.building.name if lst.building_id else row["name"]}
-                for cell in row["news"]:
-                    cell["label"] = _("%(list)s by %(channel)s") % {"list": row["news_name"], "channel": _channel_label(cell["channel"])}
     grid["column_labels"] = [_channel_label(c) for c in grid["columns"]]
     return {"person": person, "grid": grid, "can_edit": user.can_edit}
 

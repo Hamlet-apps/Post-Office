@@ -232,52 +232,47 @@ def test_a_building_sets_up_its_push_channel_on_its_own_app_list(pavilion):
     assert client.put("/api/v1/push-apps/Not%20a%20slug", {"label": "x", "endpoint": "/x"}, format="json").status_code == 400
 
 
-def test_a_channel_made_with_a_list_of_its_own_moves_onto_the_app_list(pavilion):
+def test_a_channel_moves_to_the_list_a_store_picks_for_its_news(pavilion):
+    """A store picks a campaign list staff made (Culinary events) for its news: its push channel rides on it, the
+    people move with their consent, and the list it left is kept but no longer pushes."""
     from channels.models import PushApp, PushMember
 
     building, client = pavilion
     building.base_url = "https://pavilion.example"
     building.save()
-    customers = List.objects.create(slug="pavilion-customers", kind="app", building=building, name={"en": "Customers"})
-    old = List.objects.create(slug="pavilion-news", kind="campaign", building=building, name={"en": "Pavilion: News"})
+    customers = List.objects.create(slug="pavilion-customers", kind="app", building=building, name={"en": "Orders"})
+    culinary = List.objects.create(slug="culinary-events", kind="campaign", name={"en": "Culinary events"})
     app = PushApp.objects.create(building=building, audience="news", label="News", endpoint="https://pavilion.example/p",
-                                 list=old)
+                                 list=customers)
     person = Person.objects.create(email="olena@example.com")
     PushMember.objects.create(push_app=app, person=person, external_id="user_2")
-    consent = record_consent(person, [old], "api", "Allowed notifications", confirmed=True)
-    set_subscription(person, old, "push", True, consent=consent)
+    consent = record_consent(person, [customers], "api", "Allowed notifications", confirmed=True)
+    set_subscription(person, customers, "push", True, consent=consent)
 
-    assert client.put("/api/v1/push-apps/news", {"label": "News", "endpoint": "/p"}, format="json").status_code == 200
+    body = {"label": "News", "endpoint": "/p", "list": "culinary-events"}
+    assert client.put("/api/v1/push-apps/news", body, format="json").status_code == 200
     app.refresh_from_db()
-    assert app.list == customers and not List.objects.filter(pk=old.pk).exists()
-    sub = Subscription.objects.get(person=person, list=customers, channel="push")
+    assert app.list == culinary and List.objects.filter(pk=customers.pk).exists()
+    sub = Subscription.objects.get(person=person, list=culinary, channel="push")
     assert sub.state == "on" and sub.consent_id == consent.pk
+    assert Subscription.objects.get(person=person, list=customers, channel="push").state == "off"
+    # Another building's list is never one to ride on.
+    other, _key = h.make_building(name="Town Hall", kind="town_hall")
+    List.objects.create(slug="their-list", kind="campaign", building=other, name={"en": "Theirs"})
+    assert client.put("/api/v1/push-apps/news", dict(body, list="their-list"), format="json").status_code == 400
 
 
-def test_an_app_says_who_agreed_to_news_on_its_app_list(pavilion):
-    building, client = pavilion
-    assert client.put("/api/v1/lists/pavilion-customers", {"name": "Customers", "kind": "app"}, format="json").status_code == 201
-    url = "/api/v1/lists/pavilion-customers/members/user_7"
-    assert client.put(url, {"email": "dana@example.com"}, format="json").json()["news"] == {"email": False, "telegram": False}
-    # A yes needs what they agreed to.
-    assert client.put(url, {"email": "dana@example.com", "news": True}, format="json").status_code == 422
-    given = {"wording": "Send me the monthly menu email.", "given_at": "2026-12-01T10:00:00Z"}
-    answer = client.put(url, {"email": "dana@example.com", "news": True, "consent": given}, format="json").json()
-    assert answer["news"]["email"] is True and answer["channels"]["email"] == "on"
-    assert client.get(url).json()["news"]["email"] is True
-
-    # They unsubscribe from a campaign: news stops, the store's own emails don't, and the older yes can't undo it.
-    person = Person.objects.get(email="dana@example.com")
-    lst = List.objects.get(slug="pavilion-customers")
-    stop_news(person, lst, "email")
-    sub = Subscription.objects.get(person=person, list=lst, channel="email")
-    assert sub.state == "on" and sub.consent_id is None
-    again = client.put(url, {"email": "dana@example.com", "news": True, "consent": given}, format="json").json()
-    assert again["news"]["email"] is False
-    newer = dict(given, given_at=(timezone.now() + datetime.timedelta(minutes=1)).isoformat())
-    assert client.put(url, {"email": "dana@example.com", "news": True, "consent": newer}, format="json").json()["news"]["email"]
-    assert client.put(url, {"email": "dana@example.com", "news": False}, format="json").json()["news"]["email"] is False
-    assert client.put("/api/v1/lists/newsletter/members/user_7", {"news": True}, format="json").status_code in (400, 404, 422)
+def test_an_app_turns_off_one_channel_on_a_list(pavilion):
+    """A store's news switch unticked: their email on the list goes off, the Telegram they joined with stays."""
+    _building, client = pavilion
+    List.objects.create(slug="culinary-events", kind="campaign", name={"en": "Culinary events"})
+    url = "/api/v1/lists/culinary-events/members/user_7"
+    given = {"wording": "Send me marketing emails.", "given_at": "2026-12-01T10:00:00Z"}
+    answer = client.put(url, {"email": "dana@example.com", "consent": given}, format="json").json()
+    assert answer["channels"] == {"email": "on", "telegram": "on"} and "news" not in answer
+    assert client.delete(url + "?channel=email").status_code == 204
+    assert client.get(url).json()["channels"] == {"email": "off", "telegram": "on"}
+    assert client.delete(url + "?channel=fax").status_code == 400
 
 
 def test_subscribe_needs_true_consent_and_the_wording(org):

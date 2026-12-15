@@ -118,9 +118,8 @@ def design(request, public_id):
 # --------------------------------------------------------------------------- step 2: audience and send
 
 def _campaign_lists():
-    """The lists a campaign can go to: the campaign lists, then each building's app lists (its account holders;
-    a campaign reaches those who said yes to news there, and the devices of those who turned on its app's
-    notifications)."""
+    """The lists a campaign can go to: the campaign lists, then each building's app lists (everyone with an account
+    there: an update to all of them, by email and on the devices that turned on its app's notifications)."""
     return (List.objects.filter(Q(kind="campaign") | Q(kind="app", building__isnull=False))
             .select_related("building").order_by("-kind", "position", "id"))
 
@@ -161,7 +160,7 @@ def _send_context(request, campaign, check_links=True):
     return {
         "campaign": campaign,
         "editable": campaign.state == "draft" and request.user.can_edit,
-        "lists": lists,
+        "lists": lists, "has_app_lists": any(item["building"] for item in lists),
         "segments": Segment.objects.all(),
         "senders": EmailSender.objects.filter(purpose="newsletter"),
         "bots": TelegramBot.objects.all(),
