@@ -189,6 +189,15 @@ def test_a_persons_grid_reflects_their_subscriptions(editor_client, lists):
     assert 'aria-label="Volunteers by Email: on, read-only"' in page
     assert "Ticked the consent box on the signup form" in page
 
+    # Push on an app list is their choice, not the app's: staff may switch it once the app sends notifications there.
+    from channels.models import PushApp
+    PushApp.objects.create(building=lists["volunteers"].building, audience="notifications", label="Notifications",
+                           endpoint="https://townhall.example/push", list=lists["volunteers"], secret="s" * 43)
+    url = f"/people/{person.public_id}/subscription/"
+    editor_client.post(url, {"list": lists["volunteers"].public_id, "channel": "push", "on": "1"})
+    assert Subscription.objects.get(person=person, list=lists["volunteers"], channel="push").state == "on"
+    assert editor_client.post(url, {"list": lists["volunteers"].public_id, "channel": "email", "on": "0"}).status_code == 403
+
     # Someone no building added does not show app lists at all.
     other = _person("priya.nair@example.com", "Priya", "Nair", "en")
     assert editor_client.get(f"/people/{other.public_id}/").context["grid"]["app"] == []

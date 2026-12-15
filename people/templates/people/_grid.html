@@ -42,8 +42,18 @@
       <div class="sg__name"><span class="sg__title">{{ row.name }}</span><span class="sg__desc pp-locked">{% icon "lock" 12 2.2 %}{% if row.list.building %}{% blocktrans with building=row.list.building.name %}From {{ building }}{% endblocktrans %}{% else %}{% trans "Kept by an app" %}{% endif %}</span></div>
       {% for cell in row.cells %}
       <div class="sg__col">
-        {% if cell.channel == "push" or not cell.available %}
+        {% if not cell.available %}
           <span class="sg__none" aria-label="{{ cell.label }}: {% trans 'not available' %}">–</span>
+        {% elif cell.channel == "push" and can_edit %}
+          <form method="post" action="{% url 'people:person_subscription' person.public_id %}" hx-post="{% url 'people:person_subscription' person.public_id %}" hx-target="#person-grid" hx-swap="outerHTML">
+            {% csrf_token %}
+            <input type="hidden" name="list" value="{{ row.list.public_id }}"><input type="hidden" name="channel" value="push"><input type="hidden" name="on" value="{% if cell.on %}0{% else %}1{% endif %}">
+            <button type="submit" class="sg__tick" aria-pressed="{% if cell.on %}true{% else %}false{% endif %}" aria-label="{{ cell.label }}" title="{% if cell.on %}{% trans 'On. Press to switch off.' %}{% else %}{% trans 'Off. Press to switch on.' %}{% endif %}">
+              <span class="sg__box{% if cell.on %} is-on{% endif %}">{% if cell.on %}{% icon "check" 16 3 %}{% endif %}</span>
+            </button>
+          </form>
+        {% elif cell.channel == "push" %}
+          <span class="sg__box{% if cell.on %} is-on{% endif %}" role="img" aria-label="{{ cell.label }}: {% if cell.on %}{% trans 'on' %}{% else %}{% trans 'off' %}{% endif %}">{% if cell.on %}{% icon "check" 16 3 %}{% endif %}</span>
         {% else %}
           <span class="sg__box sg__box--locked{% if cell.on %} is-on{% endif %}" role="img" aria-label="{{ cell.label }}: {% if cell.on %}{% trans 'on' %}{% else %}{% trans 'off' %}{% endif %}, {% trans 'read-only' %}" title="{% trans 'Kept by the app. They can change it themselves on their preferences page.' %}">{% if cell.on %}{% icon "check" 16 3 %}{% endif %}</span>
         {% endif %}
@@ -52,7 +62,7 @@
     </div>
     {% endfor %}
   </div></div>
-  {% if grid.app %}<span class="po-small po-muted">{% trans "App lists are kept by each app, so their boxes cannot be changed here. Push notifications about orders and shifts are sent by each app itself, so they are not listed." %}</span>{% endif %}
+  {% if grid.app %}<span class="po-small po-muted">{% trans "Each app keeps who is on its own list, so its email boxes cannot be changed here. The push box is whether they want that app's notifications at all, on every device; which devices get them is chosen in the app." %}</span>{% endif %}
   {% else %}
   <div class="po-empty"><span class="po-h3">{% trans "No lists yet" %}</span><span>{% trans "Create a campaign list on the People screen first." %}</span></div>
   {% endif %}

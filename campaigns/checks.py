@@ -196,8 +196,11 @@ def check_links(urls, use_cache=True):
 # --------------------------------------------------------------------------- consent and footer
 
 def people_without_consent(campaign):
-    """How many people would get this campaign without a consent record behind their subscription."""
-    lists = list(campaign.lists.all())
+    """How many people would get this campaign without a consent record behind their subscription.
+
+    Only campaign lists need consent: an app's own list is everyone with an account there, for
+    updates they all need, so the people on it are not asked (delivery.pipeline.audience agrees)."""
+    lists = [lst for lst in campaign.lists.all() if lst.kind == "campaign"]
     channels = campaign.channels or []
     if not lists or not channels:
         return 0

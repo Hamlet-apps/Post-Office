@@ -106,11 +106,6 @@ WORDING = {
     "You get each message everywhere you ticked. Push goes to the devices where you turned notifications on in that app, and you pick those devices there; unticking Push here stops it on all of them.":
         ("Ви отримуєте кожне повідомлення всюди, де стоїть позначка. Сповіщення надходять на пристрої, де ви ввімкнули їх у відповідному застосунку, і ці пристрої ви вибираєте там; якщо зняти позначку «Push» тут, вони зупиняться на всіх пристроях.",
          "Vous recevez chaque message partout où vous avez coché. Les notifications arrivent sur les appareils où vous les avez activées dans l’application, et vous choisissez ces appareils là-bas ; décocher Notifications ici les arrête sur tous vos appareils."),
-    "turn notifications on in the app first":
-        ("спершу ввімкніть сповіщення в застосунку", "activez d’abord les notifications dans l’application"),
-    "None of your devices gets these yet. Turn notifications on in the app first.":
-        ("Поки що жоден ваш пристрій їх не отримує. Спершу ввімкніть сповіщення в застосунку.",
-         "Aucun de vos appareils ne les reçoit encore. Activez d’abord les notifications dans l’application."),
     "Unsubscribe from all news": ("Відписатися від усіх новин", "Se désabonner de toutes les nouvelles"),
     "Done": ("Готово", "Terminé"),
     "You are unsubscribed from all news. You can tick anything back on whenever you like.":

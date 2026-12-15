@@ -415,6 +415,7 @@ def test_the_push_box_is_their_master_switch_and_the_app_is_told(lists, django_c
     assert url_called == "https://townhall.example/push" and secret == push.secret
     assert payload["type"] == "preferences" and payload["audience"] == "notifications"
     assert payload["people"] == [{"external_id": "user_1", "push": "off"}]
-    # Without a device there is nothing to tick yet: a dash that says to turn notifications on in the app.
+    # Without a device it can still be ticked: the app decides which devices ring.
     PushMember.objects.all().delete()
-    assert "Turn notifications on in the app first." in client.get(url).content.decode()
+    client.post(f"{url}/toggle", dict(toggle, channel="push", on="1"))
+    assert Subscription.objects.get(person=person, list=app_list, channel="push").state == "on"

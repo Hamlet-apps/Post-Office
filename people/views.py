@@ -568,7 +568,7 @@ def person_subscription(request, public_id):
     channel = source.get("channel", "")
     if channel not in CHANNELS:
         return HttpResponseBadRequest("Unknown channel")
-    if lst.kind != "campaign":
+    if lst.kind != "campaign" and channel != "push":
         raise PermissionDenied("App lists are kept by their building; their members cannot be changed here.")
     dialog = {"person": person, "lst": lst, "list_name": lst.display_name(), "channel": channel,
               "channel_label": _channel_label(channel), "error": "", "note": ""}
@@ -576,7 +576,9 @@ def person_subscription(request, public_id):
         return render(request, "people/_consent_dialog.html", dialog)
 
     turning_on = request.POST.get("on") == "1"
-    if turning_on:
+    if turning_on and lst.kind != "campaign":
+        services.set_subscription(person, lst, channel, True)  # an app's own list: no consent to record
+    elif turning_on:
         note = request.POST.get("note", "").strip()
         try:
             consent = services.record_consent(

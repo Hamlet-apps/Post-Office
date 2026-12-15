@@ -209,18 +209,17 @@ def display_grid(person, columns=None):
     """subscription_grid shaped for a page.
 
     Returns {"columns": [...], "campaign": [row], "app": [row]}; each row is
-    {"list": List, "cells": [{"channel", "state", "on", "unconfirmed", "available", "in_app"}]}.
+    {"list": List, "cells": [{"channel", "state", "on", "unconfirmed", "available"}]}.
     A cell that is not available is drawn as a dash: no email address, or push for a
-    list the person has no device on. The push box is the person's master switch for
-    that list: the app decides which of their devices ring (``in_app``: a push channel
-    rides on the list, so turning notifications on in the app makes it available).
+    list no app sends notifications for. The push box is the person's master switch for
+    that list, tickable whether or not they have a device yet: the app decides which of
+    their devices ring.
     """
     from channels.models import PushApp
 
     columns = columns or channel_columns()
-    member_lists, push_lists = set(), set()
+    push_lists = set()
     if "push" in columns:
-        member_lists = set(PushApp.objects.filter(members__person=person, list__isnull=False).values_list("list_id", flat=True))
         push_lists = set(PushApp.objects.filter(list__isnull=False).values_list("list_id", flat=True))
     grid = subscription_grid(person)
     out = {"columns": columns, "campaign": [], "app": []}
@@ -235,9 +234,8 @@ def display_grid(person, columns=None):
                 elif channel == "telegram":
                     available = True
                 else:
-                    available = lst.pk in member_lists
+                    available = lst.pk in push_lists
                 cells.append({"channel": channel, "state": state, "on": state == "on",
-                              "unconfirmed": state == "unconfirmed", "available": available,
-                              "in_app": channel == "push" and lst.pk in push_lists})
+                              "unconfirmed": state == "unconfirmed", "available": available})
             out[kind].append({"list": lst, "cells": cells})
     return out

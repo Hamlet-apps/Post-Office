@@ -13,8 +13,7 @@
       </button>
     </form>
     {% else %}
-    {% if cell.in_app %}<span class="sg__none" aria-label="{{ cell.label }}: {% trans 'turn notifications on in the app first' %}" title="{% trans 'None of your devices gets these yet. Turn notifications on in the app first.' %}">–</span>
-    {% else %}<span class="sg__none" aria-label="{{ cell.label }}: {% trans 'not available' %}">–</span>{% endif %}
+    <span class="sg__none" aria-label="{{ cell.label }}: {% trans 'not available' %}">–</span>
     {% endif %}
   </div>
   {% endfor %}

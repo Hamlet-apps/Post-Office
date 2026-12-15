@@ -263,6 +263,18 @@ def test_the_checklist_flags_missing_consent(org, campaign):
     assert not checks.can_schedule(campaign)[0]
 
 
+def test_an_apps_own_list_needs_no_consent(org, campaign):
+    """An app list is everyone with an account there, for updates: picking it never asks for consent."""
+    from core.models import Building
+    building = Building.objects.create(name="Corner Kitchen", kind="pavilion")
+    customers = List.objects.create(name={"en": "Corner Kitchen orders and account"}, slug="pavilion-customers",
+                                    kind="app", building=building, position=9)
+    add_person(customers, "app-only@example.com", consent=False)
+    campaign.lists.add(customers)
+    consent = next(c for c in checks.checklist(campaign) if c.key == "consent")
+    assert consent.ok
+
+
 def test_the_unsubscribe_footer_is_checked(org, campaign):
     footer = next(c for c in checks.checklist(campaign) if c.key == "unsubscribe")
     assert footer.ok
