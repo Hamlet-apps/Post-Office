@@ -22,7 +22,8 @@ services:
   web:
     <<: *app
     ports:
-      - "8000:8000"
+      # Only this machine: put an https proxy in front (docs/PILOT.md). "8000:8000" opens it to the network.
+      - "127.0.0.1:8000:8000"
 
   worker:
     <<: *app
@@ -30,7 +31,7 @@ services:
 
   beat:
     <<: *app
-    command: celery -A postoffice beat --loglevel=info
+    command: celery -A postoffice beat --loglevel=info --schedule /tmp/celerybeat-schedule
 
   db:
     image: postgres:16
