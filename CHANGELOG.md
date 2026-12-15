@@ -2,6 +2,26 @@
 
 Release Please adds each new release at the top of this file, from the `feat:` and `fix:` commits since the last one.
 
+## [0.3.0](https://github.com/Hamlet-apps/Post-Office/compare/v0.2.0...v0.3.0) (2026-12-15)
+
+
+### ⚠ BREAKING CHANGES
+
+* **push:** a push member DELETE no longer turns a person's push off and a PUT no longer turns it back on. Apps should accept {"type": "preferences"} posts on their notification endpoint (INTEGRATION.md §4b).
+* **people:** apps that sent "news" on app list members must put the people who agree to marketing on a campaign list instead. Run migrate (people 0003 drops the field that recorded it).
+
+### Features
+
+* **channels:** find emails that did not arrive, before and after sending ([188dc3e](https://github.com/Hamlet-apps/Post-Office/commit/188dc3ee7569c9efd3cbd5fed230e2d1e75742b4))
+* **people:** marketing goes to campaign lists; an app's own list is for its own messages ([82149ae](https://github.com/Hamlet-apps/Post-Office/commit/82149ae57bf43b2cfefcb1d984341054c0b7c6b2))
+* **push:** the push box on the preferences page is the master switch for every device ([bcedf1c](https://github.com/Hamlet-apps/Post-Office/commit/bcedf1c4fb2728262b1018c8aeda1027c128962c))
+
+
+### Bug Fixes
+
+* **editor:** a deleted block disappears from the preview straight away ([f1cf783](https://github.com/Hamlet-apps/Post-Office/commit/f1cf783fc598f769538486767ae1336a192f19fb))
+* **people:** the push box can be ticked before a device, and app lists don't ask for consent ([fb2c048](https://github.com/Hamlet-apps/Post-Office/commit/fb2c0482673ce9584777040178c431d5818ba55f))
+
 ## [0.2.0](https://github.com/Hamlet-apps/Post-Office/compare/v0.1.0...v0.2.0) (2026-12-15)
 
 
