@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 06:33+0000\n"
+"POT-Creation-Date: 2026-12-15 17:09+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -336,6 +336,13 @@ msgid "notifications"
 msgstr ""
 
 msgid "Segment. Sending to segments comes later."
+msgstr ""
+
+msgid ""
+"A building's own list (marked with the building) is everyone with an account"
+" there. Use it for updates they all need, such as a new event in Town Hall; "
+"send offers and other marketing to a campaign list, where people chose to "
+"be."
 msgstr ""
 
 msgid "There are no campaign lists yet."
@@ -4119,25 +4126,15 @@ msgid ""
 "Kept by the app. They can change it themselves on their preferences page."
 msgstr ""
 
-msgid ""
-"Campaigns sent to this list: they said yes to news, or turned on the app's "
-"notifications."
-msgstr ""
-"Campagnes envoyées à cette liste : la personne a accepté les actualités ou "
-"activé les notifications de l’application."
-
-msgid "They turn notifications on and off in the app."
-msgstr "La personne active et désactive les notifications dans l’application."
-
-msgid "They say yes to news in the app or on their preferences page."
-msgstr ""
-"La personne accepte les actualités dans l’application ou sur sa page de "
-"préférences."
-
+#, fuzzy
+#| msgid ""
+#| "App lists are kept by each app, so their boxes cannot be changed here. Push "
+#| "notifications about orders and shifts are sent by each app itself; the News "
+#| "row shows who campaigns to that list reach."
 msgid ""
 "App lists are kept by each app, so their boxes cannot be changed here. Push "
-"notifications about orders and shifts are sent by each app itself; the News "
-"row shows who campaigns to that list reach."
+"notifications about orders and shifts are sent by each app itself, so they "
+"are not listed."
 msgstr ""
 "Les listes d’application sont tenues par chaque application ; leurs cases ne"
 " peuvent pas être modifiées ici. Les notifications sur les commandes et les "
@@ -4752,10 +4749,6 @@ msgstr ""
 msgid "%(list)s by %(channel)s"
 msgstr ""
 
-#, python-format
-msgid "News from %(building)s"
-msgstr "Actualités de %(building)s"
-
 msgid "App"
 msgstr ""
 
@@ -4849,14 +4842,21 @@ msgstr ""
 "Les messages indispensables à votre compte, comme la réinitialisation du mot"
 " de passe, arrivent toujours par courriel."
 
-msgid "Turn notifications on or off in the app."
-msgstr "Activez ou désactivez les notifications dans l’application."
-
 msgid "waiting for you to confirm"
 msgstr "en attente de votre confirmation"
 
 msgid "Waiting for you to confirm. Press to switch it on now."
 msgstr "En attente de votre confirmation. Appuyez pour l’activer maintenant."
+
+#| msgid "Turn notifications on or off in the app."
+msgid "turn notifications on in the app first"
+msgstr "activez d’abord les notifications dans l’application"
+
+msgid ""
+"None of your devices gets these yet. Turn notifications on in the app first."
+msgstr ""
+"Aucun de vos appareils ne les reçoit encore. Activez d’abord les "
+"notifications dans l’application."
 
 msgid "Sent with Post Office"
 msgstr "Envoyé avec Post Office"
@@ -4951,12 +4951,14 @@ msgid "Connect Telegram"
 msgstr "Relier Telegram"
 
 msgid ""
-"You get each message everywhere you ticked. Notifications inside our apps "
-"about your own orders and shifts are switched on and off in those apps."
+"You get each message everywhere you ticked. Push goes to the devices where "
+"you turned notifications on in that app, and you pick those devices there; "
+"unticking Push here stops it on all of them."
 msgstr ""
-"Vous recevez chaque message partout où vous avez coché. Les notifications de"
-" nos applications sur vos commandes et vos quarts se règlent dans ces "
-"applications."
+"Vous recevez chaque message partout où vous avez coché. Les notifications "
+"arrivent sur les appareils où vous les avez activées dans l’application, et "
+"vous choisissez ces appareils là-bas ; décocher Notifications ici les arrête"
+" sur tous vos appareils."
 
 msgid "Unsubscribe from all news"
 msgstr "Se désabonner de toutes les nouvelles"
@@ -5025,10 +5027,6 @@ msgstr "%(list)s par Telegram"
 msgid "%(list)s by push"
 msgstr "%(list)s par notification"
 
-#, python-format
-msgid "Announcements and offers sent to %(list)s."
-msgstr "Annonces et offres envoyées à %(list)s."
-
 msgid "Tick how you want to get each kind of message. Changes save as you go."
 msgstr ""
 "Cochez la façon dont vous voulez recevoir chaque type de message. Les "
@@ -5043,3 +5041,34 @@ msgstr ""
 
 msgid "Part of Hamlet"
 msgstr ""
+
+#~ msgid ""
+#~ "Campaigns sent to this list: they said yes to news, or turned on the app's "
+#~ "notifications."
+#~ msgstr ""
+#~ "Campagnes envoyées à cette liste : la personne a accepté les actualités ou "
+#~ "activé les notifications de l’application."
+
+#~ msgid "They turn notifications on and off in the app."
+#~ msgstr "La personne active et désactive les notifications dans l’application."
+
+#~ msgid "They say yes to news in the app or on their preferences page."
+#~ msgstr ""
+#~ "La personne accepte les actualités dans l’application ou sur sa page de "
+#~ "préférences."
+
+#, python-format
+#~ msgid "News from %(building)s"
+#~ msgstr "Actualités de %(building)s"
+
+#~ msgid ""
+#~ "You get each message everywhere you ticked. Notifications inside our apps "
+#~ "about your own orders and shifts are switched on and off in those apps."
+#~ msgstr ""
+#~ "Vous recevez chaque message partout où vous avez coché. Les notifications de"
+#~ " nos applications sur vos commandes et vos quarts se règlent dans ces "
+#~ "applications."
+
+#, python-format
+#~ msgid "Announcements and offers sent to %(list)s."
+#~ msgstr "Annonces et offres envoyées à %(list)s."

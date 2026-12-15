@@ -10,6 +10,7 @@ from commands.models import CommandLog
 from content.models import Template
 from core.models import ApiKey, Language
 from delivery.models import Message, SendRequest
+from delivery import pipeline
 from delivery.tests import helpers as h
 from people.models import ConsentRecord, List, Person, PersonExternalId, Subscription
 from people.services import record_consent, set_subscription, stop_news
@@ -185,10 +186,27 @@ def test_push_members_follow_what_the_building_reports(pavilion):
     assert Subscription.objects.get(person=member.person, list=news, channel="push").state == "on"
     client.put("/api/v1/push-apps/offers-and-news/members/cust_511", {}, format="json")
     assert PushMember.objects.count() == 1 and ConsentRecord.objects.count() == 1
+    # No device any more: membership goes, their wish stays (a device turned on again rings again).
     assert client.delete("/api/v1/push-apps/offers-and-news/members/cust_511").status_code == 204
     assert PushMember.objects.count() == 0
-    assert Subscription.objects.get(list=news, channel="push").state == "off"
+    assert Subscription.objects.get(list=news, channel="push").state == "on"
     assert client.put("/api/v1/push-apps/nope/members/cust_511", {}, format="json").status_code == 404
+
+
+def test_an_app_cannot_switch_push_back_on_after_they_turned_it_off(pavilion):
+    """Their no on the preferences page wins over a device switched on later in the app; the answer tells the app."""
+    building, client = pavilion
+    news = h.make_list("culinary-events", name="Culinary events")
+    h.make_push_app(building, news, audience="news")
+    url = "/api/v1/push-apps/news/members/user_5"
+    assert client.put(url, {"email": "olena.k@example.com"}, format="json").json()["push"] == "on"
+    person = Person.objects.get(email="olena.k@example.com")
+    set_subscription(person, news, "push", False)  # unticked on their preferences page
+    client.delete(url)
+    answer = client.put(url, {"email": "olena.k@example.com"}, format="json").json()
+    assert answer["push"] == "off"
+    assert Subscription.objects.get(person=person, list=news, channel="push").state == "off"
+    assert pipeline.audience([news], ["push"])["push"] == 0
 
 
 def test_a_building_sets_up_its_push_channel_on_its_own_app_list(pavilion):

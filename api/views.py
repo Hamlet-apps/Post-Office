@@ -555,7 +555,12 @@ def push_app(request, audience):
 
 @endpoint(["PUT", "DELETE"])
 def push_member(request, audience, external_id):
-    """PUT records that a person allowed push for this audience; DELETE that they turned it off."""
+    """PUT: this person has a device that takes this audience's notifications; DELETE: none any more.
+
+    Membership is about devices. Whether they want these notifications at all is their push
+    subscription on the channel's list, which only they change (on their preferences page): the
+    first PUT switches it on with their consent, later ones leave it as it is, and the answer
+    says where it stands ("push": "on" or "off") so the app can show it. DELETE leaves it too."""
     building = _building(request)
     app = PushApp.objects.filter(building=building, audience=audience).select_related("list").first()
     if app is None:
@@ -563,10 +568,7 @@ def push_member(request, audience, external_id):
     if request.method == "DELETE":
         member = PushMember.objects.filter(push_app=app, external_id=external_id).select_related("person").first()
         if member is not None:
-            person = member.person
             member.delete()
-            if app.list_id and not PushMember.objects.filter(push_app__list=app.list, person=person).exists():
-                set_subscription(person, app.list, "push", False)
         return Response(status=204)
 
     data = _body(request)
@@ -576,7 +578,7 @@ def push_member(request, audience, external_id):
         state = None
         if app.list_id:
             sub = Subscription.objects.filter(person=person, list=app.list, channel="push").first()
-            if sub is None or sub.state != "on":
+            if sub is None:  # their first device: that's the yes
                 given = data.get("consent") if isinstance(data.get("consent"), dict) else {}
                 given_at = parse_datetime(str(given.get("given_at") or "")) if given.get("given_at") else None
                 if given_at is not None and timezone.is_naive(given_at):
@@ -585,7 +587,7 @@ def push_member(request, audience, external_id):
                     person, [app.list], "api",
                     str(given.get("wording") or f"Allowed notifications for {app.label} in {building.name}"),
                     ip=_valid_ip(given.get("ip")), given_at=given_at, confirmed=True)
-                sub = set_subscription(person, app.list, "push", True, consent=consent)
+                sub = set_subscription(person, app.list, "push", True, consent=consent, tell=False)
             state = sub.state
     return Response({"person": person.public_id, "audience": app.audience, "external_id": external_id, "push": state or "on"})
 

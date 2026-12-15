@@ -78,13 +78,24 @@ def record_consent(person, lists, method, wording, language="", ip=None, user_ag
     return consent
 
 
-def set_subscription(person, lst, channel, on, consent=None, unconfirmed=False):
+def set_subscription(person, lst, channel, on, consent=None, unconfirmed=False, tell=True):
     """Switch one person/list/channel on or off.
 
     Turning a campaign-list (newsletter) subscription on needs a ConsentRecord,
     unless the person already has that subscription on. App lists need none.
+    A changed push choice is told to the apps whose push channel rides on the list
+    (channels.push.tell_choice), unless ``tell`` is off (the app itself asked).
     """
     assert channel in CHANNELS, channel
+    before = Subscription.objects.filter(person=person, list=lst, channel=channel).values_list("state", flat=True).first()
+    sub = _set_subscription(person, lst, channel, on, consent, unconfirmed)
+    if tell and channel == "push" and sub.state != before:
+        from channels.push import tell_choice
+        tell_choice(person, lst)
+    return sub
+
+
+def _set_subscription(person, lst, channel, on, consent, unconfirmed):
     sub = Subscription.objects.filter(person=person, list=lst, channel=channel).first()
     if not on:
         if sub and sub.state != "off":
@@ -131,7 +142,12 @@ def unsubscribe_all_news(person, channel=None):
     qs = Subscription.objects.filter(person=person, list__kind="campaign").exclude(state="off")
     if channel:
         qs = qs.filter(channel=channel)
-    return qs.update(state="off", updated_at=timezone.now())
+    pushed = list(List.objects.filter(pk__in=qs.filter(channel="push").values("list_id")))
+    count = qs.update(state="off", updated_at=timezone.now())
+    from channels.push import tell_choice
+    for lst in pushed:
+        tell_choice(person, lst)
+    return count
 
 
 def reachable_channels(person, bot=None):
@@ -193,17 +209,19 @@ def display_grid(person, columns=None):
     """subscription_grid shaped for a page.
 
     Returns {"columns": [...], "campaign": [row], "app": [row]}; each row is
-    {"list": List, "cells": [{"channel", "state", "on", "unconfirmed", "available", "locked"}]}.
+    {"list": List, "cells": [{"channel", "state", "on", "unconfirmed", "available", "in_app"}]}.
     A cell that is not available is drawn as a dash: no email address, or push for a
-    list the person has no device on. Push on an app list is switched on and off inside
-    that app (``locked``).
+    list the person has no device on. The push box is the person's master switch for
+    that list: the app decides which of their devices ring (``in_app``: a push channel
+    rides on the list, so turning notifications on in the app makes it available).
     """
     from channels.models import PushApp
 
     columns = columns or channel_columns()
-    member_lists = set()
+    member_lists, push_lists = set(), set()
     if "push" in columns:
         member_lists = set(PushApp.objects.filter(members__person=person, list__isnull=False).values_list("list_id", flat=True))
+        push_lists = set(PushApp.objects.filter(list__isnull=False).values_list("list_id", flat=True))
     grid = subscription_grid(person)
     out = {"columns": columns, "campaign": [], "app": []}
     for kind in ("campaign", "app"):
@@ -220,6 +238,6 @@ def display_grid(person, columns=None):
                     available = lst.pk in member_lists
                 cells.append({"channel": channel, "state": state, "on": state == "on",
                               "unconfirmed": state == "unconfirmed", "available": available,
-                              "locked": channel == "push" and kind == "app"})
+                              "in_app": channel == "push" and lst.pk in push_lists})
             out[kind].append({"list": lst, "cells": cells})
     return out

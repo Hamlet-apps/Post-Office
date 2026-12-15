@@ -39,7 +39,7 @@
 </div>
 {% endif %}
 
-<div class="po-notice po-notice--info">{% icon "info" %}<span class="po-grow">{% trans "You get each message everywhere you ticked. Notifications inside our apps about your own orders and shifts are switched on and off in those apps." %}</span></div>
+<div class="po-notice po-notice--info">{% icon "info" %}<span class="po-grow">{% trans "You get each message everywhere you ticked. Push goes to the devices where you turned notifications on in that app, and you pick those devices there; unticking Push here stops it on all of them." %}</span></div>
 <hr class="po-divider">
 <div class="pub-actions">
   <form method="post" action="{% url 'public:preferences_unsubscribe_all' token %}" hx-post="{% url 'public:preferences_unsubscribe_all' token %}" hx-target="#prefs-grid" hx-swap="outerHTML">

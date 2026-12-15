@@ -401,27 +401,58 @@ Channels, "Connect an app", which reads this from
 There `secret` is optional; without it the owner copies the one Post Office
 makes from the Channels screen ("Show the shared secret").
 
-### 4b. Tell Post Office who allowed notifications
+### 4b. Tell Post Office who has a device for it
 
-When someone allows notifications for an audience:
+Two switches decide whether a notification rings, and they belong to different
+places:
+
+- **Which devices.** Your app keeps that (Pavilion has a switch per device).
+  Tell Post Office whether the person has at least one device that takes this
+  audience: that makes them a *member*.
+- **Whether they want it at all.** That is their push box on the channel's list,
+  on Post Office's preferences page, and only they change it. A campaign reaches
+  a member's devices only while that box is ticked.
+
+When someone gets their first device for an audience, or anything changes:
 
     PUT /api/v1/push-apps/offers-and-news/members/cust_511
 
     {"email": "olena.k@example.com", "first_name": "Olena", "language": "uk"}
 
-The body may be `{}` for a person Post Office already knows by that id. It may
-carry `"consent": {"wording": "...", "given_at": "...", "ip": "..."}`; when it
-does not, Post Office records that they allowed notifications for that audience
-in your app.
+    ->  {"person": "p_2041", "audience": "offers-and-news", "external_id": "cust_511", "push": "on"}
 
-When they turn notifications off:
+The body may be `{}` for a person Post Office already knows by that id. The
+first `PUT` for a person ticks their push box, with consent: the body may carry
+`"consent": {"wording": "...", "given_at": "...", "ip": "..."}`; when it does
+not, Post Office records that they allowed notifications for that audience in
+your app. Later ones never change the box, so a device switched on in your app
+does not undo a "no" given on the preferences page. `push` in the answer says
+where the box stands: when it is `"off"`, tell the person in your app that these
+notifications are off in their preferences (and link there, section 5).
+
+When they have no device for it any more:
 
     DELETE /api/v1/push-apps/offers-and-news/members/cust_511     ->  204
+
+This leaves their push box as it is: a device switched on again rings again.
+
+**Their choice, back to you.** When a member's push box changes (their
+preferences page, an unsubscribe, staff), Post Office posts it to your
+`notification_endpoint`, signed like a delivery (4c):
+
+    {"type": "preferences", "audience": "offers-and-news", "idempotency_key": "pref_...",
+     "people": [{"external_id": "cust_511", "push": "off"}]}
+
+Answer `200`. Keep it with the person: a channel on your app list (your own
+order or shift notifications) is how they turn those off too, so hold back the
+notifications you send yourself while it is `"off"`. It is sent once, without
+retries; the answer to your next `PUT` carries the same state.
 
 ### 4c. Delivery: `POST <notification_endpoint>`
 
 When a campaign uses your audience, Post Office posts batches of up to 500
-notifications, one request at a time:
+notifications, one request at a time (a body with `"type": "preferences"` is the
+choice in 4b, not a delivery):
 
     POST https://pavilion.maplegrove.example/api/notifications
     Content-Type: application/json

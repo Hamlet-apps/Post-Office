@@ -10,12 +10,23 @@ Post Office never talks to phones. It asks a building to send:
 
 and the building answers {"accepted": ["cust_511"], "rejected": []}.
 
+When a person switches push on or off for a list a building's channel rides on (their
+preferences page, an unsubscribe, staff), Post Office tells that building, signed the same way:
+
+    {"type": "preferences", "audience": "news", "idempotency_key": "pref_...",
+     "people": [{"external_id": "user_5", "push": "off"}]}
+
+so the app can hold back the notifications it sends itself (order updates, shifts) too.
+
 Connecting an app starts with discovery: GET <address>/api/post-office.
 """
 import hashlib
 import hmac
 import json
+import logging
 import re
+import threading
+import uuid
 
 import httpx
 from django.db import IntegrityError, transaction
@@ -28,6 +39,7 @@ from .models import PushApp
 
 TIMEOUT = 15
 MAX_BATCH = 500
+logger = logging.getLogger(__name__)
 
 
 class PushError(Exception):
@@ -54,6 +66,37 @@ def signed_post(url, payload, secret, timeout=TIMEOUT):
         "X-PostOffice-Signature": sign(secret, body),
         "User-Agent": "PostOffice/1",
     })
+
+
+def _background(job):
+    threading.Thread(target=job, daemon=True).start()
+
+
+def tell_choice(person, lst):
+    """A person's push choice on ``lst`` changed: tell each building whose channel rides on it and knows them
+    (a member), after commit, in the background. Never raises."""
+    from people.models import Subscription
+
+    from .models import PushMember
+    members = list(PushMember.objects.filter(push_app__list=lst, person=person).select_related("push_app"))
+    if not members:
+        return
+    state = Subscription.objects.filter(person=person, list=lst, channel="push").values_list("state", flat=True).first()
+    choice = "on" if state == "on" else "off"
+    jobs = [(m.push_app.endpoint, m.push_app.secret, {
+        "type": "preferences", "audience": m.push_app.audience, "idempotency_key": f"pref_{uuid.uuid4().hex}",
+        "people": [{"external_id": m.external_id, "push": choice}]}) for m in members]
+
+    def run():
+        for url, secret, payload in jobs:
+            try:
+                response = signed_post(url, payload, secret)
+                if response.status_code >= 400:
+                    logger.warning("%s refused a push choice (%s)", url, response.status_code)
+            except Exception:  # an app being down never breaks the preferences page
+                logger.warning("Couldn't tell %s about a push choice", url, exc_info=True)
+
+    transaction.on_commit(lambda: _background(run))
 
 
 def send_batch(push_app, messages, idempotency_key):

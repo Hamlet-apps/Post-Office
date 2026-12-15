@@ -1,5 +1,6 @@
 """Step 5 of the build: the signup form, pre-filled links, confirmation email, preferences and unsubscribe."""
 import re
+from unittest import mock
 
 import pytest
 from django.test import Client
@@ -264,7 +265,7 @@ def test_the_preferences_page_shows_the_grid_in_the_persons_language(client, lis
     assert "Щомісячна розсилка" in html  # the list's Ukrainian name
     assert "Olena, choose what you hear about" in html
     assert "News" in html and "About things you signed up for" in html and "Volunteers" in html
-    assert "switched on and off in those apps" in html
+    assert "unticking Push here stops it on all of them" in html
     assert "Unsubscribe from all news" in html
     grid = response.context["grid"]
     assert [r["list"].slug for r in grid["campaign"]] == ["newsletter", "events", "pavilion-news"]
@@ -389,7 +390,7 @@ def test_the_done_page_and_the_telegram_offer_render(client, lists, bot):
     assert done.status_code == 200 and b"Your choices are saved" in done.content
 
 
-def test_an_app_lists_push_shows_locked_and_there_is_no_separate_news_row(lists):
+def test_the_push_box_is_their_master_switch_and_the_app_is_told(lists, django_capture_on_commit_callbacks):
     from channels.models import PushApp, PushMember
 
     app_list = lists["volunteers"]
@@ -402,9 +403,18 @@ def test_an_app_lists_push_shows_locked_and_there_is_no_separate_news_row(lists)
     client = Client()
     url = f"/p/{preferences_token(person)}"
     page = client.get(url).content.decode()
-    assert "News from" not in page and "Turn notifications on or off in the app." in page
-    # Push is the app's to switch; email on the app list is theirs.
+    assert "News from" not in page
+    # Unticking push stops it on every device, and the app hears about it (it sends shift notices itself).
     toggle = {"list": app_list.public_id}
-    assert client.post(f"{url}/toggle", dict(toggle, channel="push", on="0")).status_code == 400
-    client.post(f"{url}/toggle", dict(toggle, channel="email", on="0"))
-    assert Subscription.objects.get(person=person, list=app_list, channel="email").state == "off"
+    with mock.patch("channels.push._background", lambda job: job()), \
+            mock.patch("channels.push.signed_post") as post, django_capture_on_commit_callbacks(execute=True):
+        post.return_value = mock.Mock(status_code=200)
+        client.post(f"{url}/toggle", dict(toggle, channel="push", on="0"))
+    assert Subscription.objects.get(person=person, list=app_list, channel="push").state == "off"
+    url_called, payload, secret = post.call_args.args
+    assert url_called == "https://townhall.example/push" and secret == push.secret
+    assert payload["type"] == "preferences" and payload["audience"] == "notifications"
+    assert payload["people"] == [{"external_id": "user_1", "push": "off"}]
+    # Without a device there is nothing to tick yet: a dash that says to turn notifications on in the app.
+    PushMember.objects.all().delete()
+    assert "Turn notifications on in the app first." in client.get(url).content.decode()

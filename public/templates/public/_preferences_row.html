@@ -3,9 +3,7 @@
   <div class="sg__name"><span class="sg__title">{{ row.name }}</span>{% if row.description %}<span class="sg__desc">{{ row.description }}</span>{% endif %}</div>
   {% for cell in cells %}
   <div class="sg__col">
-    {% if cell.available and cell.locked %}
-    <span class="sg__box sg__box--locked{% if cell.on %} is-on{% endif %}" role="img" aria-label="{{ cell.label }}: {% if cell.on %}{% trans 'on' %}{% else %}{% trans 'off' %}{% endif %}" title="{% trans 'Turn notifications on or off in the app.' %}">{% if cell.on %}{% icon "check" 16 3 %}{% endif %}</span>
-    {% elif cell.available %}
+    {% if cell.available %}
     <form method="post" action="{% url 'public:preferences_toggle' token %}" hx-post="{% url 'public:preferences_toggle' token %}" hx-target="#prefs-grid" hx-swap="outerHTML">
       {% csrf_token %}
       <input type="hidden" name="list" value="{{ row.list.public_id }}"><input type="hidden" name="channel" value="{{ cell.channel }}">
@@ -15,7 +13,8 @@
       </button>
     </form>
     {% else %}
-    <span class="sg__none" aria-label="{{ cell.label }}: {% trans 'not available' %}">–</span>
+    {% if cell.in_app %}<span class="sg__none" aria-label="{{ cell.label }}: {% trans 'turn notifications on in the app first' %}" title="{% trans 'None of your devices gets these yet. Turn notifications on in the app first.' %}">–</span>
+    {% else %}<span class="sg__none" aria-label="{{ cell.label }}: {% trans 'not available' %}">–</span>{% endif %}
     {% endif %}
   </div>
   {% endfor %}

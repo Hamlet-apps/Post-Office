@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 06:33+0000\n"
+"POT-Creation-Date: 2026-12-15 17:09+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -336,6 +336,13 @@ msgid "notifications"
 msgstr ""
 
 msgid "Segment. Sending to segments comes later."
+msgstr ""
+
+msgid ""
+"A building's own list (marked with the building) is everyone with an account"
+" there. Use it for updates they all need, such as a new event in Town Hall; "
+"send offers and other marketing to a campaign list, where people chose to "
+"be."
 msgstr ""
 
 msgid "There are no campaign lists yet."
@@ -4113,25 +4120,15 @@ msgid ""
 "Kept by the app. They can change it themselves on their preferences page."
 msgstr ""
 
-msgid ""
-"Campaigns sent to this list: they said yes to news, or turned on the app's "
-"notifications."
-msgstr ""
-"Розсилки для цього списку: людина погодилася на новини або увімкнула "
-"сповіщення застосунку."
-
-msgid "They turn notifications on and off in the app."
-msgstr "Людина вмикає й вимикає сповіщення в застосунку."
-
-msgid "They say yes to news in the app or on their preferences page."
-msgstr ""
-"Людина погоджується на новини в застосунку або на своїй сторінці "
-"налаштувань."
-
+#, fuzzy
+#| msgid ""
+#| "App lists are kept by each app, so their boxes cannot be changed here. Push "
+#| "notifications about orders and shifts are sent by each app itself; the News "
+#| "row shows who campaigns to that list reach."
 msgid ""
 "App lists are kept by each app, so their boxes cannot be changed here. Push "
-"notifications about orders and shifts are sent by each app itself; the News "
-"row shows who campaigns to that list reach."
+"notifications about orders and shifts are sent by each app itself, so they "
+"are not listed."
 msgstr ""
 "Списки застосунків веде кожен застосунок, тому їхні позначки тут змінити не "
 "можна. Сповіщення про замовлення та зміни надсилає сам застосунок; рядок "
@@ -4745,10 +4742,6 @@ msgstr ""
 msgid "%(list)s by %(channel)s"
 msgstr ""
 
-#, python-format
-msgid "News from %(building)s"
-msgstr "Новини від %(building)s"
-
 msgid "App"
 msgstr ""
 
@@ -4841,14 +4834,21 @@ msgstr ""
 "Повідомлення, без яких не обійтися в обліковому записі, як-от скидання "
 "пароля, завжди надходять електронною поштою."
 
-msgid "Turn notifications on or off in the app."
-msgstr "Вмикайте й вимикайте сповіщення в застосунку."
-
 msgid "waiting for you to confirm"
 msgstr "очікує вашого підтвердження"
 
 msgid "Waiting for you to confirm. Press to switch it on now."
 msgstr "Очікує вашого підтвердження. Натисніть, щоб увімкнути зараз."
+
+#| msgid "Turn notifications on or off in the app."
+msgid "turn notifications on in the app first"
+msgstr "спершу ввімкніть сповіщення в застосунку"
+
+msgid ""
+"None of your devices gets these yet. Turn notifications on in the app first."
+msgstr ""
+"Поки що жоден ваш пристрій їх не отримує. Спершу ввімкніть сповіщення в "
+"застосунку."
 
 msgid "Sent with Post Office"
 msgstr "Надіслано через Post Office"
@@ -4943,12 +4943,14 @@ msgid "Connect Telegram"
 msgstr "Під’єднати Telegram"
 
 msgid ""
-"You get each message everywhere you ticked. Notifications inside our apps "
-"about your own orders and shifts are switched on and off in those apps."
+"You get each message everywhere you ticked. Push goes to the devices where "
+"you turned notifications on in that app, and you pick those devices there; "
+"unticking Push here stops it on all of them."
 msgstr ""
-"Ви отримуєте кожне повідомлення всюди, де стоїть позначка. Сповіщення в "
-"наших застосунках про ваші замовлення та зміни вмикаються й вимикаються в "
-"самих застосунках."
+"Ви отримуєте кожне повідомлення всюди, де стоїть позначка. Сповіщення "
+"надходять на пристрої, де ви ввімкнули їх у відповідному застосунку, і ці "
+"пристрої ви вибираєте там; якщо зняти позначку «Push» тут, вони зупиняться "
+"на всіх пристроях."
 
 msgid "Unsubscribe from all news"
 msgstr "Відписатися від усіх новин"
@@ -5013,10 +5015,6 @@ msgstr "«%(list)s» у Telegram"
 msgid "%(list)s by push"
 msgstr "«%(list)s» push-сповіщенням"
 
-#, python-format
-msgid "Announcements and offers sent to %(list)s."
-msgstr "Оголошення та пропозиції для списку «%(list)s»."
-
 msgid "Tick how you want to get each kind of message. Changes save as you go."
 msgstr ""
 "Позначте, як ви хочете отримувати кожен вид повідомлень. Зміни зберігаються "
@@ -5031,3 +5029,34 @@ msgstr ""
 
 msgid "Part of Hamlet"
 msgstr ""
+
+#~ msgid ""
+#~ "Campaigns sent to this list: they said yes to news, or turned on the app's "
+#~ "notifications."
+#~ msgstr ""
+#~ "Розсилки для цього списку: людина погодилася на новини або увімкнула "
+#~ "сповіщення застосунку."
+
+#~ msgid "They turn notifications on and off in the app."
+#~ msgstr "Людина вмикає й вимикає сповіщення в застосунку."
+
+#~ msgid "They say yes to news in the app or on their preferences page."
+#~ msgstr ""
+#~ "Людина погоджується на новини в застосунку або на своїй сторінці "
+#~ "налаштувань."
+
+#, python-format
+#~ msgid "News from %(building)s"
+#~ msgstr "Новини від %(building)s"
+
+#~ msgid ""
+#~ "You get each message everywhere you ticked. Notifications inside our apps "
+#~ "about your own orders and shifts are switched on and off in those apps."
+#~ msgstr ""
+#~ "Ви отримуєте кожне повідомлення всюди, де стоїть позначка. Сповіщення в "
+#~ "наших застосунках про ваші замовлення та зміни вмикаються й вимикаються в "
+#~ "самих застосунках."
+
+#, python-format
+#~ msgid "Announcements and offers sent to %(list)s."
+#~ msgstr "Оголошення та пропозиції для списку «%(list)s»."
