@@ -334,3 +334,16 @@ def test_sixty_requests_per_second_per_key(pavilion):
         codes = [client.get("/api/v1/messages/msg_0").status_code for _n in range(61)]
     assert codes[:60] == [404] * 60 and codes[60] == 429
     assert Language.objects.count() == 3
+
+
+def test_an_app_list_left_behind_by_a_disconnected_building_is_taken_back(pavilion):
+    building, client = pavilion
+    left = List.objects.create(slug="pavilion-customers", kind="app", building=None, name={"en": "Customers"})
+    staff_made = List.objects.create(slug="cultural-events", kind="campaign", building=None, name={"en": "Cultural"})
+    assert client.put("/api/v1/lists/pavilion-customers", {"name": "Customers", "kind": "app"}, format="json").status_code == 200
+    left.refresh_from_db()
+    assert left.building == building
+    # A list staff made is never taken over.
+    assert client.put("/api/v1/lists/cultural-events", {"name": "Mine now", "kind": "campaign"}, format="json").status_code == 403
+    staff_made.refresh_from_db()
+    assert staff_made.building is None

@@ -293,7 +293,9 @@ def list_detail(request, slug):
         lst = List(slug=slug, kind=kind or "app", building=building, name=name, on_signup_form=False,
                    position=List.objects.count() + 1)
     else:
-        if lst.building_id != building.pk:
+        if lst.building_id is None and lst.kind == "app":
+            lst.building = building  # an app list left behind when its building was disconnected: the app is back
+        elif lst.building_id != building.pk:
             raise ApiError("forbidden", "This list does not belong to your building.", 403)
         if kind and kind != lst.kind:
             raise ApiError("invalid", "A list cannot change between app and campaign.")
