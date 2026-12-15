@@ -1,4 +1,4 @@
-"""Telegram long polling (spec section 6): a beat task every 2 seconds."""
+"""Telegram long polling (spec section 6): a beat task every 2 seconds. Bounce notices: every ten minutes."""
 import logging
 
 from celery import shared_task
@@ -53,3 +53,10 @@ def poll_telegram():
     if settings.TELEGRAM_MODE != "polling":
         return 0
     return sum(poll_bot(bot) for bot in TelegramBot.objects.all())
+
+
+@shared_task(name="channels.tasks.check_bounces")
+def check_bounces():
+    """Read the senders' inboxes for bounce notices (channels/bounces.py)."""
+    from . import bounces
+    return bounces.check_all()

@@ -137,6 +137,7 @@ CELERY_BEAT_SCHEDULE = {
     "send-due-messages": {"task": "delivery.tasks.send_due_messages", "schedule": 15.0},
     "start-scheduled-campaigns": {"task": "campaigns.tasks.start_scheduled_campaigns", "schedule": 30.0},
     "recover-stuck-messages": {"task": "delivery.tasks.recover_stuck_messages", "schedule": 300.0},
+    "check-bounces": {"task": "channels.tasks.check_bounces", "schedule": 600.0},
     "retention": {"task": "delivery.tasks.apply_retention", "schedule": 24 * 3600.0},
     "delete-unconfirmed": {"task": "people.tasks.delete_unconfirmed_subscriptions", "schedule": 24 * 3600.0},
 }

@@ -94,7 +94,7 @@
 
     <div class="db-delivered po-mt-auto">
       <div class="po-flex po-flex--between po-flex--nowrap">
-        <span class="po-strong">{% trans "Delivered today" %}</span>
+        <span class="po-strong">{% trans "Sent today" %}</span>
         <span class="po-num">{% if village.total %}{% blocktrans with a=village.delivered|num b=village.total|num %}{{ a }} of {{ b }}{% endblocktrans %}{% else %}–{% endif %}</span>
       </div>
       <div class="po-bar" aria-hidden="true"><span style="width:{{ village.delivered_width|stringformat:'.1f' }}%"></span></div>

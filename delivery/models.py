@@ -38,7 +38,7 @@ class Message(TimeStamped, PublicIdMixin):
     STATE_CHOICES = [
         ("queued", "Waiting"),
         ("sending", "Sending"),
-        ("sent", "Delivered"),
+        ("sent", "Sent"),
         ("opened", "Opened"),
         ("clicked", "Clicked"),
         ("failed", "Failed"),

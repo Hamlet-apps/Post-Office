@@ -115,7 +115,7 @@ def test_failed_row_shows_the_reason_and_only_editors_can_try_again(org, smtp):
     assert "Try again" in editor.get("/outbox/").content.decode()
     smtp.fail_with = None
     response = editor.post(f"/outbox/{message.public_id}/retry/", HTTP_HX_REQUEST="true")
-    assert response.status_code == 200 and "Delivered" in response.content.decode()
+    assert response.status_code == 200 and "Sent" in response.content.decode()
     message.refresh_from_db()
     assert message.state == "sent"
 

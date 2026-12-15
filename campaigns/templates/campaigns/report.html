@@ -53,9 +53,9 @@
 
 <div class="cr-cards">
   <div class="po-card">
-    <div class="po-flex po-flex--between po-flex--nowrap"><span class="po-strong po-muted">{% trans "Delivered" %}</span><span class="po-icontile">{% icon "check" %}</span></div>
+    <div class="po-flex po-flex--between po-flex--nowrap"><span class="po-strong po-muted">{% trans "Sent" %}</span><span class="po-icontile">{% icon "check" %}</span></div>
     <span class="po-bignum cr-num">{{ stats.delivered|num }}</span>
-    <span class="po-small po-muted">{% if stats.delivered_rate is not None %}{% blocktrans with pct=stats.delivered_rate|pct sent=stats.sent|num %}{{ pct }} of {{ sent }} sent{% endblocktrans %}{% endif %}</span>
+    <span class="po-small po-muted">{% if stats.delivered_rate is not None %}{% blocktrans with pct=stats.delivered_rate|pct sent=stats.sent|num %}{{ pct }} of {{ sent }}, less the ones that bounced{% endblocktrans %}{% endif %}</span>
   </div>
   <div class="po-card">
     <div class="po-flex po-flex--between po-flex--nowrap"><span class="po-strong po-muted">{% trans "Opened" %}</span><span class="po-icontile">{% icon "mail-open" %}</span></div>

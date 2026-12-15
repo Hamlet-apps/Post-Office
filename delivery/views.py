@@ -231,7 +231,7 @@ def _counters(org):
         failed_note = ", ".join(f"{row['n']:,} {channel_names.get(row['channel'], row['channel'])}" for row in failed_rows)
     return [
         {"label": _("Waiting to send"), "icon": "clock", "value": waiting, "note": waiting_note},
-        {"label": _("Delivered today"), "icon": "check", "value": delivered,
+        {"label": _("Sent today"), "icon": "check", "value": delivered,
          "note": _("Out of %(n)s") % {"n": f"{delivered + failed:,}"}},
         {"label": _("Failed today"), "icon": "warning", "value": failed, "note": failed_note},
         {"label": _("Scheduled"), "icon": "calendar", "value": scheduled.count(),
@@ -260,7 +260,7 @@ def outbox(request):
         "f": f, "rows": rows, "page": page, "counters": _counters(org),
         "buildings": list(Building.objects.all()),
         "channel_choices": [("email", _("Email")), ("telegram", _("Telegram")), ("push", _("Notifications"))],
-        "status_choices": [("waiting", _("Waiting")), ("delivered", _("Delivered")), ("failed", _("Failed")),
+        "status_choices": [("waiting", _("Waiting")), ("delivered", _("Sent")), ("failed", _("Failed")),
                            ("skipped", _("Skipped")), ("scheduled", _("Scheduled"))],
         "filter_query": params.urlencode(),
         "is_filtered": any(f.values()),

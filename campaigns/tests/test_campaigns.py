@@ -479,7 +479,7 @@ def test_report_totals_match_the_message_rows(sent_campaign):
 def test_report_screen_and_export(sent_campaign):
     viewer = signed_in("viewer")
     html = viewer.get(f"/campaigns/{sent_campaign.public_id}/").content.decode()
-    for text in ("Winter coat drive", "Delivered", "80.0% of 5 sent", "66.7%", "Opens in the first 48 hours", "By language",
+    for text in ("Winter coat drive", "Sent", "80.0% of 5, less the ones that bounced", "66.7%", "Opens in the first 48 hours", "By language",
                  "Links people clicked", "Donate a coat", "Did not arrive", "Address does not exist", "tapped the button",
                  f"/outbox/?campaign={sent_campaign.public_id}&amp;status=failed"):
         assert text in html, text
@@ -502,7 +502,7 @@ def test_report_falls_back_to_totals_when_rows_are_gone(sent_campaign):
     assert report["stats"]["open_rate"] == pytest.approx(2 / 3)
     assert report["unsubscribed"] == 1 and report["links"][0]["clicks"] == 2 and report["not_arrived"] == 2
     html = signed_in("viewer").get(f"/campaigns/{sent_campaign.public_id}/").content.decode()
-    assert "cleared after 180 days" in html and "80.0% of 5 sent" in html
+    assert "cleared after 180 days" in html and "80.0% of 5, less the ones that bounced" in html
 
 
 def test_audience_counts_follow_subscriptions_and_reachability(org, campaign):
@@ -532,5 +532,5 @@ def test_send_now_through_the_real_pipeline(org, campaign):
     assert rows["marc@example.com"].language == "en" and rows["marc@example.com"].used_fallback  # French is not written
     assert rows["olena@example.com"].language == "uk" and not rows["olena@example.com"].used_fallback
     html = signed_in("viewer").get(f"/campaigns/{campaign.public_id}/").content.decode()
-    assert "of 3 sent" in html and "By language" in html
+    assert "of 3, less the ones that bounced" in html and "By language" in html
     assert reports.campaign_report(campaign)["stats"]["sent"] == 3

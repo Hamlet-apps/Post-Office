@@ -42,6 +42,11 @@ error    what went wrong, shown above the button
       <input class="po-input" id="{{ uid }}-user" name="username" type="text" value="{% if v.kind == 'smtp' %}{{ v.username|default:'' }}{% endif %}" placeholder="{% trans 'Usually the email address' %}" autocomplete="off">
     </div>
   </div>
+  <div class="po-field" x-show="kind==='smtp'" {% if v.kind != 'smtp' %}x-cloak{% endif %}>
+    <label for="{{ uid }}-imap">{% trans "Inbox server for bounces (optional)" %}</label>
+    <input class="po-input" id="{{ uid }}-imap" name="imap_host" type="text" value="{% if v.kind == 'smtp' %}{{ v.imap_host|default:'' }}{% endif %}" placeholder="imap.example.org" autocomplete="off">
+    <span class="po-hint">{% trans "Its IMAP server, signed in with the same username and password. Post Office reads the bounce notices there to tell which emails did not arrive." %}</span>
+  </div>
   <div class="po-field">
     <label for="{{ uid }}-pass"><span x-show="kind==='gmail'">{% trans "App password" %}</span><span x-show="kind==='smtp'" x-cloak>{% trans "Password" %}</span></label>
     <input class="po-input" id="{{ uid }}-pass" name="password" type="password" autocomplete="new-password"

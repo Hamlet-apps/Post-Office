@@ -14,6 +14,7 @@ from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.utils.html import escape
 from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
@@ -120,6 +121,7 @@ def _read_sender(post, sender):
             problems.append(_("The port is a number, usually 587 or 465."))
         sender.tls_mode = post.get("tls_mode") if post.get("tls_mode") in dict(EmailSender.TLS_CHOICES) else "starttls"
         sender.username = (post.get("username") or "").strip() or sender.from_email
+        sender.imap_host = (post.get("imap_host") or "").strip()
         if not sender.host:
             problems.append(_("Enter the mail server's address."))
     daily = (post.get("daily_limit") or "").strip()
@@ -201,6 +203,32 @@ def sender_test(request, public_id):
     else:
         EmailSender.objects.filter(pk=sender.pk).update(state="error", last_error=error)
         messages.error(request, _("The test did not go out. The mail server said: %(error)s") % {"error": error})
+    return _back()
+
+
+@role_required("owner")
+@require_POST
+def sender_bounces(request, public_id):
+    """"Check for bounces": read the sender's inbox for bounce notices now."""
+    from . import bounces
+
+    sender = _sender(public_id)
+    if not bounces.imap_host(sender):
+        messages.error(request, _("Add the inbox server first, so Post Office can read bounce notices."))
+        return _back()
+    try:
+        found = bounces.check(sender)
+    except Exception as exc:  # noqa: BLE001 - the reason is shown to staff
+        EmailSender.objects.filter(pk=sender.pk).update(bounces_checked_at=timezone.now(), bounce_error=bounces.describe(exc))
+        messages.error(request, bounces.describe(exc))
+        return _back()
+    EmailSender.objects.filter(pk=sender.pk).update(bounces_checked_at=timezone.now(), bounce_error="")
+    if found:
+        messages.success(request, ngettext("%(n)s email turned out not to have arrived. The Outbox and reports show it.",
+                                           "%(n)s emails turned out not to have arrived. The Outbox and reports show them.",
+                                           found) % {"n": found})
+    else:
+        messages.success(request, _("No new bounce notices in %(address)s.") % {"address": sender.from_email})
     return _back()
 
 

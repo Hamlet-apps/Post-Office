@@ -37,6 +37,11 @@ class EmailSender(TimeStamped, PublicIdMixin):
     is_default = models.BooleanField(default=False)
     state = models.CharField(max_length=10, choices=STATE_CHOICES, default="untested")
     last_error = models.TextField(blank=True)
+    # Where bounce notices are read from (channels/bounces.py): Gmail's own inbox for a Gmail
+    # sender; for another server its IMAP host, or blank to leave bounces unread.
+    imap_host = models.CharField(max_length=200, blank=True)
+    bounces_checked_at = models.DateTimeField(null=True, blank=True)
+    bounce_error = models.TextField(blank=True)
 
     class Meta:
         ordering = ["purpose", "-is_default", "id"]

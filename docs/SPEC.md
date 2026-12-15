@@ -315,7 +315,11 @@ Retries. Temporary failures (connection errors, SMTP 4xx, Telegram 429 or 5xx, p
 
 Crash safety. A beat task every 5 minutes finds messages stuck in sending for more than 10 minutes. Service messages are re-queued once. Campaign messages are marked failed with the reason "interrupted, not retried" so nobody gets a newsletter twice; staff can retry them from the Outbox.
 
-Bounces. In version 1 only errors returned during the SMTP conversation are seen. An SMTP 5xx for a recipient sets email_state to bounced and stops further email to that person until staff clear it. Reading bounce emails from the sender's inbox is an open question.
+Bounces. "Sent" means the mail server accepted the email, not that it arrived, so Post Office finds the ones that did not arrive three ways, each setting email_state to bounced (no more email to that person until staff clear it) and the message to failed with the reason:
+
+- Before sending (channels/mx.py): the address's domain is looked up in DNS. A domain that does not exist, publishes a null MX (RFC 7505, as example.com does) or has no mail server fails at once. A lookup without a clear answer never stops an email; answers are cached a day.
+- During sending: an SMTP 5xx for the recipient.
+- After sending (channels/bounces.py): the sender's inbox is read over IMAP (Gmail: imap.gmail.com with the app password; another server: its inbox server, optional on the sender) for delivery status notifications (RFC 3464, permanent failures only), every ten minutes (beat task check_bounces) and from the sender's "Check for bounces" button. Each email's Message-ID carries its token (`.po-<token>@`), so a notice names the email it is about; older ones are matched by address and the three days before the notice. The inbox is only read (BODY.PEEK), never changed.
 
 Email headers. Newsletters carry List-Unsubscribe (https link and mailto) and List-Unsubscribe-Post: List-Unsubscribe=One-Click. All email has a plain-text part generated from the blocks.
 
@@ -862,7 +866,7 @@ Open questions (decide before the step named; until then follow the default)
 
 - Segment builder: what can be filtered and how it is expressed. Default: segments are listed but cannot be created. Not in any step yet.
 
-- Bounces that arrive later by email: read the sender's inbox over IMAP, or leave it to staff? Default: SMTP-time errors only. Step 3.
+- Bounces that arrive later by email: read from the sender's inbox over IMAP (see Bounces).
 
 - Switchboard's trigger address and workflow list endpoint do not exist yet. Default: build against the payload in section 12 behind one adapter class. Step 6.
 

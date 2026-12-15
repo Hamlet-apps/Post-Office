@@ -9,6 +9,7 @@ urlpatterns = [
     path("email/add/", views.sender_add, name="sender_add"),
     path("email/<str:public_id>/edit/", views.sender_edit, name="sender_edit"),
     path("email/<str:public_id>/test/", views.sender_test, name="sender_test"),
+    path("email/<str:public_id>/bounces/", views.sender_bounces, name="sender_bounces"),
     path("email/<str:public_id>/default/", views.sender_default, name="sender_default"),
     path("email/<str:public_id>/delete/", views.sender_delete, name="sender_delete"),
     path("telegram/add/", views.bot_add, name="bot_add"),

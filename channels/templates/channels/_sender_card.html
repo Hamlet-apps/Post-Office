@@ -19,11 +19,17 @@
     <div><dt>{% trans "Daily limit" %}</dt><dd>{% if s.daily_limit %}{% blocktrans with n=s.daily_limit|intcomma %}{{ n }} emails, the rest wait until tomorrow{% endblocktrans %}{% else %}{% trans "None" %}{% endif %}</dd></div>
     <div><dt>{% trans "Sent today" %}</dt><dd class="po-num">{% if s.status.waiting %}{% blocktrans with sent=s.status.sent_today|intcomma waiting=s.status.waiting|intcomma %}{{ sent }} sent today, {{ waiting }} waiting until tomorrow{% endblocktrans %}{% else %}{{ s.status.sent_today|intcomma }}{% endif %}</dd></div>
     {% if s.purpose == "newsletter" %}<div><dt>{% trans "Sent this month" %}</dt><dd class="po-num">{{ s.sent_month|intcomma }}</dd></div>{% endif %}
+    <div><dt>{% trans "Bounces" %}</dt><dd>{% if s.kind == "gmail" or s.imap_host %}{% if s.bounce_error %}<span class="po-error">{{ s.bounce_error }}</span>{% elif s.bounces_checked_at %}{% blocktrans with when=s.bounces_checked_at|naturaltime %}Read from its inbox, last checked {{ when }}{% endblocktrans %}{% else %}{% trans "Read from its inbox, not checked yet" %}{% endif %}{% else %}{% trans "Not read: add its inbox server to see which emails did not arrive" %}{% endif %}</dd></div>
   </dl>
   <div class="ch-actions">
     <form method="post" action="{% url 'channels:sender_test' s.public_id %}">{% csrf_token %}
       <button class="po-btn po-btn--sm" title="{% blocktrans with address=user.email %}Sends a test email to {{ address }}{% endblocktrans %}">{% icon "send" 16 %}{% trans "Send a test" %}</button>
     </form>
+    {% if s.kind == "gmail" or s.imap_host %}
+    <form method="post" action="{% url 'channels:sender_bounces' s.public_id %}">{% csrf_token %}
+      <button class="po-btn po-btn--sm" title="{% trans 'Reads the bounce notices in this inbox now' %}">{% icon "refresh" 16 %}{% trans "Check for bounces" %}</button>
+    </form>
+    {% endif %}
     {% if s.purpose == "newsletter" and not s.is_default %}
     <form method="post" action="{% url 'channels:sender_default' s.public_id %}">{% csrf_token %}
       <button class="po-btn po-btn--sm">{% trans "Make default" %}</button>

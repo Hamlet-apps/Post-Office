@@ -31,6 +31,7 @@ from django.utils.translation import gettext as _
 
 from campaigns.models import Campaign
 from channels import email as email_channel
+from channels import mx
 from channels import push as push_channel
 from channels import telegram as telegram_channel
 from channels.models import EmailSender, PushApp, PushMember, TelegramBot, TelegramLink
@@ -880,6 +881,11 @@ def _deliver_email(message, batch):
             return _fail(message, _("This person has no email address"))
         if person.email_state != "ok":
             return _fail(message, _("Email to this address bounced earlier, so nothing more is sent to it"))
+        ok, reason = mx.can_receive(person.email)
+        if not ok:  # the domain clearly takes no email: it would only bounce
+            Person.objects.filter(pk=person.pk).update(email_state="bounced", updated_at=timezone.now())
+            person.email_state = "bounced"
+            return _fail(message, reason)
     if not limits.reserve_daily(sender, batch.org):
         # Over today's limit: it waits until 00:05 tomorrow in the organization's time zone.
         return _back_to_queue(message, limits.next_day_start(batch.org))
@@ -889,7 +895,7 @@ def _deliver_email(message, batch):
     try:
         to_email, subject, html, text, headers, warnings = _render_email(message, batch)
         mime = email_channel.build_message(sender, to_email, subject, html, text, reply_to=batch.org.reply_to,
-                                           headers=headers)
+                                           headers=headers, token=message.token)
         email_channel.send_mime(batch.smtp(sender), sender, to_email, mime)
     except email_channel.SendFailure as failure:
         limits.release_daily(sender, batch.org)

@@ -74,15 +74,20 @@ class SendFailure(Exception):
         self.connection_lost = connection_lost
 
 
-def build_message(sender, to_email, subject, html, text="", *, reply_to="", headers=None):
-    """A MIME email with a plain-text part and an HTML part."""
+def build_message(sender, to_email, subject, html, text="", *, reply_to="", headers=None, token=""):
+    """A MIME email with a plain-text part and an HTML part. ``token``: the Outbox message's, carried
+    in the Message-ID so a bounce notice can be matched to it (channels/bounces.py)."""
     msg = EmailMessage()
     msg["From"] = formataddr((sender.from_name, sender.from_email))
     msg["To"] = to_email
     msg["Subject"] = " ".join((subject or "").split())
     msg["Date"] = formatdate(localtime=False)
     domain = sender.from_email.rsplit("@", 1)[-1] if "@" in sender.from_email else None
-    msg["Message-ID"] = make_msgid(domain=domain)
+    if token:
+        from .bounces import message_id
+        msg["Message-ID"] = message_id(token, domain)
+    else:
+        msg["Message-ID"] = make_msgid(domain=domain)
     if reply_to and reply_to != sender.from_email:
         msg["Reply-To"] = reply_to
     for name, value in (headers or {}).items():

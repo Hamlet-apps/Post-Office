@@ -12,3 +12,11 @@ def english_wording(request, settings):
     if request.node.get_closest_marker("real_translations") is None:
         settings.LOCALE_PATHS = []
     yield
+
+
+@pytest.fixture(autouse=True)
+def no_dns(request, settings):
+    """Tests never look up mail servers (channels/mx.py), except ones marked @pytest.mark.dns_check."""
+    if request.node.get_closest_marker("dns_check") is None:
+        settings.EMAIL_DOMAIN_CHECK = False
+    yield

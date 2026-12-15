@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 17:56+0000\n"
+"POT-Creation-Date: 2026-12-15 18:24+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -607,11 +607,11 @@ msgstr ""
 msgid "Numbers appear here as soon as the first messages go out."
 msgstr ""
 
-msgid "Delivered"
+msgid "Sent"
 msgstr ""
 
 #, python-format
-msgid "%(pct)s of %(sent)s sent"
+msgid "%(pct)s of %(sent)s, less the ones that bounced"
 msgstr ""
 
 msgid "Only email reports opens"
@@ -909,10 +909,33 @@ msgstr ""
 msgid "Channel"
 msgstr ""
 
-msgid "Sent"
+msgid "Reason"
 msgstr ""
 
-msgid "Reason"
+msgid "no reason given"
+msgstr ""
+
+#, python-format
+msgid "Did not arrive: the mail server sent it back (%(reason)s)"
+msgstr ""
+
+msgid "The inbox did not accept the password, so bounces can't be read."
+msgstr ""
+
+#, python-format
+msgid "Could not read the inbox: %(error)s"
+msgstr ""
+
+#, python-format
+msgid "The address's domain, %(domain)s, does not exist"
+msgstr ""
+
+#, python-format
+msgid "The address's domain, %(domain)s, has no mail server"
+msgstr ""
+
+#, python-format
+msgid "The address's domain, %(domain)s, says it takes no email"
 msgstr ""
 
 msgid "The app did not answer in time"
@@ -999,11 +1022,30 @@ msgstr ""
 msgid "Sent this month"
 msgstr ""
 
+msgid "Bounces"
+msgstr ""
+
+#, python-format
+msgid "Read from its inbox, last checked %(when)s"
+msgstr ""
+
+msgid "Read from its inbox, not checked yet"
+msgstr ""
+
+msgid "Not read: add its inbox server to see which emails did not arrive"
+msgstr ""
+
 #, python-format
 msgid "Sends a test email to %(address)s"
 msgstr ""
 
 msgid "Send a test"
+msgstr ""
+
+msgid "Reads the bounce notices in this inbox now"
+msgstr ""
+
+msgid "Check for bounces"
 msgstr ""
 
 msgid "Make default"
@@ -1055,6 +1097,14 @@ msgid "Username"
 msgstr ""
 
 msgid "Usually the email address"
+msgstr ""
+
+msgid "Inbox server for bounces (optional)"
+msgstr ""
+
+msgid ""
+"Its IMAP server, signed in with the same username and password. Post Office "
+"reads the bounce notices there to tell which emails did not arrive."
 msgstr ""
 
 msgid "App password"
@@ -1346,6 +1396,22 @@ msgstr ""
 
 #, python-format
 msgid "The test did not go out. The mail server said: %(error)s"
+msgstr ""
+
+msgid "Add the inbox server first, so Post Office can read bounce notices."
+msgstr ""
+
+#, python-format
+msgid ""
+"%(n)s email turned out not to have arrived. The Outbox and reports show it."
+msgid_plural ""
+"%(n)s emails turned out not to have arrived. The Outbox and reports show "
+"them."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "No new bounce notices in %(address)s."
 msgstr ""
 
 #, python-format
@@ -3094,9 +3160,6 @@ msgstr ""
 msgid ""
 "No building has sent anything today. Order confirmations, shift reminders "
 "and other app messages show up here."
-msgstr ""
-
-msgid "Delivered today"
 msgstr ""
 
 #, python-format

@@ -308,7 +308,7 @@ def test_the_person_history_lists_messages_and_links_failures_to_the_outbox(edit
     Message.objects.create(person=person, source="system", channel="email", state="failed", subject_snapshot="Shift reminder",
                            idempotency_key="t:2", error="The mailbox is full.")
     page = editor_client.get(f"/people/{person.public_id}/").content.decode()
-    assert "Winter coat drive" in page and "Delivered" in page
+    assert "Winter coat drive" in page and "Sent" in page
     assert "Shift reminder" in page and "The mailbox is full." in page
     assert "/outbox/?status=failed" in page
 

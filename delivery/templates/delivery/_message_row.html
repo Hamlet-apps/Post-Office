@@ -27,7 +27,7 @@
     <div class="po-flex ob-status">
       {% if m.state == "queued" %}<span class="po-tag po-tag--peach">{% icon "clock" 14 %}{% if m.waiting_until %}{% blocktrans with when=m.waiting_until %}Waiting until {{ when }}{% endblocktrans %}{% else %}{% trans "Waiting" %}{% endif %}</span>
       {% elif m.state == "sending" %}<span class="po-tag po-tag--teal">{% icon "send" 14 %}{% trans "Sending" %}</span>
-      {% elif m.state == "sent" %}<span class="po-tag po-tag--ok">{% icon "check" 14 %}{% trans "Delivered" %}</span>
+      {% elif m.state == "sent" %}<span class="po-tag po-tag--ok">{% icon "check" 14 %}{% trans "Sent" %}</span>
       {% elif m.state == "opened" %}<span class="po-tag po-tag--ok">{% icon "mail-open" 14 %}{% trans "Opened" %}</span>
       {% elif m.state == "clicked" %}<span class="po-tag po-tag--ok">{% icon "click" 14 %}{% trans "Clicked" %}</span>
       {% elif m.state == "failed" %}<span class="po-tag po-tag--danger">{% icon "warning" 14 %}{% trans "Failed" %}</span>
