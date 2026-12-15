@@ -61,6 +61,9 @@ file shows the command) and set `PUBLIC_URL` to the address people will use.
 docker compose up -d
 ```
 
+Before running it for real people, go through [docs/PILOT.md](docs/PILOT.md): an https proxy
+in front, keeping the encryption key safe, backups and sending limits.
+
 Open the address. The first visit starts a four-step setup: your organisation (this creates
 the first owner), languages, the email account for app messages, and connecting your buildings.
 
