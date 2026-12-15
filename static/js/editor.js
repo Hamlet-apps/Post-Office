@@ -31,6 +31,10 @@
     var lastField = null;    // the text field placeholders are inserted into
     var dragging = false;
     var htmlDirty = false;
+    // The email preview and its templates, kept at init. Alpine finds $refs from the element that ran a handler, and
+    // the Delete button's panel is gone by the time its save comes back, so $refs.canvas was undefined there and the
+    // deleted block stayed in the preview.
+    var els = {};
 
     return {
       i18n: s.i18n || {},
@@ -64,6 +68,8 @@
 
       init: function () {
         var self = this;
+        els = { canvas: this.$refs.canvas, frame: this.$refs.frame, handleTpl: this.$refs.handleTpl,
+                lockTpl: this.$refs.lockTpl, root: this.$root };
         this.decorate();
         if (this.editable && this.$refs.palette && window.Sortable) {
           window.Sortable.create(this.$refs.palette, {
@@ -212,7 +218,7 @@
 
       // The preview frame grows to fit the email, so the page scrolls, not the frame.
       fitFrame: function () {
-        var frame = this.$refs.frame;
+        var frame = els.frame;
         try {
           if (frame && frame.contentDocument) frame.style.height = frame.contentDocument.documentElement.scrollHeight + "px";
         } catch (e) { /* leave the default height */ }
@@ -263,7 +269,7 @@
       // ------------------------------------------------------------ the canvas
 
       setCanvas: function (html) {
-        var box = this.$refs.canvas;
+        var box = els.canvas;
         if (!box) return;
         var y = window.scrollY;
         box.innerHTML = html;
@@ -273,7 +279,7 @@
 
       // Add handles, the drop zone and the footer note to the server-rendered email.
       decorate: function () {
-        var self = this, box = this.$refs.canvas;
+        var self = this, box = els.canvas;
         if (sortable) { sortable.destroy(); sortable = null; }
         if (!box) return;
         var visual = this.view === "visual";
@@ -293,14 +299,14 @@
           td.setAttribute("tabindex", "0");
           td.setAttribute("role", "button");
           td.setAttribute("aria-label", self.typeLabel(type) + " " + (self.i18n.block || ""));
-          if (self.editable && self.$refs.handleTpl) {
-            td.insertBefore(self.$refs.handleTpl.content.firstElementChild.cloneNode(true), td.firstChild);
+          if (self.editable && els.handleTpl) {
+            td.insertBefore(els.handleTpl.content.firstElementChild.cloneNode(true), td.firstChild);
           }
         });
 
         var footer = box.querySelector("td[data-footer]");
-        if (footer && this.$refs.lockTpl) {
-          var note = this.$refs.lockTpl.content.firstElementChild.cloneNode(true);
+        if (footer && els.lockTpl) {
+          var note = els.lockTpl.content.firstElementChild.cloneNode(true);
           note.querySelector("span").textContent = this.i18n.footer_note || "";
           footer.insertBefore(note, footer.firstChild);
         }
@@ -346,7 +352,7 @@
       },
 
       markSelected: function () {
-        var box = this.$refs.canvas, id = this.sel;
+        var box = els.canvas, id = this.sel;
         if (!box) return;
         box.querySelectorAll("td[data-block-id]").forEach(function (td) {
           var on = td.getAttribute("data-block-id") === id;
@@ -374,7 +380,7 @@
         if (!td || evt.target !== td) return;
         evt.preventDefault();
         this.select(td.getAttribute("data-block-id"));
-        var root = this.$root;
+        var root = els.root;
         this.$nextTick(function () {
           var field = root.querySelector(".ed-panel [data-main]");
           if (field) field.focus();
@@ -383,7 +389,7 @@
 
       // The new order is whatever the rows say after a drop.
       reordered: function () {
-        var box = this.$refs.canvas, byId = {}, next = [];
+        var box = els.canvas, byId = {}, next = [];
         this.blocks.forEach(function (b) { byId[b.id] = b; });
         box.querySelectorAll("tbody[data-blocks] td[data-block-id]").forEach(function (td) {
           var b = byId[td.getAttribute("data-block-id")];
@@ -545,7 +551,7 @@
       insertVar: function (name) {
         if (!this.editable) return;
         var el = lastField;
-        if (!el || !document.body.contains(el)) el = this.$root.querySelector("[data-insertable][data-main]");
+        if (!el || !document.body.contains(el)) el = els.root.querySelector("[data-insertable][data-main]");
         if (!el) { toast(this.i18n.pick_field); return; }
         var token = "{" + name + "}";
         if (el.hasAttribute("data-jinja")) {

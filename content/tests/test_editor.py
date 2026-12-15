@@ -249,3 +249,18 @@ def test_uploading_a_picture_stores_it_in_media(editor_client, campaign, setting
     blocks = [{"id": "i1", "type": "image", "src": data["url"], "alt": "", "href": None}]
     saved = save(editor_client, campaign, lang="en", form="email", blocks=blocks).json()
     assert saved["problems"] == {"i1": "alt"} and 'src="/media/e/' in saved["canvas"]
+
+
+def test_the_editor_keeps_its_preview_from_startup():
+    # Alpine finds $refs from the element whose handler ran. The Delete button's panel is gone by the time its save
+    # answers, so looking the preview up there found nothing and the deleted block stayed on screen. The editor keeps
+    # the preview (and the other elements it redraws with) from init instead.
+    from pathlib import Path
+
+    from django.conf import settings
+
+    script = (Path(settings.BASE_DIR) / "static" / "js" / "editor.js").read_text(encoding="utf-8")
+    init, rest = script.split("init: function", 1)[1].split("this.decorate();", 1)
+    for name in ("$refs.canvas", "$refs.frame", "$refs.handleTpl", "$refs.lockTpl", "$root"):
+        assert name in init
+        assert name not in rest, f"{name} is looked up after init"
