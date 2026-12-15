@@ -188,6 +188,38 @@ def test_push_members_follow_what_the_building_reports(pavilion):
     assert client.put("/api/v1/push-apps/nope/members/cust_511", {}, format="json").status_code == 404
 
 
+def test_a_building_sets_up_its_push_channel_with_its_key(pavilion):
+    from channels.models import PushApp
+
+    building, client = pavilion
+    building.base_url = "https://pavilion.example"
+    building.save()
+    response = client.put("/api/v1/push-apps/news", {"label": "News and offers", "endpoint": "/post-office/v1/push"},
+                          format="json")
+    assert response.status_code == 200
+    body = response.json()
+    app = PushApp.objects.get(building=building)
+    assert body["endpoint"] == "https://pavilion.example/post-office/v1/push" == app.endpoint
+    assert body["secret"] == app.secret and len(app.secret) >= 32
+    assert app.list.kind == "campaign" and body["list"] == app.list.slug
+    assert app.list.name["en"] == f"{building.name}: News and offers"
+
+    # Again: the same channel, its secret kept, the new label applied.
+    again = client.put("/api/v1/push-apps/news", {"label": "News", "endpoint": "https://other.example/push"}, format="json")
+    assert again.json()["secret"] == body["secret"] and PushApp.objects.count() == 1
+    app.refresh_from_db()
+    assert app.label == "News" and app.endpoint == "https://other.example/push"
+    assert app.list.name["en"] == f"{building.name}: News"
+
+    # Members then follow what the building reports.
+    assert client.put("/api/v1/push-apps/news/members/user_5", {"email": "alex@example.com"}, format="json").status_code == 200
+    assert Subscription.objects.get(list=app.list, channel="push").state == "on"
+
+    for bad in ({"label": "x", "endpoint": "ftp://nope"}, {"label": "", "endpoint": "/x"}):
+        assert client.put("/api/v1/push-apps/news", bad, format="json").status_code == 400
+    assert client.put("/api/v1/push-apps/Not%20a%20slug", {"label": "x", "endpoint": "/x"}, format="json").status_code == 400
+
+
 def test_subscribe_needs_true_consent_and_the_wording(org):
     _row, key = ApiKey.issue("Website form", "subscribe")
     client = _client(key)

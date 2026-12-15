@@ -15,9 +15,10 @@ Connecting an app starts with discovery: GET <address>/api/post-office.
 import hashlib
 import hmac
 import json
+import re
 
 import httpx
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils.text import slugify
 from django.utils.translation import gettext as _
 
@@ -188,3 +189,41 @@ def connect_app(address):
         app.save()
         apps.append(app)
     return building, apps, created_count
+
+
+@transaction.atomic
+def register_app(building, audience, label, endpoint):
+    """A connected building sets up its push channel with its own key (PUT push-apps/<audience>): one PushApp
+    and the campaign list a campaign sends it through, named after the building. Calling it again updates the
+    label and the address and keeps the secret. ``endpoint`` may be a path on the building's own address.
+
+    Returns the PushApp. Raises ValueError for an address Post Office can't use."""
+    from people.models import List
+
+    if endpoint.startswith("/"):
+        base = (building.base_url or "").rstrip("/")
+        if not base:
+            raise ValueError("Your building has no address in Post Office yet; send a full address.")
+        endpoint = base + endpoint
+    if not re.match(r"^https?://[^/\s]+", endpoint):
+        raise ValueError("endpoint must be an http(s) address or a path starting with /.")
+    try:
+        with transaction.atomic():  # two calls at once (a sync and a reconnect) find or make the same row
+            PushApp.objects.get_or_create(building=building, audience=audience,
+                                          defaults={"label": label[:120], "endpoint": endpoint[:200]})
+    except IntegrityError:
+        pass
+    app = PushApp.objects.select_for_update().select_related("list").get(building=building, audience=audience)
+    app.label = label[:120]
+    app.endpoint = endpoint[:200]
+    name = f"{building.name}: {app.label}"[:120]
+    if app.list_id is None:
+        app.list = List.objects.create(
+            name={Language.default_code(): name}, slug=_unique_list_slug(f"{building.name}-{audience}"),
+            kind="campaign", building=building, on_signup_form=False, position=(List.objects.count() + 1),
+        )
+    else:
+        app.list.name = {**(app.list.name or {}), Language.default_code(): name}
+        app.list.save(update_fields=["name", "updated_at"])
+    app.save()
+    return app

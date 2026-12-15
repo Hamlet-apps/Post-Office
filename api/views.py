@@ -3,6 +3,7 @@
 Buildings authenticate with their building key; anything else uses an API key
 with a scope. Errors are {"error": {"code": "...", "message": "..."}}.
 """
+import re
 import logging
 import datetime
 import hmac
@@ -522,6 +523,27 @@ def campaigns(request):
 
 
 # --------------------------------------------------------------------------- push members
+
+@endpoint(["PUT"])
+def push_app(request, audience):
+    """A building sets up (or updates) its push channel: {label, endpoint}. Answers the shared secret its
+    delivery endpoint checks signatures with, and the campaign list that sends to it."""
+    from channels import push as push_services
+
+    building = _building(request)
+    if not re.match(r"^[a-z0-9][a-z0-9-]{0,79}$", audience):
+        raise ApiError("invalid", "audience must be a short slug: lowercase letters, digits and dashes.")
+    data = _body(request)
+    label = _text(data, "label", required=True, limit=120)
+    endpoint = _text(data, "endpoint", required=True, limit=200)
+    try:
+        app = push_services.register_app(building, audience, label, endpoint)
+    except ValueError as e:
+        raise ApiError("invalid", str(e))
+    return Response({"audience": app.audience, "label": app.label, "endpoint": app.endpoint,
+                     "list": app.list.slug if app.list_id else None, "secret": app.secret,
+                     "members": app.members.count()})
+
 
 @endpoint(["PUT", "DELETE"])
 def push_member(request, audience, external_id):

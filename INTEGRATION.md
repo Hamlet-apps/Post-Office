@@ -350,32 +350,40 @@ page (the id is your own id for the person, or a Post Office id):
 
 Post Office never talks to phones. For newsletters and announcements only, it
 asks your app to deliver. Order and shift notifications stay inside your app
-and do not pass through Post Office. Your building has to expose two things.
+and do not pass through Post Office. Offer one push channel for your whole app
+(Pavilion's is "News and offers", Town Hall's "Notifications"): a campaign
+that sends push to that channel's list reaches everyone who turned it on.
 
-### 4a. Discovery: `GET <your address>/api/post-office`
+### 4a. Set up your channel
 
-An owner types your address into Channels, "Connect an app". Post Office then
-calls this once (and again whenever they reconnect) with no authentication:
+A connected building sets up its channel with its own key, once per
+connection (calling it again updates it and keeps the secret):
 
-    GET https://pavilion.maplegrove.example/api/post-office
+    PUT /api/v1/push-apps/news
 
-    {
-      "name": "Pavilion",
-      "kind": "pavilion",
-      "notification_endpoint": "https://pavilion.maplegrove.example/api/notifications",
-      "audiences": [
-        {"audience": "offers-and-news", "label": "Offers and news"}
-      ],
-      "secret": "a long random string"
-    }
+    {"label": "News and offers", "endpoint": "/post-office/v1/push"}
 
-- `kind` is `town_hall`, `pavilion`, `bell_tower` or `other`.
-- `notification_endpoint` may be a full address or a path starting with `/`.
-- Each audience becomes one push app in Post Office and one campaign list with
-  the same label. `audience` is a short slug you choose.
-- `secret` is optional. It is the shared secret used to sign deliveries. If you
-  leave it out, Post Office makes one and the owner copies it from the Channels
-  screen ("Show the shared secret") into your configuration.
+    ->  {"audience": "news", "label": "News and offers",
+         "endpoint": "https://pavilion.maplegrove.example/post-office/v1/push",
+         "list": "corner-kitchen-news", "secret": "...", "members": 0}
+
+- The audience in the address is a short slug you choose.
+- `endpoint` is where Post Office posts deliveries (4c): a full address, or a
+  path on your building's address.
+- Post Office makes one campaign list for the channel, "<building>: <label>".
+  Staff send a push campaign to it; people's pages show its push box.
+- Keep `secret`: deliveries are signed with it.
+
+An app that isn't a connected building can still be added by an owner from
+Channels, "Connect an app", which reads this from
+`GET <your address>/api/post-office` with no authentication:
+
+    {"name": "Pavilion", "kind": "pavilion", "notification_endpoint": "/api/notifications",
+     "audiences": [{"audience": "offers-and-news", "label": "Offers and news"}],
+     "secret": "a long random string"}
+
+There `secret` is optional; without it the owner copies the one Post Office
+makes from the Channels screen ("Show the shared secret").
 
 ### 4b. Tell Post Office who allowed notifications
 
