@@ -346,8 +346,10 @@ def list_member(request, slug, external_id):
     if request.method == "GET":
         person = find_person(building=building, external_id=external_id)
         subs = Subscription.objects.filter(person=person, list=lst) if person is not None else Subscription.objects.none()
-        return Response({"list": lst.slug, "external_id": external_id,
-                         "channels": {sub.channel: sub.state for sub in subs}})
+        answer = {"list": lst.slug, "external_id": external_id, "channels": {sub.channel: sub.state for sub in subs}}
+        if lst.kind == "app":
+            answer["news"] = {sub.channel: bool(sub.state == "on" and sub.consent_id) for sub in subs}
+        return Response(answer)
     if request.method == "DELETE":
         person = find_person(building=building, external_id=external_id)
         if person is not None:
@@ -362,7 +364,10 @@ def list_member(request, slug, external_id):
     wanted = data.get("channels")
     if wanted is not None and (not isinstance(wanted, list) or any(c not in ("email", "telegram", "push") for c in wanted)):
         raise ApiError("invalid", "channels is a list of email, telegram and push.")
-    consent_data = _consent_from(data, request) if lst.kind == "campaign" else None
+    news = data.get("news")
+    if news is not None and (lst.kind != "app" or not isinstance(news, bool)):
+        raise ApiError("invalid", "news is true or false, and only for your app lists.")
+    consent_data = _consent_from(data, request) if (lst.kind == "campaign" or news is True) else None
     with transaction.atomic():
         person = _member_person(building, external_id, data)
         channels = wanted
@@ -389,7 +394,33 @@ def list_member(request, slug, external_id):
                 states[channel] = set_subscription(person, lst, channel, True, consent=consent).state
             except ConsentRequired as exc:
                 raise ApiError("consent_required", str(exc), 422) from exc
-    return Response({"person": person.public_id, "list": lst.slug, "external_id": external_id, "channels": states})
+        answer = {"person": person.public_id, "list": lst.slug, "external_id": external_id, "channels": states}
+        if lst.kind == "app":
+            answer["news"] = _app_news(person, lst, news, consent_data, channels)
+    return Response(answer)
+
+
+def _app_news(person, lst, news, consent_data, channels):
+    """On an app list, ``news`` says whether the person agreed to the campaigns staff send to it (on the email
+    and Telegram subscriptions they have there; push news comes with turning on the app's notifications).
+    True needs consent; a no given later than the yes wins. Answers {channel: news on}."""
+    from people.services import set_news, stop_news
+
+    if news is True:
+        consent = None
+        for sub in Subscription.objects.filter(person=person, list=lst, channel__in=[c for c in channels if c != "push"],
+                                               state="on"):
+            if sub.news_off_at is not None and sub.news_off_at >= consent_data["given_at"]:
+                continue  # they said no to news (in an email or on their preferences page) after this yes
+            if sub.consent_id is None:
+                consent = consent or record_consent(
+                    person, [lst], "api", consent_data["wording"], ip=_valid_ip(consent_data["ip"]),
+                    user_agent=consent_data["user_agent"], given_at=consent_data["given_at"], confirmed=True)
+                set_news(person, lst, sub.channel, True, consent=consent)
+    elif news is False:
+        for channel in ("email", "telegram"):
+            stop_news(person, lst, channel)
+    return {sub.channel: bool(sub.consent_id) for sub in Subscription.objects.filter(person=person, list=lst, state="on")}
 
 
 # --------------------------------------------------------------------------- campaigns
@@ -470,10 +501,7 @@ def campaigns(request):
         raise ApiError("invalid", "lists is a list of campaign list slugs.")
     chosen = []
     for slug in dict.fromkeys(slugs):
-        lst = _usable_list(building, slug)
-        if lst.kind != "campaign":
-            raise ApiError("invalid", f"{slug} is an app list. Campaigns go to campaign lists.")
-        chosen.append(lst)
+        chosen.append(_usable_list(building, slug))  # an app list of its own reaches those who said yes to news
     channels = data.get("channels") or ["email"]
     if not isinstance(channels, list) or any(c not in ("email", "telegram", "push") for c in channels):
         raise ApiError("invalid", "channels is a list of email, telegram and push.")
@@ -500,6 +528,8 @@ def campaigns(request):
                 sender=EmailSender.default_newsletter() if "email" in channels else None,
                 bot=TelegramBot.default() if "telegram" in channels else None)
             campaign.lists.set(chosen)
+            if "push" in channels:
+                campaign.push_apps.set(PushApp.objects.filter(list__in=chosen))
             if template is not None:
                 copy_content(template, campaign)
             if written:
@@ -526,8 +556,8 @@ def campaigns(request):
 
 @endpoint(["PUT"])
 def push_app(request, audience):
-    """A building sets up (or updates) its push channel: {label, endpoint}. Answers the shared secret its
-    delivery endpoint checks signatures with, and the campaign list that sends to it."""
+    """A building sets up (or updates) its push channel: {label, endpoint, list}. Push is a channel on one of
+    the building's app lists. Answers the shared secret its delivery endpoint checks signatures with."""
     from channels import push as push_services
 
     building = _building(request)
@@ -537,7 +567,7 @@ def push_app(request, audience):
     label = _text(data, "label", required=True, limit=120)
     endpoint = _text(data, "endpoint", required=True, limit=200)
     try:
-        app = push_services.register_app(building, audience, label, endpoint)
+        app = push_services.register_app(building, audience, label, endpoint, _text(data, "list", limit=80))
     except ValueError as e:
         raise ApiError("invalid", str(e))
     return Response({"audience": app.audience, "label": app.label, "endpoint": app.endpoint,

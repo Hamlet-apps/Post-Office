@@ -24,7 +24,7 @@ from functools import partial
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.utils import timezone
 from django.utils.text import slugify
 from django.utils.translation import gettext as _
@@ -33,7 +33,7 @@ from campaigns.models import Campaign
 from channels import email as email_channel
 from channels import push as push_channel
 from channels import telegram as telegram_channel
-from channels.models import EmailSender, PushMember, TelegramBot, TelegramLink
+from channels.models import EmailSender, PushApp, PushMember, TelegramBot, TelegramLink
 from content import render
 from content.models import Content, owner_filter
 from core.models import Language, Organization
@@ -79,7 +79,25 @@ def _footer_telegram_link(person, org):
 
 # --------------------------------------------------------------------------- step 1 and 2: who, on which channels
 
-def _reach(lists, channels, sender, bot, push_apps):
+def news_subscriptions(list_ids, service=False):
+    """The subscriptions a campaign may use. On a campaign list, every one that is on. On an app list (a
+    building's account holders), only the ones a person agreed to news on: their email there carries
+    receipts and password resets, and a campaign reaches them only once they said yes to news (the building
+    sends that consent; push consent comes with turning notifications on in the app)."""
+    subs = Subscription.objects.filter(list_id__in=list_ids, state="on")
+    return subs if service else subs.filter(Q(list__kind="campaign") | Q(consent__isnull=False))
+
+
+def campaign_push_apps(lists, chosen=()):
+    """The push channels a campaign reaches: those picked, plus every building channel that rides on one of
+    its lists (push is a channel of the building's app list, not a list of its own)."""
+    apps = {app.pk: app for app in chosen}
+    for app in PushApp.objects.filter(list__in=[lst.pk for lst in lists]):
+        apps.setdefault(app.pk, app)
+    return list(apps.values())
+
+
+def _reach(lists, channels, sender, bot, push_apps, service=False):
     """Resolve recipients and fan out by channel, without writing anything.
 
     Yields (person_id, language_code, targets, reasons) for every person with at
@@ -89,10 +107,11 @@ def _reach(lists, channels, sender, bot, push_apps):
     list_ids = [lst.pk for lst in lists]
     if not list_ids:
         return
+    if "push" in channels and not service:
+        push_apps = campaign_push_apps(lists, push_apps)
     on = defaultdict(dict)  # person id -> {channel: list id}
-    for pid, channel, list_id in (Subscription.objects.filter(list_id__in=list_ids, state="on")
-                                  .order_by("list__position", "list_id")
-                                  .values_list("person_id", "channel", "list_id").iterator(chunk_size=5000)):
+    for pid, channel, list_id in news_subscriptions(list_ids, service).order_by("list__position", "list_id") \
+            .values_list("person_id", "channel", "list_id").iterator(chunk_size=5000):
         on[pid].setdefault(channel, list_id)
     connected = set()
     if bot is not None and "telegram" in channels:
@@ -102,7 +121,7 @@ def _reach(lists, channels, sender, bot, push_apps):
         for app in push_apps:
             members[app.pk] = set(PushMember.objects.filter(push_app=app).values_list("person_id", flat=True))
     default_code = Language.default_code()
-    people = (Person.objects.filter(subscriptions__list_id__in=list_ids, subscriptions__state="on").distinct()
+    people = (Person.objects.filter(pk__in=news_subscriptions(list_ids, service).values("person_id"))
               .order_by("pk").values_list("pk", "email", "email_state", "language__code"))
     for pid, address, email_state, code in people.iterator(chunk_size=5000):
         targets, reasons = [], []
@@ -540,7 +559,7 @@ def send_quick_message(quick_message):
         newsletter = lst.kind == "campaign"
         sender = news_sender if newsletter else app_sender
         apps = list(lst.push_apps.all()) if newsletter else []
-        for pid, code, targets, why in _reach([lst], wanted, sender, bot, apps):
+        for pid, code, targets, why in _reach([lst], wanted, sender, bot, apps, service=not newsletter):
             codes.setdefault(pid, code)
             if not targets:
                 reasons[pid].extend(why)

@@ -387,3 +387,32 @@ def test_the_done_page_and_the_telegram_offer_render(client, lists, bot):
     assert b"Connect Telegram" in page.content and b"https://t.me/maplegrove_bot?start=" in page.content
     done = client.get(_prefs(person) + "?done=1")
     assert done.status_code == 200 and b"Your choices are saved" in done.content
+
+
+def test_an_app_lists_news_shows_under_it_and_can_be_switched_off_and_on(lists):
+    from channels.models import PushApp, PushMember
+
+    app_list = lists["volunteers"]
+    person = Person.objects.create(email="olena.k@example.com", first_name="Olena")
+    services.set_subscription(person, app_list, "email", True)
+    services.set_news(person, app_list, "email", True,
+                      consent=services.record_consent(person, [app_list], "api", "Send me news."))
+    push = PushApp.objects.create(building=app_list.building, audience="notifications", label="Notifications",
+                                  endpoint="https://townhall.example/push", list=app_list)
+    PushMember.objects.create(push_app=push, person=person, external_id="user_1")
+    services.set_subscription(person, app_list, "push", True,
+                              consent=services.record_consent(person, [app_list], "api", "Allowed notifications"))
+    client = Client()
+    url = f"/p/{preferences_token(person)}"
+    page = client.get(url).content.decode()
+    assert "News from Town Hall" in page and "Turn notifications on or off in the app." in page
+
+    toggle = {"list": app_list.public_id, "channel": "email", "news": "1"}
+    client.post(f"{url}/toggle", dict(toggle, on="0"))
+    sub = Subscription.objects.get(person=person, list=app_list, channel="email")
+    assert sub.state == "on" and sub.consent_id is None  # news stopped, Town Hall's own emails didn't
+    client.post(f"{url}/toggle", dict(toggle, on="1"))
+    sub.refresh_from_db()
+    assert sub.consent_id is not None
+    # Push is the app's to switch.
+    assert client.post(f"{url}/toggle", dict(toggle, channel="push", on="0")).status_code == 400

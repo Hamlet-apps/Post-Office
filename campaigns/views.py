@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -117,31 +117,38 @@ def design(request, public_id):
 
 # --------------------------------------------------------------------------- step 2: audience and send
 
+def _campaign_lists():
+    """The lists a campaign can go to: the campaign lists, then each building's app lists (its account holders;
+    a campaign reaches those who said yes to news there, and the devices of those who turned on its app's
+    notifications)."""
+    return (List.objects.filter(Q(kind="campaign") | Q(kind="app", building__isnull=False))
+            .select_related("building").order_by("-kind", "position", "id"))
+
+
 def _list_counts():
-    """{list id: people with a subscription that is on}."""
-    rows = Subscription.objects.filter(state="on", list__kind="campaign").values("list_id").annotate(n=Count("person_id", distinct=True))
+    """{list id: people a campaign to it could reach}."""
+    from delivery.pipeline import news_subscriptions
+
+    rows = news_subscriptions(_campaign_lists().values("pk")).values("list_id").annotate(n=Count("person_id", distinct=True))
     return {row["list_id"]: row["n"] for row in rows}
 
 
 def _send_context(request, campaign, check_links=True):
     org = Organization.get()
     chosen_lists = set(campaign.lists.values_list("pk", flat=True))
-    chosen_apps = set(campaign.push_apps.values_list("pk", flat=True))
+    push_lists = set(PushApp.objects.filter(list__isnull=False).values_list("list_id", flat=True))
     channels = campaign.channels or []
     counts = _list_counts()
     default_code = Language.default_code()
     lists = [
-        {"list": lst, "name": lst.display_name(default_code), "count": counts.get(lst.pk, 0), "on": lst.pk in chosen_lists}
-        for lst in List.objects.filter(kind="campaign")
+        {"list": lst, "name": lst.display_name(default_code), "count": counts.get(lst.pk, 0), "on": lst.pk in chosen_lists,
+         "building": lst.building.name if lst.kind == "app" else "", "push": lst.pk in push_lists}
+        for lst in _campaign_lists()
     ]
     audience = checks.audience(campaign)
     # Counts for the channel tiles show what each channel could reach, chosen or not.
     reach = checks.audience(campaign, channels=["email", "telegram", "push"], bot=campaign.bot or TelegramBot.default())
-    member_counts = dict(PushApp.objects.annotate(n=Count("members")).values_list("pk", "n"))
-    push_apps = [
-        {"app": app, "count": member_counts.get(app.pk, 0), "on": app.pk in chosen_apps}
-        for app in PushApp.objects.select_related("building")
-    ]
+    push_apps = PushApp.objects.exists()
     checklist = checks.checklist(campaign, links=check_links, by_language=audience["by_language"])
     blockers = [c for c in checklist if not c.ok and c.blocking]
     rows = checks.language_rows(campaign, audience["by_language"])
@@ -159,6 +166,7 @@ def _send_context(request, campaign, check_links=True):
         "senders": EmailSender.objects.filter(purpose="newsletter"),
         "bots": TelegramBot.objects.all(),
         "push_apps": push_apps,
+        "push_on": "push" in channels,
         "email_on": "email" in channels,
         "telegram_on": "telegram" in channels,
         "audience": audience,
@@ -201,14 +209,12 @@ def audience(request, public_id):
     if campaign.state != "draft":
         return HttpResponseBadRequest(_("Move the campaign back to a draft to change it."))
     list_ids = [List.pk_from_public_id(v) for v in request.POST.getlist("lists")]
-    campaign.lists.set(List.objects.filter(kind="campaign", pk__in=[i for i in list_ids if i]))
-    app_ids = [PushApp.pk_from_public_id(v) for v in request.POST.getlist("push_apps")]
-    apps = list(PushApp.objects.filter(pk__in=[i for i in app_ids if i]))
-    campaign.push_apps.set(apps)
+    chosen = list(_campaign_lists().filter(pk__in=[i for i in list_ids if i]))
+    campaign.lists.set(chosen)
     picked = request.POST.getlist("channels")
-    channels = [c for c in ("email", "telegram") if c in picked]
-    if apps:
-        channels.append("push")
+    channels = [c for c in ("email", "telegram", "push") if c in picked]
+    # Push is a channel of the lists picked: the apps whose notifications ride on them.
+    campaign.push_apps.set(PushApp.objects.filter(list__in=chosen) if "push" in channels else [])
     campaign.channels = channels
     sender_pk = EmailSender.pk_from_public_id(request.POST.get("sender", ""))
     campaign.sender = EmailSender.objects.filter(pk=sender_pk, purpose="newsletter").first() if sender_pk else None

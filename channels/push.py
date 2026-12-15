@@ -192,12 +192,15 @@ def connect_app(address):
 
 
 @transaction.atomic
-def register_app(building, audience, label, endpoint):
-    """A connected building sets up its push channel with its own key (PUT push-apps/<audience>): one PushApp
-    and the campaign list a campaign sends it through, named after the building. Calling it again updates the
-    label and the address and keeps the secret. ``endpoint`` may be a path on the building's own address.
+def register_app(building, audience, label, endpoint, list_slug=""):
+    """A connected building sets up its push channel with its own key (PUT push-apps/<audience>). Push is a
+    channel, not a list: the channel rides on one of the building's own app lists (``list_slug``, else its only
+    app list), and a campaign to that list reaches people's devices next to their email. Calling it again
+    updates the label and the address and keeps the secret. ``endpoint`` may be a path on the building's own
+    address.
 
-    Returns the PushApp. Raises ValueError for an address Post Office can't use."""
+    Returns the PushApp. Raises ValueError for an address or a list Post Office can't use."""
+    from campaigns.models import Campaign
     from people.models import List
 
     if endpoint.startswith("/"):
@@ -207,23 +210,52 @@ def register_app(building, audience, label, endpoint):
         endpoint = base + endpoint
     if not re.match(r"^https?://[^/\s]+", endpoint):
         raise ValueError("endpoint must be an http(s) address or a path starting with /.")
+    own = List.objects.filter(building=building, kind="app")
+    if list_slug:
+        target = own.filter(slug=list_slug).first()
+        if target is None:
+            raise ValueError("list must be one of your building's app lists (PUT lists/<slug> makes one).")
+    else:
+        found = list(own[:2])
+        if len(found) != 1:
+            raise ValueError("Name the app list the channel belongs to: \"list\": \"<slug>\".")
+        target = found[0]
     try:
         with transaction.atomic():  # two calls at once (a sync and a reconnect) find or make the same row
             PushApp.objects.get_or_create(building=building, audience=audience,
-                                          defaults={"label": label[:120], "endpoint": endpoint[:200]})
+                                          defaults={"label": label[:120], "endpoint": endpoint[:200], "list": target})
     except IntegrityError:
         pass
     app = PushApp.objects.select_for_update().select_related("list").get(building=building, audience=audience)
     app.label = label[:120]
     app.endpoint = endpoint[:200]
-    name = f"{building.name}: {app.label}"[:120]
-    if app.list_id is None:
-        app.list = List.objects.create(
-            name={Language.default_code(): name}, slug=_unique_list_slug(f"{building.name}-{audience}"),
-            kind="campaign", building=building, on_signup_form=False, position=(List.objects.count() + 1),
-        )
+    old = app.list
+    if old is None or old.pk != target.pk:
+        app.list = target
+        app.save()
+        _move_push_people(app, old, target)
+        if old is not None and old.kind == "campaign" and old.building_id == building.pk \
+                and not old.push_apps.exists() and not Campaign.objects.filter(lists=old).exists():
+            old.delete()  # the list an earlier version made just for this channel; nothing else uses it
     else:
-        app.list.name = {**(app.list.name or {}), Language.default_code(): name}
-        app.list.save(update_fields=["name", "updated_at"])
-    app.save()
+        app.save()
     return app
+
+
+def _move_push_people(app, old, target):
+    """Carry the channel's members over to the list it now rides on (their push consent comes with them)."""
+    from people.models import Subscription
+
+    for member in app.members.select_related("person"):
+        before = Subscription.objects.filter(person=member.person, list=old, channel="push").first() if old else None
+        sub, _ = Subscription.objects.get_or_create(person=member.person, list=target, channel="push",
+                                                    defaults={"state": "on"})
+        changed = []
+        if sub.state != "on":
+            sub.state = "on"
+            changed.append("state")
+        if before is not None and before.consent_id and not sub.consent_id:
+            sub.consent_id = before.consent_id
+            changed.append("consent")
+        if changed:
+            sub.save(update_fields=changed + ["updated_at"])

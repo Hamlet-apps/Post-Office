@@ -119,12 +119,28 @@ def needs_email_confirmation():
     return Organization.get().confirm_by_email
 
 
+def stop_news(person, lst, channel):
+    """They don't want news from this list on this channel any more. A campaign list turns off. On an app list
+    the subscription also carries the building's own messages (receipts, password resets), so it stays on and
+    only loses its yes to news: campaigns stop, the building's messages keep coming."""
+    if lst.kind == "campaign":
+        return set_subscription(person, lst, channel, False)
+    now = timezone.now()
+    Subscription.objects.filter(person=person, list=lst, channel=channel).update(consent=None, news_off_at=now, updated_at=now)
+    return None
+
+
 def unsubscribe_all_news(person, channel=None):
-    """Set every campaign-list subscription to off (optionally for one channel only)."""
+    """Set every campaign-list subscription to off and take back every yes to news on app lists (optionally
+    for one channel only)."""
+    now = timezone.now()
     qs = Subscription.objects.filter(person=person, list__kind="campaign").exclude(state="off")
+    news = Subscription.objects.filter(person=person, list__kind="app", consent__isnull=False)
     if channel:
         qs = qs.filter(channel=channel)
-    return qs.update(state="off", updated_at=timezone.now())
+        news = news.filter(channel=channel)
+    news.update(consent=None, news_off_at=now, updated_at=now)
+    return qs.update(state="off", updated_at=now)
 
 
 def reachable_channels(person, bot=None):
@@ -188,14 +204,21 @@ def display_grid(person, columns=None):
     Returns {"columns": [...], "campaign": [row], "app": [row]}; each row is
     {"list": List, "cells": [{"channel", "state", "on", "unconfirmed", "available"}]}.
     A cell that is not available is drawn as a dash: no email address, or push for a
-    list no push app serves (push for app lists is controlled inside each app).
+    list no push channel serves; the app itself turns push on and off.
+
+    An app list's row is the building's own messages; it also gets ``news``: the same
+    cells for the campaigns staff send to that list (a channel is on there when the
+    person said yes to news on it; push is on when they turned on the app's
+    notifications). ``news`` is None when the list takes no news for them.
     """
     from channels.models import PushApp
 
     columns = columns or channel_columns()
-    push_lists = set()
+    push_lists = set(PushApp.objects.filter(list__isnull=False).values_list("list_id", flat=True))
+    member_lists = set()
     if "push" in columns:
-        push_lists = set(PushApp.objects.filter(members__person=person, list__isnull=False).values_list("list_id", flat=True))
+        member_lists = set(PushApp.objects.filter(members__person=person, list__isnull=False).values_list("list_id", flat=True))
+    news = {(sub.list_id, sub.channel) for sub in person.subscriptions.filter(list__kind="app", state="on", consent__isnull=False)}
     grid = subscription_grid(person)
     out = {"columns": columns, "campaign": [], "app": []}
     for kind in ("campaign", "app"):
@@ -209,8 +232,34 @@ def display_grid(person, columns=None):
                 elif channel == "telegram":
                     available = True
                 else:
-                    available = kind == "campaign" and lst.pk in push_lists
+                    available = kind == "campaign" and lst.pk in member_lists
                 cells.append({"channel": channel, "state": state, "on": state == "on",
                               "unconfirmed": state == "unconfirmed", "available": available})
-            out[kind].append({"list": lst, "cells": cells})
+            entry = {"list": lst, "cells": cells, "news": None}
+            if kind == "app" and (lst.pk in push_lists or any(key[0] == lst.pk for key in news)):
+                entry["news"] = [{
+                    "channel": channel, "on": (lst.pk, channel) in news, "unconfirmed": False,
+                    "state": "on" if (lst.pk, channel) in news else "off",
+                    # The app turns its notifications on and off; email and Telegram need the building's own
+                    # subscription first (they come with the account).
+                    "available": (lst.pk in member_lists) if channel == "push" else row["cells"].get(channel) == "on"
+                                 and (channel != "email" or bool(person.email)),
+                    "locked": channel == "push",
+                } for channel in columns]
+            out[kind].append(entry)
     return out
+
+
+def set_news(person, lst, channel, on, consent=None):
+    """Say yes (with the consent that proves it) or no to news from an app list on one channel. The building's
+    own subscription there is left as it is."""
+    sub = Subscription.objects.filter(person=person, list=lst, channel=channel, state="on").first()
+    if sub is None:
+        return None
+    if on:
+        if consent is None:
+            raise ConsentRequired(f"News from {lst.display_name()} needs recorded consent.")
+        sub.consent = consent
+        sub.save(update_fields=["consent", "updated_at"])
+        return sub
+    return stop_news(person, lst, channel)

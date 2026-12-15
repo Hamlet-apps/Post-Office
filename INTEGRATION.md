@@ -260,8 +260,11 @@ Answer: `201` with `{"id": "cmp_9", "state": "scheduled", "name": "...", "lists"
   Use this when your wording changes with every send, such as an
   event's details in each language. Post Office still adds its layout, the
   unsubscribe footer and click tracking.
-- `lists` are campaign lists you may use: your own and the ones staff made
-  (`GET /lists`, section 3). App lists are refused.
+- `lists` are lists you may use (`GET /lists`, section 3): campaign lists
+  (yours and the ones staff made) and your own app lists. On an app list the
+  campaign reaches only the people who said yes to news there (section 3,
+  "News on an app list") and, with `"push"` in `channels`, the people who turned
+  on your app's notifications (section 4).
 - `send` is `"now"` (the default; it starts straight away), `"draft"` (staff
   look it over and send it from Post Office) or a date and time to schedule it.
 - `channels` defaults to `["email"]`. The default newsletter sender sends it.
@@ -341,6 +344,27 @@ in step (the link below).
 `DELETE` on a campaign list switches the person's subscriptions to that list
 off rather than erasing them, so the record that they left is kept.
 
+### News on an app list
+
+Your app list carries your own messages (receipts, password resets) to
+everyone on it. It can also carry news: campaigns staff send to it reach the
+people who said yes to news there, so a store needs no separate newsletter
+list. When someone ticks your newsletter box, send that with its consent:
+
+    PUT /api/v1/lists/pavilion-customers/members/cust_511
+
+    {"email": "olena.k@example.com", "news": true,
+     "consent": {"wording": "Send me the monthly menu email.", "given_at": "2026-11-02T18:40:00Z"}}
+
+    ->  {..., "channels": {"email": "on", "telegram": "on"}, "news": {"email": true, "telegram": false}}
+
+`"news": false` takes it back. The answer (and `GET`) says where news stands
+for each channel. Unsubscribing from a campaign, or unticking news on the
+preferences page, stops news only: your own messages keep coming. A no given
+after the `given_at` you send wins, so syncing everyone again never brings news
+back to someone who left; only a newer yes does. Push news needs none of this:
+turning on your app's notifications (section 4b) is the yes.
+
 To let a person manage everything themselves, link them to their preferences
 page (the id is your own id for the person, or a Post Office id):
 
@@ -351,8 +375,11 @@ page (the id is your own id for the person, or a Post Office id):
 Post Office never talks to phones. For newsletters and announcements only, it
 asks your app to deliver. Order and shift notifications stay inside your app
 and do not pass through Post Office. Offer one push channel for your whole app
-(Pavilion's is "News and offers", Town Hall's "Notifications"): a campaign
-that sends push to that channel's list reaches everyone who turned it on.
+(Pavilion's is "News and offers", Town Hall's "Notifications"). Push is a
+channel, not a list: it rides on one of your app lists (Pavilion's customers,
+Town Hall's users), next to email and Telegram. A campaign staff send to that
+list reaches each person on the channels they chose: by email if they said yes
+to news (2d), as a notification if they turned it on in your app (4b), or both.
 
 ### 4a. Set up your channel
 
@@ -361,17 +388,18 @@ connection (calling it again updates it and keeps the secret):
 
     PUT /api/v1/push-apps/news
 
-    {"label": "News and offers", "endpoint": "/post-office/v1/push"}
+    {"label": "News and offers", "endpoint": "/post-office/v1/push", "list": "pavilion-customers"}
 
     ->  {"audience": "news", "label": "News and offers",
          "endpoint": "https://pavilion.maplegrove.example/post-office/v1/push",
-         "list": "corner-kitchen-news", "secret": "...", "members": 0}
+         "list": "pavilion-customers", "secret": "...", "members": 0}
 
 - The audience in the address is a short slug you choose.
 - `endpoint` is where Post Office posts deliveries (4c): a full address, or a
   path on your building's address.
-- Post Office makes one campaign list for the channel, "<building>: <label>".
-  Staff send a push campaign to it; people's pages show its push box.
+- `list` is the app list the channel belongs to; you may leave it out when you
+  have only one. Post Office makes no list for it. A channel set up by an
+  older version with a list of its own moves onto this one, members included.
 - Keep `secret`: deliveries are signed with it.
 
 An app that isn't a connected building can still be added by an owner from

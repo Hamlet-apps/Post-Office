@@ -4895,3 +4895,33 @@ msgstr[0] "%(n)s шаблон"
 msgstr[1] "%(n)s шаблони"
 msgstr[2] "%(n)s шаблонів"
 msgstr[3] "%(n)s шаблону"
+
+msgid "None of these lists gets app notifications"
+msgstr "Жоден із цих списків не отримує сповіщень застосунку"
+
+msgid "Notifications go through an app's own list, such as its customers or users."
+msgstr "Сповіщення йдуть через власний список застосунку, наприклад його клієнтів чи користувачів."
+
+msgid "Notifications reach the people on the lists picked who turned them on in that list's app."
+msgstr "Сповіщення отримають люди з вибраних списків, які увімкнули їх у застосунку цього списку."
+
+msgid "Turn notifications on or off in the app."
+msgstr "Вмикайте й вимикайте сповіщення в застосунку."
+
+msgid "News from %(building)s"
+msgstr "Новини від %(building)s"
+
+msgid "Announcements and offers sent to %(list)s."
+msgstr "Оголошення та пропозиції для списку «%(list)s»."
+
+msgid "Campaigns sent to this list: they said yes to news, or turned on the app's notifications."
+msgstr "Розсилки для цього списку: людина погодилася на новини або увімкнула сповіщення застосунку."
+
+msgid "They turn notifications on and off in the app."
+msgstr "Людина вмикає й вимикає сповіщення в застосунку."
+
+msgid "They say yes to news in the app or on their preferences page."
+msgstr "Людина погоджується на новини в застосунку або на своїй сторінці налаштувань."
+
+msgid "App lists are kept by each app, so their boxes cannot be changed here. Push notifications about orders and shifts are sent by each app itself; the News row shows who campaigns to that list reach."
+msgstr "Списки застосунків веде кожен застосунок, тому їхні позначки тут змінити не можна. Сповіщення про замовлення та зміни надсилає сам застосунок; рядок «Новини» показує, кого охоплять розсилки для цього списку."

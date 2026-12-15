@@ -1,6 +1,8 @@
+import datetime
 from unittest import mock
 
 import pytest
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from channels.models import PushMember
@@ -10,6 +12,7 @@ from core.models import ApiKey, Language
 from delivery.models import Message, SendRequest
 from delivery.tests import helpers as h
 from people.models import ConsentRecord, List, Person, PersonExternalId, Subscription
+from people.services import record_consent, set_subscription, stop_news
 from people.tokens import person_from_preferences_token
 
 pytestmark = pytest.mark.django_db
@@ -188,36 +191,93 @@ def test_push_members_follow_what_the_building_reports(pavilion):
     assert client.put("/api/v1/push-apps/nope/members/cust_511", {}, format="json").status_code == 404
 
 
-def test_a_building_sets_up_its_push_channel_with_its_key(pavilion):
+def test_a_building_sets_up_its_push_channel_on_its_own_app_list(pavilion):
     from channels.models import PushApp
 
     building, client = pavilion
     building.base_url = "https://pavilion.example"
     building.save()
-    response = client.put("/api/v1/push-apps/news", {"label": "News and offers", "endpoint": "/post-office/v1/push"},
-                          format="json")
+    lists_before = List.objects.count()
+    # With two app lists the building has to say which one the channel rides on.
+    for slug in ("pavilion-customers", "pavilion-staff"):
+        assert client.put(f"/api/v1/lists/{slug}", {"name": slug, "kind": "app"}, format="json").status_code == 201
+    assert client.put("/api/v1/push-apps/news", {"label": "News and offers", "endpoint": "/post-office/v1/push"},
+                      format="json").status_code == 400
+    response = client.put("/api/v1/push-apps/news", {"label": "News and offers", "endpoint": "/post-office/v1/push",
+                                                     "list": "pavilion-customers"}, format="json")
     assert response.status_code == 200
     body = response.json()
     app = PushApp.objects.get(building=building)
     assert body["endpoint"] == "https://pavilion.example/post-office/v1/push" == app.endpoint
     assert body["secret"] == app.secret and len(app.secret) >= 32
-    assert app.list.kind == "campaign" and body["list"] == app.list.slug
-    assert app.list.name["en"] == f"{building.name}: News and offers"
+    # No list of its own: push is a channel of the customers list.
+    assert body["list"] == "pavilion-customers" == app.list.slug and List.objects.count() == lists_before + 2
 
     # Again: the same channel, its secret kept, the new label applied.
-    again = client.put("/api/v1/push-apps/news", {"label": "News", "endpoint": "https://other.example/push"}, format="json")
+    again = client.put("/api/v1/push-apps/news", {"label": "News", "endpoint": "https://other.example/push",
+                                                  "list": "pavilion-customers"}, format="json")
     assert again.json()["secret"] == body["secret"] and PushApp.objects.count() == 1
     app.refresh_from_db()
     assert app.label == "News" and app.endpoint == "https://other.example/push"
-    assert app.list.name["en"] == f"{building.name}: News"
 
-    # Members then follow what the building reports.
+    # Members then follow what the building reports, as the push channel of that list (with their consent).
     assert client.put("/api/v1/push-apps/news/members/user_5", {"email": "alex@example.com"}, format="json").status_code == 200
-    assert Subscription.objects.get(list=app.list, channel="push").state == "on"
+    sub = Subscription.objects.get(list=app.list, channel="push")
+    assert sub.state == "on" and sub.consent_id
 
-    for bad in ({"label": "x", "endpoint": "ftp://nope"}, {"label": "", "endpoint": "/x"}):
+    for bad in ({"label": "x", "endpoint": "ftp://nope", "list": "pavilion-customers"},
+                {"label": "", "endpoint": "/x", "list": "pavilion-customers"},
+                {"label": "x", "endpoint": "/x", "list": "someone-elses"}):
         assert client.put("/api/v1/push-apps/news", bad, format="json").status_code == 400
     assert client.put("/api/v1/push-apps/Not%20a%20slug", {"label": "x", "endpoint": "/x"}, format="json").status_code == 400
+
+
+def test_a_channel_made_with_a_list_of_its_own_moves_onto_the_app_list(pavilion):
+    from channels.models import PushApp, PushMember
+
+    building, client = pavilion
+    building.base_url = "https://pavilion.example"
+    building.save()
+    customers = List.objects.create(slug="pavilion-customers", kind="app", building=building, name={"en": "Customers"})
+    old = List.objects.create(slug="pavilion-news", kind="campaign", building=building, name={"en": "Pavilion: News"})
+    app = PushApp.objects.create(building=building, audience="news", label="News", endpoint="https://pavilion.example/p",
+                                 list=old)
+    person = Person.objects.create(email="olena@example.com")
+    PushMember.objects.create(push_app=app, person=person, external_id="user_2")
+    consent = record_consent(person, [old], "api", "Allowed notifications", confirmed=True)
+    set_subscription(person, old, "push", True, consent=consent)
+
+    assert client.put("/api/v1/push-apps/news", {"label": "News", "endpoint": "/p"}, format="json").status_code == 200
+    app.refresh_from_db()
+    assert app.list == customers and not List.objects.filter(pk=old.pk).exists()
+    sub = Subscription.objects.get(person=person, list=customers, channel="push")
+    assert sub.state == "on" and sub.consent_id == consent.pk
+
+
+def test_an_app_says_who_agreed_to_news_on_its_app_list(pavilion):
+    building, client = pavilion
+    assert client.put("/api/v1/lists/pavilion-customers", {"name": "Customers", "kind": "app"}, format="json").status_code == 201
+    url = "/api/v1/lists/pavilion-customers/members/user_7"
+    assert client.put(url, {"email": "dana@example.com"}, format="json").json()["news"] == {"email": False, "telegram": False}
+    # A yes needs what they agreed to.
+    assert client.put(url, {"email": "dana@example.com", "news": True}, format="json").status_code == 422
+    given = {"wording": "Send me the monthly menu email.", "given_at": "2026-12-01T10:00:00Z"}
+    answer = client.put(url, {"email": "dana@example.com", "news": True, "consent": given}, format="json").json()
+    assert answer["news"]["email"] is True and answer["channels"]["email"] == "on"
+    assert client.get(url).json()["news"]["email"] is True
+
+    # They unsubscribe from a campaign: news stops, the store's own emails don't, and the older yes can't undo it.
+    person = Person.objects.get(email="dana@example.com")
+    lst = List.objects.get(slug="pavilion-customers")
+    stop_news(person, lst, "email")
+    sub = Subscription.objects.get(person=person, list=lst, channel="email")
+    assert sub.state == "on" and sub.consent_id is None
+    again = client.put(url, {"email": "dana@example.com", "news": True, "consent": given}, format="json").json()
+    assert again["news"]["email"] is False
+    newer = dict(given, given_at=(timezone.now() + datetime.timedelta(minutes=1)).isoformat())
+    assert client.put(url, {"email": "dana@example.com", "news": True, "consent": newer}, format="json").json()["news"]["email"]
+    assert client.put(url, {"email": "dana@example.com", "news": False}, format="json").json()["news"]["email"] is False
+    assert client.put("/api/v1/lists/newsletter/members/user_7", {"news": True}, format="json").status_code in (400, 404, 422)
 
 
 def test_subscribe_needs_true_consent_and_the_wording(org):

@@ -20,6 +20,7 @@ from django.utils.translation import ngettext
 
 from content.models import Content
 from core.models import Language, Organization
+from channels.models import PushApp
 from people.models import Person, Subscription
 
 LINK_TIMEOUT = 4.0
@@ -323,8 +324,10 @@ def checklist(campaign, links=True, by_language=None):
             checks.append(Check("sender", _("Sending from %(address)s") % {"address": sender.from_email}, True))
     if "telegram" in channels and campaign.bot is None:
         checks.append(Check("bot", _("Choose a Telegram bot"), False, _("Add one in Channels if there is none to pick.")))
-    if "push" in channels and campaign.pk and not campaign.push_apps.exists():
-        checks.append(Check("push", _("Choose a push app"), False))
+    if "push" in channels and campaign.pk and not campaign.push_apps.exists() \
+            and not PushApp.objects.filter(list__in=campaign.lists.all()).exists():
+        checks.append(Check("push", _("None of these lists gets app notifications"), False,
+                            _("Notifications go through an app's own list, such as its customers or users.")))
 
     # Consent
     if lists and channels:
@@ -402,8 +405,13 @@ def count_audience(lists, channels, bot=None, push_apps=()):
     if not lists:
         return empty
 
+    from delivery.pipeline import campaign_push_apps, news_subscriptions
+
+    news = news_subscriptions([lst.pk for lst in lists])
+    push_apps = campaign_push_apps(lists, push_apps) if "push" in channels else push_apps
+
     def subscribed(channel):
-        return Person.objects.filter(subscriptions__list__in=lists, subscriptions__channel=channel, subscriptions__state="on")
+        return Person.objects.filter(pk__in=news.filter(channel=channel).values("person_id"))
 
     email = subscribed("email").filter(email__isnull=False, email_state="ok").exclude(email="").distinct()
     telegram = Person.objects.none()
@@ -424,7 +432,8 @@ def count_audience(lists, channels, bot=None, push_apps=()):
     without = 0
     if channels:
         without = (
-            Subscription.objects.filter(list__in=lists, channel__in=channels, state="on", consent__isnull=True)
+            Subscription.objects.filter(list__in=[lst for lst in lists if lst.kind == "campaign"], channel__in=channels,
+                                        state="on", consent__isnull=True)
             .values("person_id").distinct().count()
         )
     return {

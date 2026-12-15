@@ -17,9 +17,9 @@
         {% for item in lists %}
         <label class="cs-tile">
           <input type="checkbox" name="lists" value="{{ item.list.public_id }}"{% if item.on %} checked{% endif %}>
-          <span class="cs-tile__icon">{% icon "list" 18 %}</span>
+          <span class="cs-tile__icon">{% if item.building %}{% icon "building" 18 %}{% else %}{% icon "list" 18 %}{% endif %}</span>
           <span class="cs-tile__body"><span class="po-strong">{{ item.name }}</span>
-            <span class="po-small po-muted po-num">{% blocktrans count n=item.count with people=item.count|num %}{{ people }} person{% plural %}{{ people }} people{% endblocktrans %}</span></span>
+            <span class="po-small po-muted po-num">{% if item.building %}{{ item.building }} · {% endif %}{% blocktrans count n=item.count with people=item.count|num %}{{ people }} person{% plural %}{{ people }} people{% endblocktrans %}{% if item.push %} · {% trans "notifications" %}{% endif %}</span></span>
           <span class="cs-tile__check">{% icon "check" 14 2.8 %}</span>
         </label>
         {% endfor %}
@@ -53,25 +53,18 @@
             <span class="po-small po-muted po-num">{% if bots %}{% blocktrans with n=reach.telegram|num %}{{ n }} reachable{% endblocktrans %}{% else %}{% trans "No bot connected yet" %}{% endif %}</span></span>
           <span class="cs-tile__check">{% icon "check" 14 2.8 %}</span>
         </label>
-      </div>
-    </div>
-
-    {% if push_apps %}
-    <div class="po-stack po-stack--sm" role="group" aria-labelledby="cs-push-label">
-      <span class="po-label" id="cs-push-label">{% trans "Push notifications, through your apps" %}</span>
-      <div class="cs-tiles">
-        {% for item in push_apps %}
+        {% if push_apps %}
         <label class="cs-tile">
-          <input type="checkbox" name="push_apps" value="{{ item.app.public_id }}"{% if item.on %} checked{% endif %}>
+          <input type="checkbox" name="channels" value="push"{% if push_on %} checked{% endif %}>
           <span class="cs-tile__icon">{% icon "push" 18 %}</span>
-          <span class="cs-tile__body"><span class="po-strong">{% blocktrans with building=item.app.building.name %}{{ building }} app{% endblocktrans %}</span>
-            <span class="po-small po-muted po-num">{{ item.app.label }} · {{ item.count|num }}</span></span>
+          <span class="cs-tile__body"><span class="po-strong">{% trans "Notifications" %}</span>
+            <span class="po-small po-muted po-num">{% blocktrans with n=reach.push|num %}{{ n }} reachable{% endblocktrans %}</span></span>
           <span class="cs-tile__check">{% icon "check" 14 2.8 %}</span>
         </label>
-        {% endfor %}
+        {% endif %}
       </div>
+      {% if push_apps %}<span class="po-small po-muted">{% trans "Notifications reach the people on the lists picked who turned them on in that list's app." %}</span>{% endif %}
     </div>
-    {% endif %}
 
     <div class="po-fieldrow">
       <div class="po-field"><label for="cs-sender">{% trans "Email sender" %}</label>

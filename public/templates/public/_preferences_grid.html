@@ -7,9 +7,9 @@
       {% for label in grid.column_labels %}<div class="sg__col sg__colhead">{{ label }}</div>{% endfor %}
     </div>
     {% if grid.campaign %}<span class="po-eyebrow">{% trans "News" %}</span>{% endif %}
-    {% for row in grid.campaign %}{% include "public/_preferences_row.html" %}{% endfor %}
+    {% for row in grid.campaign %}{% include "public/_preferences_row.html" with cells=row.cells %}{% endfor %}
     {% if grid.app %}<span class="po-eyebrow">{% trans "About things you signed up for" %}</span>
     <p class="po-muted sg__note">{% trans "Messages you need to use your account, like password resets, always come by email." %}</p>{% endif %}
-    {% for row in grid.app %}{% include "public/_preferences_row.html" %}{% endfor %}
+    {% for row in grid.app %}{% include "public/_preferences_row.html" with cells=row.cells %}{% if row.news %}{% include "public/_preferences_row.html" with cells=row.news news=True %}{% endif %}{% endfor %}
   </div></div>
 </div>

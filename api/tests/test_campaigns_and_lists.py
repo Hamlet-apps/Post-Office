@@ -176,9 +176,10 @@ def test_a_campaign_can_wait_as_a_draft_and_is_checked(pavilion):
     unknown = client.post("/api/v1/campaigns", {"template": "pavilion.nope", "lists": ["cultural-events"],
                                                  "idempotency_key": "e6"}, format="json")
     assert unknown.status_code == 404
+    # Its own app list is fine: the campaign reaches those who said yes to news there.
     app_list = client.post("/api/v1/campaigns", {"template": "pavilion.event_open", "lists": ["customers"],
-                                                  "idempotency_key": "e7"}, format="json")
-    assert app_list.status_code == 400
+                                                  "send": "draft", "idempotency_key": "e7"}, format="json")
+    assert app_list.status_code == 201 and app_list.json()["lists"] == ["customers"]
     no_key = client.post("/api/v1/campaigns", {"template": "pavilion.event_open", "lists": ["cultural-events"]}, format="json")
     assert no_key.status_code == 400 and no_key.json()["error"]["code"] == "idempotency_key_required"
 

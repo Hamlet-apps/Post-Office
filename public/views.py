@@ -222,6 +222,12 @@ def _preferences_context(person, token):
                     cell["label"] = by[cell["channel"]] % {"list": row["name"]}
                     if kind == "app" and cell["channel"] == "push":
                         cell["available"] = False  # push for orders and shifts is controlled inside each app
+                if row.get("news") is not None:
+                    building = row["list"].building.name if row["list"].building_id else row["name"]
+                    row["news_name"] = _("News from %(building)s") % {"building": building}
+                    row["news_description"] = _("Announcements and offers sent to %(list)s.") % {"list": row["name"]}
+                    for cell in row["news"]:
+                        cell["label"] = by[cell["channel"]] % {"list": row["news_name"]}
         grid["column_labels"] = [labels[c] for c in grid["columns"]]
     return {"person": person, "token": token, "grid": grid, "code": code}
 
@@ -282,9 +288,21 @@ def preferences_toggle(request, token):
         return HttpResponseBadRequest("Unknown list or channel")
     grid = _preferences_context(person, token)["grid"]
     row = next((r for kind in ("campaign", "app") for r in grid[kind] if r["list"].pk == lst.pk), None)
-    cell = next((c for c in row["cells"] if c["channel"] == channel), None) if row else None
-    if cell is None or not cell["available"]:
+    news = request.POST.get("news") == "1"
+    cells = (row.get("news") or []) if (row and news) else (row["cells"] if row else [])
+    cell = next((c for c in cells if c["channel"] == channel), None)
+    if cell is None or not cell["available"] or cell.get("locked"):
         return HttpResponseBadRequest("This cannot be changed here")
+    if news:
+        consent = None
+        if request.POST.get("on") == "1":
+            code = person.language_code
+            consent = services.record_consent(
+                person, [lst], "signup_form", f"{preferences_intro(code)} {cell['label']}", language=code,
+                ip=_client_ip(request), user_agent=request.META.get("HTTP_USER_AGENT", ""),
+                link_params={"source": "preferences"}, confirmed=True)
+        services.set_news(person, lst, channel, request.POST.get("on") == "1", consent=consent)
+        return _after_change(request, person, token)
     if request.POST.get("on") == "1":
         consent = None
         if lst.kind == "campaign":
@@ -338,11 +356,11 @@ def unsubscribe(request, token):
     if message.list_id:
         lists = [message.list]
     elif message.campaign_id:
-        lists = list(message.campaign.lists.filter(kind="campaign"))
+        lists = list(message.campaign.lists.all())
     else:
         lists = []
     for lst in lists:
-        services.set_subscription(person, lst, "email", False)
+        services.stop_news(person, lst, "email")
     if request.method == "POST" and request.POST.get("List-Unsubscribe") == "One-Click":
         return HttpResponse("Unsubscribed", content_type="text/plain")
     url = reverse("public:preferences", args=[preferences_token(person)])

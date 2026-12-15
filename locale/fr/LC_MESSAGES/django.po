@@ -4902,3 +4902,33 @@ msgid "%(n)s template"
 msgid_plural "%(n)s templates"
 msgstr[0] "%(n)s modèle"
 msgstr[1] "%(n)s modèles"
+
+msgid "None of these lists gets app notifications"
+msgstr "Aucune de ces listes ne reçoit les notifications d’une application"
+
+msgid "Notifications go through an app's own list, such as its customers or users."
+msgstr "Les notifications passent par la liste propre d’une application, comme ses clients ou ses utilisateurs."
+
+msgid "Notifications reach the people on the lists picked who turned them on in that list's app."
+msgstr "Les notifications atteignent les personnes des listes choisies qui les ont activées dans l’application de cette liste."
+
+msgid "Turn notifications on or off in the app."
+msgstr "Activez ou désactivez les notifications dans l’application."
+
+msgid "News from %(building)s"
+msgstr "Actualités de %(building)s"
+
+msgid "Announcements and offers sent to %(list)s."
+msgstr "Annonces et offres envoyées à %(list)s."
+
+msgid "Campaigns sent to this list: they said yes to news, or turned on the app's notifications."
+msgstr "Campagnes envoyées à cette liste : la personne a accepté les actualités ou activé les notifications de l’application."
+
+msgid "They turn notifications on and off in the app."
+msgstr "La personne active et désactive les notifications dans l’application."
+
+msgid "They say yes to news in the app or on their preferences page."
+msgstr "La personne accepte les actualités dans l’application ou sur sa page de préférences."
+
+msgid "App lists are kept by each app, so their boxes cannot be changed here. Push notifications about orders and shifts are sent by each app itself; the News row shows who campaigns to that list reach."
+msgstr "Les listes d’application sont tenues par chaque application ; leurs cases ne peuvent pas être modifiées ici. Les notifications sur les commandes et les créneaux sont envoyées par l’application elle-même ; la ligne Actualités montre qui les campagnes envoyées à cette liste atteignent."

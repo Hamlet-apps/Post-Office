@@ -142,6 +142,8 @@ class Subscription(TimeStamped):
     channel = models.CharField(max_length=10, choices=CHANNEL_CHOICES)
     state = models.CharField(max_length=12, choices=STATE_CHOICES, default="on")
     consent = models.ForeignKey(ConsentRecord, null=True, blank=True, on_delete=models.SET_NULL, related_name="subscriptions")
+    # On an app list: when they last said no to news there (only a yes given later brings news back).
+    news_off_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         unique_together = [("person", "list", "channel")]

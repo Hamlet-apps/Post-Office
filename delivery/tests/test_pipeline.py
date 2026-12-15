@@ -473,3 +473,43 @@ def test_retention_deletes_old_rows_and_keeps_campaign_totals(newsletter, smtp):
     campaign.refresh_from_db()
     assert campaign.totals["sent"] == 3 and campaign.totals["retained"] is True
     assert Message.objects.filter(campaign=campaign).count() == 0 and Message.objects.filter(campaign=recent).count() == 3
+
+
+def test_a_campaign_to_an_app_list_reaches_news_by_email_and_the_apps_notifications(org, smtp):
+    """Push is a channel of the building's own list: one list, each person's channels."""
+    from people.services import record_consent, set_news, stop_news
+
+    h.make_sender("newsletter")
+    h.make_sender("app")
+    building, _key = h.make_building()
+    customers = h.make_list("pavilion-customers", kind="app", building=building, name="Customers")
+    app = h.make_push_app(building, customers, audience="news")
+    account_only = h.make_person("account@example.com", "Account")
+    h.subscribe(account_only, customers)
+    wants_news = h.make_person("news@example.com", "News")
+    h.subscribe(wants_news, customers)
+    set_news(wants_news, customers, "email", True, consent=record_consent(wants_news, [customers], "api", "Menu email"))
+    phone_only = h.make_person("phone@example.com", "Phone")
+    h.subscribe(phone_only, customers)
+    set_subscription(phone_only, customers, "push", True,
+                     consent=record_consent(phone_only, [customers], "api", "Allowed notifications"))
+    h.allow_push(phone_only, app, "user_3")
+
+    campaign = h.make_campaign([customers], channels=("email", "push"))  # no push app picked: the list brings it
+    result = pipeline.audience([customers], ["email", "push"])
+    assert (result["people"], result["email"], result["push"]) == (2, 1, 1)
+    with mock.patch("channels.push.signed_post") as post:
+        post.return_value = httpx.Response(200, json={"accepted": ["user_3"], "rejected": []})
+        pipeline.send_campaign(campaign)
+    assert [to for to, _mime in smtp.sent] == ["news@example.com"]
+    assert post.call_args.args[1]["messages"][0]["external_id"] == "user_3"
+
+    # Unsubscribing from news keeps the store's own messages coming.
+    stop_news(wants_news, customers, "email")
+    assert pipeline.audience([customers], ["email"])["email"] == 0
+    smtp.sent.clear()
+    quick = QuickMessage.objects.create(channels=["email"])
+    quick.lists.set([customers])
+    Content.objects.create(quick_message=quick, language="en", form="notification", text="Closed today\nThe boiler.")
+    pipeline.send_quick_message(quick)
+    assert {to for to, _mime in smtp.sent} == {"account@example.com", "news@example.com", "phone@example.com"}
