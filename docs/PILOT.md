@@ -46,20 +46,11 @@ over https; `polling` works anywhere.
 
 ## Backups
 
-Everything that matters is in PostgreSQL: people, consent records, lists, templates,
-campaigns. Uploaded images are in the `media` volume. A nightly dump is enough for a
-pilot. From the folder with `docker-compose.yml`, in the server's crontab:
-
-    15 3 * * * cd /srv/post-office && docker compose exec -T db pg_dump -U postoffice postoffice | gzip > backups/postoffice-$(date +\%F).sql.gz
-
-Copy `backups/` off the server now and then, and delete old ones. To restore into a
-fresh install (same `.env`, so the same `ENCRYPTION_KEY`):
-
-    docker compose up -d db
-    gunzip -c backups/postoffice-2026-12-15.sql.gz | docker compose exec -T db psql -U postoffice postoffice
-    docker compose up -d
-
-Try a restore once before the pilot starts.
+Post Office doesn't back itself up: use your host's backups for the `db` service's
+PostgreSQL (Dokploy has scheduled database backups in its UI). Everything that
+matters is there: people, consent records, lists, templates, campaigns. Uploaded
+images are in the `media` volume. A restored database only works with the same
+`ENCRYPTION_KEY`, so keep a copy of it outside the server too.
 
 ## Upgrading
 
