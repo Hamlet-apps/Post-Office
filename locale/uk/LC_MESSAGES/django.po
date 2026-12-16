@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 07:51+0000\n"
+"POT-Creation-Date: 2026-12-16 21:25+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1595,29 +1595,25 @@ msgstr ""
 msgid "You are already connected. Choose what you get here: %(url)s"
 msgstr "Вас уже під’єднано. Оберіть, що отримувати, тут: %(url)s"
 
-#, python-format
-msgid "Welcome. To get messages here, sign up first: %(url)s"
-msgstr "Вітаємо. Щоб отримувати повідомлення тут, спершу підпишіться: %(url)s"
-
 msgid "This chat is not connected, so there is nothing to stop."
 msgstr "Цей чат не під’єднано, тож зупиняти нічого."
 
-#, python-format
+#| msgid ""
+#| "Done. This chat is disconnected and nothing more will arrive here. To "
+#| "connect again, use the Telegram link on your preferences page, or sign up "
+#| "here: %(url)s"
 msgid ""
 "Done. This chat is disconnected and nothing more will arrive here. To "
-"connect again, use the Telegram link on your preferences page, or sign up "
-"here: %(url)s"
+"connect it again, press /start."
 msgstr ""
 "Готово. Цей чат від’єднано, і сюди більше нічого не надходитиме. Щоб "
-"під’єднатися знову, скористайтеся посиланням на Telegram на сторінці "
-"налаштувань або підпишіться тут: %(url)s"
+"під’єднати його знову, натисніть /start."
 
-#, python-format
-msgid ""
-"This chat is not connected yet. To get messages here, sign up first: %(url)s"
-msgstr ""
-"Цей чат ще не під’єднано. Щоб отримувати повідомлення тут, спершу "
-"підпишіться: %(url)s"
+#| msgid ""
+#| "This one is for people who are connected. Press /start to connect, then try "
+#| "again."
+msgid "This chat is not connected yet. Press /start to connect it."
+msgstr "Цей чат ще не під’єднано. Натисніть /start, щоб під’єднати його."
 
 #, python-format
 msgid "Choose what you get and where: %(url)s"
@@ -1628,6 +1624,54 @@ msgstr "Якою мовою вам писати?"
 
 msgid "Here is what I can do:"
 msgstr "Ось що я вмію:"
+
+#, python-format
+msgid "Have you already signed up for messages from %(org)s?"
+msgstr "Ви вже підписалися на повідомлення від %(org)s?"
+
+msgid "Have you already signed up for our messages?"
+msgstr "Ви вже підписалися на наші повідомлення?"
+
+msgid "Yes, I have"
+msgstr "Так, уже"
+
+msgid "No, not yet"
+msgstr "Ні, ще ні"
+
+#, python-format
+msgid "Sign up here, and tick Telegram on the form: %(url)s"
+msgstr "Підпишіться тут і позначте Telegram у формі: %(url)s"
+
+msgid ""
+"Send me the email address you signed up with, and I will email you a link "
+"that connects this chat."
+msgstr ""
+"Надішліть мені адресу електронної пошти, з якою ви підписалися, і я надішлю "
+"на неї посилання, що під’єднає цей чат."
+
+msgid ""
+"That does not look like an email address. Send it like name@example.com, or "
+"press /start to begin again."
+msgstr ""
+"Це не схоже на адресу електронної пошти. Надішліть її у вигляді "
+"name@example.com або натисніть /start, щоб почати знову."
+
+msgid ""
+"I have sent a few emails from this chat already. Please check your inbox, or"
+" try again in an hour."
+msgstr ""
+"Із цього чату вже надіслано кілька листів. Перевірте пошту або спробуйте "
+"знову за годину."
+
+#, python-format
+msgid ""
+"If %(address)s is signed up with us, a link that connects this chat is on "
+"its way there. Open it where you use Telegram. Nothing arriving? You may not"
+" be signed up yet: %(url)s"
+msgstr ""
+"Якщо %(address)s підписано в нас, посилання для під’єднання цього чату вже "
+"надходить туди. Відкрийте його там, де користуєтеся Telegram. Нічого не "
+"надійшло? Можливо, ви ще не підписалися: %(url)s"
 
 msgid "command"
 msgstr ""
@@ -4159,6 +4203,29 @@ msgid "Connect Telegram"
 msgstr "Під’єднати Telegram"
 
 #, python-format
+#| msgid "Connect Telegram"
+msgid "Connect Telegram to %(org)s"
+msgstr "Під’єднайте Telegram до %(org)s"
+
+#| msgid ""
+#| "To get our messages on Telegram too, open this email where you use Telegram "
+#| "and press Connect Telegram."
+msgid ""
+"Someone, probably you, asked our Telegram bot to send messages to the chat "
+"they wrote from. Open this email where you use Telegram and press the button"
+" to connect it."
+msgstr ""
+"Хтось, імовірно ви, попросив нашого бота в Telegram надсилати повідомлення в"
+" чат, з якого писав. Відкрийте цей лист там, де користуєтеся Telegram, і "
+"натисніть кнопку, щоб під’єднати його."
+
+#| msgid ""
+#| "If this was not you, ignore this email and you will hear nothing more."
+msgid "If this was not you, ignore this email and nothing will be connected."
+msgstr ""
+"Якщо це були не ви, проігноруйте цей лист, і нічого не буде під’єднано."
+
+#, python-format
 msgid ""
 "Send them this link. Opening it in Telegram and pressing Start connects them"
 " to %(bot)s. It works once, for 30 days."
@@ -5123,6 +5190,17 @@ msgstr ""
 
 msgid "Part of Hamlet"
 msgstr ""
+
+#, python-format
+#~ msgid "Welcome. To get messages here, sign up first: %(url)s"
+#~ msgstr "Вітаємо. Щоб отримувати повідомлення тут, спершу підпишіться: %(url)s"
+
+#, python-format
+#~ msgid ""
+#~ "This chat is not connected yet. To get messages here, sign up first: %(url)s"
+#~ msgstr ""
+#~ "Цей чат ще не під’єднано. Щоб отримувати повідомлення тут, спершу "
+#~ "підпишіться: %(url)s"
 
 #~ msgid "Stop newsletters here"
 #~ msgstr "Зупинити розсилки тут"

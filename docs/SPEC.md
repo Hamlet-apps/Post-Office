@@ -555,11 +555,11 @@ Built-in commands (always on, answered by Post Office, translated)
 
 | Command | Does |
 
-| /start | With a token: links this chat to the person. Without: sends the signup link |
+| /start | With a token: links this chat to the person. Without, in a chat that is not connected: asks "Have you already signed up for messages from <organization>?" with Yes and No buttons (removed once one is pressed). No sends the signup link. Yes asks for the email address they signed up with; the bot then emails that address a connect link if it knows it, and answers the same either way so it reveals nobody. At most one such email per address every 10 minutes and three per chat an hour; the bot waits 15 minutes for the address, and any command ends the wait. Other plain text is ignored |
 
 | /stop | Disconnects this chat from the person; nothing more arrives here until they connect again |
 
-| /preferences | Sends the person's preferences page link (the signup link when the chat is not connected) |
+| /preferences | Sends the person's preferences page link (points to /start when the chat is not connected) |
 
 | /language | Shows the organization's languages as buttons and saves the choice |
 

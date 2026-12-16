@@ -156,7 +156,10 @@ def _start(*, bot, chat_id, person, link, arguments, sender):
             link.blocked_at = None
             link.save(update_fields=["blocked_at", "updated_at"])
         return Reply(say(_("You are already connected. Choose what you get here: %(url)s"), tokens.preferences_url(person)))
-    return Reply(say(_("Welcome. To get messages here, sign up first: %(url)s"), signup_url()))
+    from . import connect as connect_flow  # not connect(): that is the function below
+
+    html_text, buttons = connect_flow.ask(bot, chat_id)
+    return Reply(html_text, buttons=buttons)
 
 
 def _stop(*, bot, chat_id, person, link, arguments, sender):
@@ -170,13 +173,12 @@ def _stop(*, bot, chat_id, person, link, arguments, sender):
     if person is not None:
         remember_chat_language(bot, chat_id, person.language_code)  # keep answering in their language
     link.delete()
-    return Reply(say(_("Done. This chat is disconnected and nothing more will arrive here. "
-                       "To connect again, use the Telegram link on your preferences page, or sign up here: %(url)s"), signup_url()))
+    return Reply(esc(_("Done. This chat is disconnected and nothing more will arrive here. To connect it again, press /start.")))
 
 
 def _preferences(*, bot, chat_id, person, link, arguments, sender):
     if person is None:
-        return Reply(say(_("This chat is not connected yet. To get messages here, sign up first: %(url)s"), signup_url()))
+        return Reply(esc(_("This chat is not connected yet. Press /start to connect it.")))
     return Reply(say(_("Choose what you get and where: %(url)s"), tokens.preferences_url(person)))
 
 

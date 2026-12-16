@@ -196,6 +196,28 @@ def send_preferences_email(person, telegram=False):
     return _send(person, subject, blocks, text, code)
 
 
+def send_telegram_connect_email(person, bot):
+    """Sent when someone types this address into the bot: the link that connects that bot to them."""
+    url = connect_url(person, bot)
+    org = Organization.get()
+    code = person.language_code
+    with translation.override(wording_language(code)):
+        subject = _("Connect Telegram to %(org)s") % {"org": org.name}
+        greeting = _("Hi %(name)s,") % {"name": person.first_name} if person.first_name else _("Hi,")
+        body = _("Someone, probably you, asked our Telegram bot to send messages to the chat they wrote from. "
+                 "Open this email where you use Telegram and press the button to connect it.")
+        ignore = _("If this was not you, ignore this email and nothing will be connected.")
+        button = _("Connect Telegram")
+    blocks = [
+        {"id": "h", "type": "heading", "text": _escape(subject)},
+        {"id": "t", "type": "text", "text": _escape(f"{greeting}\n\n{body}")},
+        {"id": "b", "type": "button", "text": _escape(button), "href": url},
+        {"id": "i", "type": "text", "text": _escape(ignore)},
+    ]
+    text = f"{greeting}\n\n{body}\n\n{button}: {url}\n\n{ignore}\n\n{org.name}"
+    return _send(person, subject, blocks, text, code)
+
+
 def _telegram_connect_url(person):
     """The default bot's connect link, or "" when there is no bot or they are already connected to it."""
     from channels.models import TelegramBot

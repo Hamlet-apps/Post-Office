@@ -162,22 +162,44 @@ WORDING = {
          "Les messages auxquels vous êtes inscrit arriveront ici. Choisissez ce que vous recevez : %(url)s"),
     "You are already connected. Choose what you get here: %(url)s":
         ("Вас уже під’єднано. Оберіть, що отримувати, тут: %(url)s", "Vous êtes déjà relié. Choisissez ce que vous recevez ici : %(url)s"),
-    "Welcome. To get messages here, sign up first: %(url)s":
-        ("Вітаємо. Щоб отримувати повідомлення тут, спершу підпишіться: %(url)s",
-         "Bienvenue. Pour recevoir des messages ici, inscrivez-vous d’abord : %(url)s"),
     "This chat is not connected, so there is nothing to stop.":
         ("Цей чат не під’єднано, тож зупиняти нічого.", "Cette conversation n’est pas reliée, il n’y a donc rien à arrêter."),
-    "Done. This chat is disconnected and nothing more will arrive here. To connect again, use the Telegram link on your preferences page, or sign up here: %(url)s":
-        ("Готово. Цей чат від’єднано, і сюди більше нічого не надходитиме. Щоб під’єднатися знову, скористайтеся посиланням на Telegram на сторінці налаштувань або підпишіться тут: %(url)s",
-         "C’est fait. Cette conversation est déliée et plus rien n’arrivera ici. Pour la relier de nouveau, utilisez le lien Telegram de votre page de préférences, ou inscrivez-vous ici : %(url)s"),
-    "This chat is not connected yet. To get messages here, sign up first: %(url)s":
-        ("Цей чат ще не під’єднано. Щоб отримувати повідомлення тут, спершу підпишіться: %(url)s",
-         "Cette conversation n’est pas encore reliée. Pour recevoir des messages ici, inscrivez-vous d’abord : %(url)s"),
     "Choose what you get and where: %(url)s":
         ("Оберіть, що й де отримувати: %(url)s", "Choisissez ce que vous recevez et où : %(url)s"),
     "To keep your account safe, we sent the link that connects Telegram to your email address. Open the email from us and press Connect Telegram.":
         ("Щоб захистити ваш обліковий запис, ми надіслали посилання для під’єднання Telegram на вашу електронну пошту. Відкрийте наш лист і натисніть «Під’єднати Telegram».",
          "Pour protéger votre compte, nous avons envoyé le lien qui relie Telegram à votre adresse courriel. Ouvrez notre courriel et appuyez sur « Relier Telegram »."),
+    "Have you already signed up for messages from %(org)s?":
+        ("Ви вже підписалися на повідомлення від %(org)s?", "Êtes-vous déjà inscrit aux messages de %(org)s ?"),
+    "Have you already signed up for our messages?":
+        ("Ви вже підписалися на наші повідомлення?", "Êtes-vous déjà inscrit à nos messages ?"),
+    "Yes, I have": ("Так, уже", "Oui, c’est fait"),
+    "No, not yet": ("Ні, ще ні", "Non, pas encore"),
+    "Sign up here, and tick Telegram on the form: %(url)s":
+        ("Підпишіться тут і позначте Telegram у формі: %(url)s", "Inscrivez-vous ici et cochez Telegram sur le formulaire : %(url)s"),
+    "Send me the email address you signed up with, and I will email you a link that connects this chat.":
+        ("Надішліть мені адресу електронної пошти, з якою ви підписалися, і я надішлю на неї посилання, що під’єднає цей чат.",
+         "Envoyez-moi l’adresse courriel avec laquelle vous vous êtes inscrit, et je vous enverrai un lien qui relie cette conversation."),
+    "That does not look like an email address. Send it like name@example.com, or press /start to begin again.":
+        ("Це не схоже на адресу електронної пошти. Надішліть її у вигляді name@example.com або натисніть /start, щоб почати знову.",
+         "Cela ne ressemble pas à une adresse courriel. Envoyez-la sous la forme nom@exemple.com, ou appuyez sur /start pour recommencer."),
+    "I have sent a few emails from this chat already. Please check your inbox, or try again in an hour.":
+        ("Із цього чату вже надіслано кілька листів. Перевірте пошту або спробуйте знову за годину.",
+         "J’ai déjà envoyé quelques courriels depuis cette conversation. Vérifiez votre boîte de réception, ou réessayez dans une heure."),
+    "If %(address)s is signed up with us, a link that connects this chat is on its way there. Open it where you use Telegram. Nothing arriving? You may not be signed up yet: %(url)s":
+        ("Якщо %(address)s підписано в нас, посилання для під’єднання цього чату вже надходить туди. Відкрийте його там, де користуєтеся Telegram. Нічого не надійшло? Можливо, ви ще не підписалися: %(url)s",
+         "Si %(address)s est inscrit chez nous, un lien qui relie cette conversation y est en route. Ouvrez-le là où vous utilisez Telegram. Rien reçu ? Vous n’êtes peut-être pas encore inscrit : %(url)s"),
+    "Done. This chat is disconnected and nothing more will arrive here. To connect it again, press /start.":
+        ("Готово. Цей чат від’єднано, і сюди більше нічого не надходитиме. Щоб під’єднати його знову, натисніть /start.",
+         "C’est fait. Cette conversation est déliée et plus rien n’arrivera ici. Pour la relier de nouveau, appuyez sur /start."),
+    "This chat is not connected yet. Press /start to connect it.":
+        ("Цей чат ще не під’єднано. Натисніть /start, щоб під’єднати його.", "Cette conversation n’est pas encore reliée. Appuyez sur /start pour la relier."),
+    "Connect Telegram to %(org)s": ("Під’єднайте Telegram до %(org)s", "Reliez Telegram à %(org)s"),
+    "Someone, probably you, asked our Telegram bot to send messages to the chat they wrote from. Open this email where you use Telegram and press the button to connect it.":
+        ("Хтось, імовірно ви, попросив нашого бота в Telegram надсилати повідомлення в чат, з якого писав. Відкрийте цей лист там, де користуєтеся Telegram, і натисніть кнопку, щоб під’єднати його.",
+         "Quelqu’un, probablement vous, a demandé à notre robot Telegram d’envoyer des messages dans la conversation d’où il écrivait. Ouvrez ce courriel là où vous utilisez Telegram et appuyez sur le bouton pour la relier."),
+    "If this was not you, ignore this email and nothing will be connected.":
+        ("Якщо це були не ви, проігноруйте цей лист, і нічого не буде під’єднано.", "Si ce n’était pas vous, ignorez ce courriel et rien ne sera relié."),
     "Which language would you like?": ("Якою мовою вам писати?", "Quelle langue préférez-vous ?"),
     "Here is what I can do:": ("Ось що я вмію:", "Voici ce que je sais faire :"),
     "That is a lot of commands. Please wait a minute and try again.":

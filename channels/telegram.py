@@ -85,6 +85,11 @@ class TelegramClient:
         return self.call("getUpdates", timeout=timeout + 10, offset=offset,
                          allowed_updates=["message", "callback_query"]) or []
 
+    def remove_buttons(self, chat_id, message_id):
+        """Take the inline buttons off a message the bot sent."""
+        return self.call("editMessageReplyMarkup", chat_id=chat_id, message_id=message_id,
+                         reply_markup={"inline_keyboard": []})
+
     def answer_callback(self, callback_query_id, text=None):
         return self.call("answerCallbackQuery", callback_query_id=callback_query_id, text=text)
 

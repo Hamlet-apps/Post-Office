@@ -21,8 +21,9 @@ from channels import telegram
 from channels.models import TelegramLink
 from content.render import telegram_html
 from core.models import Language
+from people import tokens
 
-from . import builtin, forward
+from . import builtin, connect, forward
 from .models import Command, CommandLog
 
 logger = logging.getLogger(__name__)
@@ -115,14 +116,18 @@ def allow(bot, chat_id):
 def _handle_message(bot, message):
     text = message.get("text") or ""
     chat_id = (message.get("chat") or {}).get("id")
-    if chat_id is None or not text.startswith("/"):
-        return  # free-text replies are out of scope
+    if chat_id is None:
+        return
+    if not text.startswith("/"):
+        _handle_text(bot, chat_id, text)  # only an email address the bot asked for is answered
+        return
     head = text.split(None, 1)[0]
     if "@" in head and bot.username and head.split("@", 1)[1].lower() != bot.username.lower():
         return  # addressed to another bot in a group chat
     name, arguments, _argument_list = forward.split_arguments(text)
     if not name:
         return
+    connect.stop_waiting(bot, chat_id)  # any command ends a wait for an email address
 
     link = TelegramLink.objects.filter(bot=bot, chat_id=chat_id).select_related("person", "person__language").first()
     person = link.person if link else None
@@ -189,12 +194,26 @@ def _answer(bot, chat_id, person, link, code, name, text, arguments, message, lo
     return "answered", command.target
 
 
-# --------------------------------------------------------------------------- /language buttons
+def _handle_text(bot, chat_id, text):
+    """Plain text: answered only while the bot waits for an email address (after /start, Yes)."""
+    if not connect.is_waiting(bot, chat_id) or TelegramLink.objects.filter(bot=bot, chat_id=chat_id).exists():
+        return
+    allowed, _count = allow(bot, chat_id)
+    if not allowed:
+        return
+    with translation.override(builtin.chat_language(bot, chat_id)):
+        _send(bot, chat_id, connect.answer_address(bot, chat_id, text.strip()[:320]))
+
+
+# --------------------------------------------------------------------------- buttons
 
 def _handle_callback(bot, callback):
     data = callback.get("data") or ""
     chat_id = ((callback.get("message") or {}).get("chat") or {}).get("id")
     client = telegram.TelegramClient(bot)
+    if chat_id is not None and data in (connect.YES, connect.NO):
+        _handle_signed_up_button(bot, client, callback, chat_id, data)
+        return
     if chat_id is None or not data.startswith("lang:"):
         _quietly(client.answer_callback, callback.get("id"))
         return
@@ -214,6 +233,23 @@ def _handle_callback(bot, callback):
         saved = _("Saved. I will write to you in %(language)s.") % {"language": language.name}
     _quietly(client.answer_callback, callback.get("id"), saved)
     _send(bot, chat_id, builtin.esc(saved), link)
+
+
+def _handle_signed_up_button(bot, client, callback, chat_id, data):
+    """Yes or No under "Have you already signed up?". The buttons go away once one is pressed."""
+    _quietly(client.answer_callback, callback.get("id"))
+    message_id = (callback.get("message") or {}).get("message_id")
+    if message_id is not None:
+        _quietly(client.remove_buttons, chat_id, message_id)
+    link = TelegramLink.objects.filter(bot=bot, chat_id=chat_id).select_related("person", "person__language").first()
+    person = link.person if link else None
+    with translation.override(builtin.chat_language(bot, chat_id, person)):
+        if person is not None:
+            html_text = builtin.say(_("You are already connected. Choose what you get here: %(url)s"),
+                                    tokens.preferences_url(person))
+        else:
+            html_text = connect.answer_button(bot, chat_id, data)
+    _send(bot, chat_id, html_text, link)
 
 
 def _quietly(call, *args):

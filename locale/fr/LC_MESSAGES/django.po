@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 07:51+0000\n"
+"POT-Creation-Date: 2026-12-16 21:25+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1594,30 +1594,27 @@ msgstr ""
 msgid "You are already connected. Choose what you get here: %(url)s"
 msgstr "Vous êtes déjà relié. Choisissez ce que vous recevez ici : %(url)s"
 
-#, python-format
-msgid "Welcome. To get messages here, sign up first: %(url)s"
-msgstr ""
-"Bienvenue. Pour recevoir des messages ici, inscrivez-vous d’abord : %(url)s"
-
 msgid "This chat is not connected, so there is nothing to stop."
 msgstr "Cette conversation n’est pas reliée, il n’y a donc rien à arrêter."
 
-#, python-format
+#| msgid ""
+#| "Done. This chat is disconnected and nothing more will arrive here. To "
+#| "connect again, use the Telegram link on your preferences page, or sign up "
+#| "here: %(url)s"
 msgid ""
 "Done. This chat is disconnected and nothing more will arrive here. To "
-"connect again, use the Telegram link on your preferences page, or sign up "
-"here: %(url)s"
+"connect it again, press /start."
 msgstr ""
 "C’est fait. Cette conversation est déliée et plus rien n’arrivera ici. Pour "
-"la relier de nouveau, utilisez le lien Telegram de votre page de "
-"préférences, ou inscrivez-vous ici : %(url)s"
+"la relier de nouveau, appuyez sur /start."
 
-#, python-format
-msgid ""
-"This chat is not connected yet. To get messages here, sign up first: %(url)s"
+#| msgid ""
+#| "This one is for people who are connected. Press /start to connect, then try "
+#| "again."
+msgid "This chat is not connected yet. Press /start to connect it."
 msgstr ""
-"Cette conversation n’est pas encore reliée. Pour recevoir des messages ici, "
-"inscrivez-vous d’abord : %(url)s"
+"Cette conversation n’est pas encore reliée. Appuyez sur /start pour la "
+"relier."
 
 #, python-format
 msgid "Choose what you get and where: %(url)s"
@@ -1628,6 +1625,54 @@ msgstr "Quelle langue préférez-vous ?"
 
 msgid "Here is what I can do:"
 msgstr "Voici ce que je sais faire :"
+
+#, python-format
+msgid "Have you already signed up for messages from %(org)s?"
+msgstr "Êtes-vous déjà inscrit aux messages de %(org)s ?"
+
+msgid "Have you already signed up for our messages?"
+msgstr "Êtes-vous déjà inscrit à nos messages ?"
+
+msgid "Yes, I have"
+msgstr "Oui, c’est fait"
+
+msgid "No, not yet"
+msgstr "Non, pas encore"
+
+#, python-format
+msgid "Sign up here, and tick Telegram on the form: %(url)s"
+msgstr "Inscrivez-vous ici et cochez Telegram sur le formulaire : %(url)s"
+
+msgid ""
+"Send me the email address you signed up with, and I will email you a link "
+"that connects this chat."
+msgstr ""
+"Envoyez-moi l’adresse courriel avec laquelle vous vous êtes inscrit, et je "
+"vous enverrai un lien qui relie cette conversation."
+
+msgid ""
+"That does not look like an email address. Send it like name@example.com, or "
+"press /start to begin again."
+msgstr ""
+"Cela ne ressemble pas à une adresse courriel. Envoyez-la sous la forme "
+"nom@exemple.com, ou appuyez sur /start pour recommencer."
+
+msgid ""
+"I have sent a few emails from this chat already. Please check your inbox, or"
+" try again in an hour."
+msgstr ""
+"J’ai déjà envoyé quelques courriels depuis cette conversation. Vérifiez "
+"votre boîte de réception, ou réessayez dans une heure."
+
+#, python-format
+msgid ""
+"If %(address)s is signed up with us, a link that connects this chat is on "
+"its way there. Open it where you use Telegram. Nothing arriving? You may not"
+" be signed up yet: %(url)s"
+msgstr ""
+"Si %(address)s est inscrit chez nous, un lien qui relie cette conversation y"
+" est en route. Ouvrez-le là où vous utilisez Telegram. Rien reçu ? Vous "
+"n’êtes peut-être pas encore inscrit : %(url)s"
 
 msgid "command"
 msgstr ""
@@ -4163,6 +4208,28 @@ msgid "Connect Telegram"
 msgstr "Relier Telegram"
 
 #, python-format
+#| msgid "Connect Telegram"
+msgid "Connect Telegram to %(org)s"
+msgstr "Reliez Telegram à %(org)s"
+
+#| msgid ""
+#| "To get our messages on Telegram too, open this email where you use Telegram "
+#| "and press Connect Telegram."
+msgid ""
+"Someone, probably you, asked our Telegram bot to send messages to the chat "
+"they wrote from. Open this email where you use Telegram and press the button"
+" to connect it."
+msgstr ""
+"Quelqu’un, probablement vous, a demandé à notre robot Telegram d’envoyer des"
+" messages dans la conversation d’où il écrivait. Ouvrez ce courriel là où "
+"vous utilisez Telegram et appuyez sur le bouton pour la relier."
+
+#| msgid ""
+#| "If this was not you, ignore this email and you will hear nothing more."
+msgid "If this was not you, ignore this email and nothing will be connected."
+msgstr "Si ce n’était pas vous, ignorez ce courriel et rien ne sera relié."
+
+#, python-format
 msgid ""
 "Send them this link. Opening it in Telegram and pressing Start connects them"
 " to %(bot)s. It works once, for 30 days."
@@ -5132,6 +5199,18 @@ msgstr ""
 
 msgid "Part of Hamlet"
 msgstr ""
+
+#, python-format
+#~ msgid "Welcome. To get messages here, sign up first: %(url)s"
+#~ msgstr ""
+#~ "Bienvenue. Pour recevoir des messages ici, inscrivez-vous d’abord : %(url)s"
+
+#, python-format
+#~ msgid ""
+#~ "This chat is not connected yet. To get messages here, sign up first: %(url)s"
+#~ msgstr ""
+#~ "Cette conversation n’est pas encore reliée. Pour recevoir des messages ici, "
+#~ "inscrivez-vous d’abord : %(url)s"
 
 #~ msgid "Stop newsletters here"
 #~ msgstr "Arrêter les infolettres ici"

@@ -17,7 +17,7 @@ from commands import forward
 from commands.handler import RATE_LIMIT, late_reply, process_update, sync_bot_menu
 from commands.models import BotText, Command, CommandLog
 from core.fields import decrypt
-from core.models import Language, TeamMember
+from core.models import Language, Organization, TeamMember
 from core.views import save_languages
 from people import services, tokens
 from people.models import List, Person, Subscription
@@ -34,6 +34,7 @@ class FakeTelegram:
     sent = []  # (chat_id, html, buttons)
     menus = []  # (language_code, commands)
     callbacks = []
+    removed = []  # (chat_id, message_id)
     cleared = []  # (scope type, language_code)
     fail_with = None
 
@@ -56,6 +57,10 @@ class FakeTelegram:
         FakeTelegram.cleared.append(((scope or {}).get("type"), language_code))
         return True
 
+    def remove_buttons(self, chat_id, message_id):
+        FakeTelegram.removed.append((chat_id, message_id))
+        return True
+
     def answer_callback(self, callback_query_id, text=None):
         FakeTelegram.callbacks.append((callback_query_id, text))
         return True
@@ -67,7 +72,7 @@ def telegram_client(settings):
     settings.ALLOW_PRIVATE_TARGETS = True  # skips the DNS lookup; the safety tests switch it off
     settings.PUBLIC_URL = "https://post.example"
     FakeTelegram.sent, FakeTelegram.menus, FakeTelegram.callbacks, FakeTelegram.fail_with = [], [], [], None
-    FakeTelegram.cleared = []
+    FakeTelegram.cleared, FakeTelegram.removed = [], []
     with mock.patch("channels.telegram.TelegramClient", FakeTelegram):
         yield FakeTelegram
 
@@ -161,9 +166,79 @@ def test_start_with_a_token_links_the_chat(bot, telegram_client):
     assert not TelegramLink.objects.filter(chat_id=888).exists()
 
 
-def test_start_without_a_token_offers_the_signup_form(bot, telegram_client):
+def callback(data, chat_id=CHAT, message_id=7):
+    return {"update_id": 3, "callback_query": {"id": "cb9", "data": data, "from": {"id": chat_id},
+                                               "message": {"message_id": message_id, "chat": {"id": chat_id}}}}
+
+
+def test_start_without_a_token_asks_whether_they_signed_up(bot, telegram_client):
+    org = Organization.get()
+    org.name = "Maple Grove"
+    org.save()
     process_update(bot, message("/start"))
+    _chat, html, buttons = telegram_client.sent[-1]
+    assert "already signed up for messages from Maple Grove" in html
+    assert [b["callback_data"] for b in buttons[0]] == ["start:yes", "start:no"]
+
+
+def test_no_sends_the_signup_form_and_removes_the_buttons(bot, telegram_client):
+    process_update(bot, callback("start:no"))
     assert "https://post.example/join" in telegram_client.sent[-1][1]
+    assert telegram_client.removed == [(CHAT, 7)]
+    process_update(bot, message("someone@example.com"))  # not waiting for an address: ignored
+    assert len(telegram_client.sent) == 1
+
+
+def test_yes_then_an_address_emails_the_connect_link(bot, telegram_client):
+    person = Person.objects.create(email="olena@example.com", first_name="Olena")
+    process_update(bot, callback("start:yes"))
+    assert "email address you signed up with" in telegram_client.sent[-1][1]
+    with mock.patch("people.signup.send_telegram_connect_email", return_value=True) as emailed:
+        process_update(bot, message("not an address"))
+        assert "does not look like an email address" in telegram_client.sent[-1][1]
+        process_update(bot, message("  Olena@Example.com "))
+    emailed.assert_called_once_with(person, bot)
+    assert "olena@example.com is signed up with us" in telegram_client.sent[-1][1]
+    # The wait is over: more text is ignored.
+    sent = len(telegram_client.sent)
+    process_update(bot, message("olena@example.com"))
+    assert len(telegram_client.sent) == sent
+
+
+def test_an_unknown_address_gets_the_same_answer_and_no_email(bot, telegram_client):
+    process_update(bot, callback("start:yes"))
+    with mock.patch("people.signup.send_telegram_connect_email") as emailed:
+        process_update(bot, message("nobody@example.com"))
+    emailed.assert_not_called()
+    assert "nobody@example.com is signed up with us" in telegram_client.sent[-1][1]
+
+
+def test_connect_emails_are_limited(bot, telegram_client):
+    Person.objects.create(email="olena@example.com")
+    with mock.patch("people.signup.send_telegram_connect_email", return_value=True) as emailed:
+        for _ in range(2):  # the same address twice: one email
+            process_update(bot, callback("start:yes"))
+            process_update(bot, message("olena@example.com"))
+        assert emailed.call_count == 1
+        for n in range(2):  # a chat gets three tries an hour
+            process_update(bot, callback("start:yes"))
+            process_update(bot, message(f"other{n}@example.com"))
+    assert "try again in an hour" in telegram_client.sent[-1][1]
+
+
+def test_a_command_ends_the_wait_for_an_address(bot, telegram_client):
+    process_update(bot, callback("start:yes"))
+    process_update(bot, message("/help"))
+    sent = len(telegram_client.sent)
+    process_update(bot, message("olena@example.com"))
+    assert len(telegram_client.sent) == sent
+
+
+def test_an_address_typed_in_a_connected_chat_is_ignored(bot, taras, telegram_client):
+    process_update(bot, callback("start:yes"))
+    assert "already connected" in telegram_client.sent[-1][1]
+    process_update(bot, message("taras@example.com"))
+    assert len(telegram_client.sent) == 1
 
 
 def test_start_again_clears_a_block_and_shows_preferences(bot, taras, telegram_client):
@@ -182,14 +257,14 @@ def test_stop_disconnects_the_chat_and_keeps_subscriptions(bot, taras, telegram_
     process_update(bot, message("/stop"))
 
     assert not TelegramLink.objects.filter(bot=bot, chat_id=CHAT).exists()
-    assert "https://post.example/join" in telegram_client.sent[-1][1]
+    assert "press /start" in telegram_client.sent[-1][1]
     # Subscriptions are untouched, so connecting again brings back what they chose.
     assert Subscription.objects.get(person=taras, list=news, channel="telegram").state == "on"
     assert Subscription.objects.get(person=taras, list=news, channel="email").state == "on"
     assert CommandLog.objects.get().person == taras
-    # The chat is now unknown: /start offers the signup form, /stop has nothing to do.
+    # The chat is now unknown: /start asks whether they signed up, /stop has nothing to do.
     process_update(bot, message("/start"))
-    assert "https://post.example/join" in telegram_client.sent[-1][1]
+    assert "already signed up" in telegram_client.sent[-1][1]
     process_update(bot, message("/stop"))
     assert TelegramLink.objects.count() == 0
 
@@ -211,9 +286,9 @@ def test_preferences_sends_the_preferences_link(bot, taras, telegram_client):
     assert tokens.preferences_url(taras) in telegram_client.sent[-1][1]
 
 
-def test_preferences_in_an_unknown_chat_offers_the_signup_form(bot, telegram_client):
+def test_preferences_in_an_unknown_chat_points_to_start(bot, telegram_client):
     process_update(bot, message("/preferences"))
-    assert "https://post.example/join" in telegram_client.sent[-1][1]
+    assert "Press /start" in telegram_client.sent[-1][1]
 
 
 def test_links_in_replies_are_clickable(bot, taras, telegram_client):
