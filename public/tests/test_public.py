@@ -187,6 +187,28 @@ def test_an_existing_address_does_not_reveal_itself(client, lists, bot, sent):
     assert "/confirm/" in sent[0]["html"]
     assert f"/p/{preferences_token(james)}" in sent[1]["html"] and "/confirm/" not in sent[1]["html"]
     assert sent[1]["person"] == james
+    # He ticked Telegram, so his email carries the link that really connects him.
+    real = re.search(r"https://t\.me/maplegrove_bot\?start=([A-Za-z0-9_-]+)", sent[1]["html"]).group(1)
+    assert real != token and person_from_connect_token(real, consume=False) == james
+
+
+def test_the_decoy_link_tells_the_bot_to_point_to_the_email(client, lists, bot, sent):
+    from commands import builtin
+    from people.tokens import is_emailed_token
+
+    Person.objects.create(email="james.whitfield@example.com", first_name="James")
+    page = client.post("/join", {**FORM, "email": "james.whitfield@example.com", "telegram": "1"}).content.decode()
+    token = re.search(r"\?start=([A-Za-z0-9_-]+)", page).group(1)
+    assert is_emailed_token(token)
+    reply = builtin.answer("start", bot=bot, chat_id=99, person=None, link=None, arguments=token)
+    assert "sent the link that connects Telegram to your email" in reply.html
+    assert not bot.links.exists()
+
+
+def test_no_telegram_link_in_the_email_when_telegram_was_not_ticked(client, lists, bot, sent):
+    Person.objects.create(email="james.whitfield@example.com", first_name="James")
+    client.post("/join", {**FORM, "email": "james.whitfield@example.com"})
+    assert "t.me/" not in sent[-1]["html"]
 
 
 def test_process_signup_keeps_the_signature_the_api_calls(lists, sent):

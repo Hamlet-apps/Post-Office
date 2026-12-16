@@ -515,7 +515,7 @@ A public page at <PUBLIC_URL>/join. It shows the organization name, a language s
 
 - After Subscribe: create or update the person, write subscriptions and the consent record, send the confirmation email if enabled, and show a thank-you page that offers the Telegram connect link when that box was ticked.
 
-- Submitting an address that already exists does not reveal that; it sends that address an email with a link to their preferences.
+- Submitting an address that already exists does not reveal that; it sends that address an email with a link to their preferences. When they ticked Telegram, the email also carries the link that connects the bot, and the thank-you page's Telegram button opens a link the bot answers by pointing to that email (it connects nothing, so nobody can attach their Telegram to someone else's address).
 
 - Rate-limit by IP and add a hidden honeypot field.
 

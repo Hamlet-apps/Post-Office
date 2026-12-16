@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 07:20+0000\n"
+"POT-Creation-Date: 2026-12-16 07:51+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1524,7 +1524,6 @@ msgstr "Relier cette conversation à votre abonnement"
 msgid "Disconnect this chat"
 msgstr "Délier cette conversation"
 
-#| msgid "Choose what you hear about"
 msgid "Choose what you get"
 msgstr "Choisir ce que vous recevez"
 
@@ -1560,6 +1559,14 @@ msgstr ""
 
 msgid "Sorry, that is not working right now. Please try again later."
 msgstr "Désolé, cela ne fonctionne pas pour le moment. Réessayez plus tard."
+
+msgid ""
+"To keep your account safe, we sent the link that connects Telegram to your "
+"email address. Open the email from us and press Connect Telegram."
+msgstr ""
+"Pour protéger votre compte, nous avons envoyé le lien qui relie Telegram à "
+"votre adresse courriel. Ouvrez notre courriel et appuyez sur « Relier "
+"Telegram »."
 
 #, python-format
 msgid ""
@@ -1606,7 +1613,6 @@ msgstr ""
 "préférences, ou inscrivez-vous ici : %(url)s"
 
 #, python-format
-#| msgid "Welcome. To get messages here, sign up first: %(url)s"
 msgid ""
 "This chat is not connected yet. To get messages here, sign up first: %(url)s"
 msgstr ""
@@ -1614,7 +1620,6 @@ msgstr ""
 "inscrivez-vous d’abord : %(url)s"
 
 #, python-format
-#| msgid "You are already connected. Choose what you get here: %(url)s"
 msgid "Choose what you get and where: %(url)s"
 msgstr "Choisissez ce que vous recevez et où : %(url)s"
 
@@ -4147,6 +4152,16 @@ msgstr "Si ce n’était pas vous, vous n’avez rien à faire."
 msgid "Choose what I hear about"
 msgstr "Choisir ce que je reçois"
 
+msgid ""
+"To get our messages on Telegram too, open this email where you use Telegram "
+"and press Connect Telegram."
+msgstr ""
+"Pour recevoir aussi nos messages sur Telegram, ouvrez ce courriel là où vous"
+" utilisez Telegram et appuyez sur « Relier Telegram »."
+
+msgid "Connect Telegram"
+msgstr "Relier Telegram"
+
 #, python-format
 msgid ""
 "Send them this link. Opening it in Telegram and pressing Start connects them"
@@ -5025,9 +5040,6 @@ msgid ""
 msgstr ""
 "Telegram n’est pas encore relié, donc rien ne peut y arriver. Ouvrez notre "
 "robot et appuyez sur Start."
-
-msgid "Connect Telegram"
-msgstr "Relier Telegram"
 
 msgid ""
 "You get each message everywhere you ticked. Push goes to the devices where "

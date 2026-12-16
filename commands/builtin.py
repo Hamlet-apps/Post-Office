@@ -140,6 +140,9 @@ def _start(*, bot, chat_id, person, link, arguments, sender):
     token = arguments.split()[0] if arguments.strip() else ""
     if token:
         named = tokens.person_from_connect_token(token)
+        if named is None and tokens.is_emailed_token(token):
+            return Reply(esc(_("To keep your account safe, we sent the link that connects Telegram to your email address. "
+                               "Open the email from us and press Connect Telegram.")))
         if named is None:
             return Reply(say(_("This link has already been used or is too old. Open your preferences page to get a new one, "
                                "or sign up here: %(url)s"), signup_url()))

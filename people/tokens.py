@@ -61,5 +61,21 @@ def person_from_connect_token(token, consume=True):
     return Person.objects.filter(pk=pk).first()
 
 
+def emailed_token():
+    """A start value that connects nothing; the bot answers it by pointing to the email we sent.
+
+    The signup page shows it to someone who signed up with an address we already
+    have: the real connect link goes to that address, so a stranger who types in
+    someone else's email cannot attach their own Telegram.
+    """
+    key = secrets.token_urlsafe(24)
+    cache.set(f"tgemailed:{key}", 1, CONNECT_MAX_AGE)
+    return key
+
+
+def is_emailed_token(token):
+    return bool(token) and cache.get(f"tgemailed:{token}") is not None
+
+
 def connect_url(person, bot):
     return f"https://t.me/{bot.username}?start={connect_token(person)}"

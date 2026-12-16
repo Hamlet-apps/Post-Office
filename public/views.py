@@ -4,7 +4,6 @@ Nobody signs in here. A person is named by a signed token (people.tokens) or by 
 message's token. All wording is rendered in the reader's language.
 """
 import ipaddress
-import secrets
 from urllib.parse import urlencode
 
 from django.core.exceptions import ValidationError
@@ -23,7 +22,7 @@ from core.models import Language, Organization
 from people import services
 from people.models import CHANNELS, ConsentRecord, List
 from people.signup import consent_wording, process_signup, too_many_signups, wording_language
-from people.tokens import (connect_url, consent_pk_from_confirm_token, person_from_preferences_token, preferences_token)
+from people.tokens import (connect_url, consent_pk_from_confirm_token, emailed_token, person_from_preferences_token, preferences_token)
 
 PREFILL_KEYS = ("name", "email", "lists", "telegram")
 LINK_KEYS = PREFILL_KEYS + ("lang",)
@@ -157,9 +156,10 @@ def join(request):
                 ip=_client_ip(request), user_agent=request.META.get("HTTP_USER_AGENT", ""), link_params=link_params)
             telegram_url = ""
             if values["telegram"] and show_telegram:
-                # Someone who was already here gets a link that connects nothing, so the page looks the same
-                # and a stranger cannot attach their own Telegram to another person's address.
-                telegram_url = (f"https://t.me/{bot.username}?start={secrets.token_urlsafe(24)}" if result.existing
+                # Someone who was already here gets a link that connects nothing (the real one is in the email
+                # sent to the address), so the page looks the same and a stranger cannot attach their own
+                # Telegram to another person's address. The bot answers it by pointing to that email.
+                telegram_url = (f"https://t.me/{bot.username}?start={emailed_token()}" if result.existing
                                 else connect_url(result.person, bot))
             return _thanks(request, org, code, telegram_url=telegram_url)
 

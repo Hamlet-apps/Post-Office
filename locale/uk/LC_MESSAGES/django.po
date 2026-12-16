@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 07:20+0000\n"
+"POT-Creation-Date: 2026-12-16 07:51+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1526,7 +1526,6 @@ msgstr "Під’єднати цей чат до вашої підписки"
 msgid "Disconnect this chat"
 msgstr "Від’єднати цей чат"
 
-#| msgid "Choose what you hear about"
 msgid "Choose what you get"
 msgstr "Обрати, що отримувати"
 
@@ -1561,6 +1560,14 @@ msgstr ""
 
 msgid "Sorry, that is not working right now. Please try again later."
 msgstr "Вибачте, зараз це не працює. Спробуйте, будь ласка, пізніше."
+
+msgid ""
+"To keep your account safe, we sent the link that connects Telegram to your "
+"email address. Open the email from us and press Connect Telegram."
+msgstr ""
+"Щоб захистити ваш обліковий запис, ми надіслали посилання для під’єднання "
+"Telegram на вашу електронну пошту. Відкрийте наш лист і натисніть "
+"«Під’єднати Telegram»."
 
 #, python-format
 msgid ""
@@ -1606,7 +1613,6 @@ msgstr ""
 "налаштувань або підпишіться тут: %(url)s"
 
 #, python-format
-#| msgid "Welcome. To get messages here, sign up first: %(url)s"
 msgid ""
 "This chat is not connected yet. To get messages here, sign up first: %(url)s"
 msgstr ""
@@ -1614,7 +1620,6 @@ msgstr ""
 "підпишіться: %(url)s"
 
 #, python-format
-#| msgid "You are already connected. Choose what you get here: %(url)s"
 msgid "Choose what you get and where: %(url)s"
 msgstr "Оберіть, що й де отримувати: %(url)s"
 
@@ -4143,6 +4148,16 @@ msgstr "Якщо це були не ви, нічого робити не пот�
 msgid "Choose what I hear about"
 msgstr "Обрати, що я отримую"
 
+msgid ""
+"To get our messages on Telegram too, open this email where you use Telegram "
+"and press Connect Telegram."
+msgstr ""
+"Щоб отримувати наші повідомлення ще й у Telegram, відкрийте цей лист там, де"
+" користуєтеся Telegram, і натисніть «Під’єднати Telegram»."
+
+msgid "Connect Telegram"
+msgstr "Під’єднати Telegram"
+
 #, python-format
 msgid ""
 "Send them this link. Opening it in Telegram and pressing Start connects them"
@@ -5020,9 +5035,6 @@ msgid ""
 msgstr ""
 "Telegram ще не під’єднано, тому туди нічого не надійде. Відкрийте нашого "
 "бота й натисніть Start."
-
-msgid "Connect Telegram"
-msgstr "Під’єднати Telegram"
 
 msgid ""
 "You get each message everywhere you ticked. Push goes to the devices where "

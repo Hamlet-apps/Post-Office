@@ -95,6 +95,9 @@ WORDING = {
     "If this was not you, there is nothing you need to do.":
         ("Якщо це були не ви, нічого робити не потрібно.", "Si ce n’était pas vous, vous n’avez rien à faire."),
     "Choose what I hear about": ("Обрати, що я отримую", "Choisir ce que je reçois"),
+    "To get our messages on Telegram too, open this email where you use Telegram and press Connect Telegram.":
+        ("Щоб отримувати наші повідомлення ще й у Telegram, відкрийте цей лист там, де користуєтеся Telegram, і натисніть «Під’єднати Telegram».",
+         "Pour recevoir aussi nos messages sur Telegram, ouvrez ce courriel là où vous utilisez Telegram et appuyez sur « Relier Telegram »."),
     # --- preferences page
     "Choose what you hear about": ("Оберіть, що ви отримуєте", "Choisissez ce que vous recevez"),
     "%(name)s, choose what you hear about": ("%(name)s, оберіть, що ви отримуєте", "%(name)s, choisissez ce que vous recevez"),
@@ -172,6 +175,9 @@ WORDING = {
          "Cette conversation n’est pas encore reliée. Pour recevoir des messages ici, inscrivez-vous d’abord : %(url)s"),
     "Choose what you get and where: %(url)s":
         ("Оберіть, що й де отримувати: %(url)s", "Choisissez ce que vous recevez et où : %(url)s"),
+    "To keep your account safe, we sent the link that connects Telegram to your email address. Open the email from us and press Connect Telegram.":
+        ("Щоб захистити ваш обліковий запис, ми надіслали посилання для під’єднання Telegram на вашу електронну пошту. Відкрийте наш лист і натисніть «Під’єднати Telegram».",
+         "Pour protéger votre compte, nous avons envoyé le lien qui relie Telegram à votre adresse courriel. Ouvrez notre courriel et appuyez sur « Relier Telegram »."),
     "Which language would you like?": ("Якою мовою вам писати?", "Quelle langue préférez-vous ?"),
     "Here is what I can do:": ("Ось що я вмію:", "Voici ce que je sais faire :"),
     "That is a lot of commands. Please wait a minute and try again.":

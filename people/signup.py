@@ -27,7 +27,7 @@ from core.models import Language, Organization
 
 from . import services
 from .models import ConsentRecord, List, Person, normalize_email
-from .tokens import confirm_token, preferences_url
+from .tokens import confirm_token, connect_url, preferences_url
 
 log = logging.getLogger(__name__)
 
@@ -94,7 +94,7 @@ def process_signup(*, email, first_name="", language_code=None, list_slugs=(), t
     existing = Person.objects.filter(email=email).first()
     if existing is not None:
         # Say nothing to the caller; tell the owner of the address instead.
-        send_preferences_email(existing)
+        send_preferences_email(existing, telegram=telegram)
         return SignupResult(person=existing, existing=True, consent=None, lists=lists)
 
     if language_code and not Language.objects.filter(code=language_code).exists():
@@ -158,11 +158,16 @@ def send_confirmation_email(person, consent):
     return _send(person, subject, blocks, text, code)
 
 
-def send_preferences_email(person):
-    """Sent when someone submits the signup form with an address we already have."""
+def send_preferences_email(person, telegram=False):
+    """Sent when someone submits the signup form with an address we already have.
+
+    telegram: they ticked "also on Telegram". The email then carries the link that
+    connects the bot, which only the owner of the address can open.
+    """
     url = preferences_url(person)
     org = Organization.get()
     code = person.language_code
+    telegram_url = _telegram_connect_url(person) if telegram else ""
     with translation.override(wording_language(code)):
         subject = _("Your choices at %(org)s") % {"org": org.name}
         greeting = _("Hi %(name)s,") % {"name": person.first_name} if person.first_name else _("Hi,")
@@ -171,14 +176,34 @@ def send_preferences_email(person):
                  "Press the button to see and change what you hear about.")
         ignore = _("If this was not you, there is nothing you need to do.")
         button = _("Choose what I hear about")
+        telegram_body = _("To get our messages on Telegram too, open this email where you use Telegram "
+                          "and press Connect Telegram.")
+        telegram_button = _("Connect Telegram")
     blocks = [
         {"id": "h", "type": "heading", "text": _escape(subject)},
         {"id": "t", "type": "text", "text": _escape(f"{greeting}\n\n{body}")},
         {"id": "b", "type": "button", "text": _escape(button), "href": url},
-        {"id": "i", "type": "text", "text": _escape(ignore)},
     ]
-    text = f"{greeting}\n\n{body}\n\n{button}: {url}\n\n{ignore}\n\n{org.name}"
+    text = f"{greeting}\n\n{body}\n\n{button}: {url}"
+    if telegram_url:
+        blocks += [
+            {"id": "tt", "type": "text", "text": _escape(telegram_body)},
+            {"id": "tb", "type": "button", "text": _escape(telegram_button), "href": telegram_url},
+        ]
+        text += f"\n\n{telegram_body}\n{telegram_button}: {telegram_url}"
+    blocks.append({"id": "i", "type": "text", "text": _escape(ignore)})
+    text += f"\n\n{ignore}\n\n{org.name}"
     return _send(person, subject, blocks, text, code)
+
+
+def _telegram_connect_url(person):
+    """The default bot's connect link, or "" when there is no bot or they are already connected to it."""
+    from channels.models import TelegramBot
+
+    bot = TelegramBot.default()
+    if bot is None or not bot.username or person.telegram_links.filter(bot=bot).exists():
+        return ""
+    return connect_url(person, bot)
 
 
 def _escape(text):
