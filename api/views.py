@@ -645,24 +645,22 @@ def preferences_link(request, person_id):
     return Response({"person": person.public_id, "url": preferences_url(person)})
 
 
-# --------------------------------------------------------------------------- late command replies
+# --------------------------------------------------------------------------- messages to a command's chat
 
 @endpoint(["POST"])
-def command_reply(request, log_id):
-    """POST /commands/{log_id}/reply: a late answer to a command, once, within 24 hours."""
-    from commands.handler import late_reply
+def command_messages(request, log_id):
+    """POST /commands/{log_id}/messages: send a message, with buttons, to the chat a command came from."""
+    from commands.conversation import ConversationError, post_message
 
     log = CommandLog.get_by_public_id(log_id)
     token = request.query_params.get("token", "")
     if token:
-        if not hmac.compare_digest(token.encode(), log.reply_token.encode()):
-            raise ApiError("forbidden", "This reply address is not valid.", 403)
+        if not hmac.compare_digest(token.encode(), log.token.encode()):
+            raise ApiError("forbidden", "This messages address is not valid.", 403)
     else:
         _scope(request, "send")
-    data = _body(request)
-    text = data.get("text") if isinstance(data.get("text"), str) else data.get("reply")
-    if not isinstance(text, str) or not text.strip():
-        raise ApiError("invalid", "text is required.")
-    if not late_reply(log, text.strip()):
-        raise ApiError("too_late", "This command was already answered, or more than 24 hours have passed.", 409)
-    return Response({"ok": True})
+    try:
+        message, created = post_message(log, _body(request))
+    except ConversationError as exc:
+        raise ApiError(exc.code, exc.message, exc.status) from exc
+    return Response({"id": message.public_id}, status=201 if created else 200)

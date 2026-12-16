@@ -604,11 +604,11 @@ Standard payload (Switchboard, and the suggested default body for a web address)
   "arguments": ["saturday"],
   "bot": "MapleGroveBot",
   "person": {"id": "p_2041", "first_name": "Taras", "language": "uk", "telegram_id": 48213377},
-  "reply_url": "https://post.example/api/v1/commands/log_9912/reply"
+  "messages_url": "https://post.example/api/v1/commands/log_9912/messages?token=..."
 }
 ```
 
-Answers. A 2xx answer within 10 seconds is used. The reply text may use *bold*, _italic_ and [label](url). An empty answer sends nothing. A timeout, a connection error or a non-2xx status sends the bot's no_answer text and logs no_answer or error. A target can also answer later, once, by posting {"reply": "..."} to reply_url within 24 hours.
+Answers. A 2xx answer within 10 seconds is used. The reply text may use *bold*, _italic_ and [label](url). An empty answer sends nothing. A timeout, a connection error or a non-2xx status sends the bot's no_answer text and logs no_answer or error. Messages and buttons. While the conversation is open (24 hours from the command, or from the last button pressed), the target can post more messages to messages_url: text, optional rows of buttons (each a label with a value, or a label with a link), a callback_url for presses, any JSON context to get back, keep_buttons, and edit (the id of an earlier message to replace, so a menu moves between screens in one message). Pressing a value button removes the buttons (unless keep_buttons), and Post Office posts the press (value, label, context, the person, messages_url) to callback_url, signed with an HMAC of the body keyed with the token in messages_url; that answer may carry a reply. This is what a Switchboard "menu" step will use: one value per branch. The full contract is INTEGRATION.md section 6.
 
 Safety. Refuse web addresses that resolve to loopback or link-local ranges unless ALLOW_PRIVATE_TARGETS=1 is set (self-hosters often call services on their own network, so make it a switch). Never include header values in logs. Limit each chat to 20 commands per minute.
 
@@ -704,7 +704,7 @@ All endpoints live under /api/v1/, speak JSON, and authenticate with Authorizati
 
 | GET /people/{id}/preferences-link | Building | A signed preferences link for a person |
 
-| POST /commands/{log_id}/reply | Switchboard or web target | A late answer to a command (section 12) |
+| POST /commands/{log_id}/messages | The command's target (token in messages_url) or a send key | Send or replace a message, with buttons, in the chat a command came from (section 12) |
 
 | GET /health | Anyone | {"ok": true} for uptime monitors |
 

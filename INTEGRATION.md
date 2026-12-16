@@ -502,14 +502,75 @@ saw must be sent; the answer is the same whether or not the address was known:
     {"email": "priya@example.com", "first_name": "Priya", "language": "en", "lists": ["newsletter"],
      "telegram": false, "consent": true, "wording": "Yes, send me the Maple Grove newsletter."}
 
-A late answer to a Telegram command your address was asked to handle (once,
-within 24 hours; the full address with its token arrives as `reply_url` in the
-command payload):
-
-    POST /api/v1/commands/log_91/reply?token=...
-
-    {"text": "Your order #0142 is ready."}
+Messages, with buttons, to the chat a Telegram command came from: section 6.
 
 Uptime check, no key needed:
 
     GET /api/v1/health   ->  {"ok": true}
+
+## 6. Telegram commands: messages and buttons
+
+When someone sends a bot command that Post Office passes to your address (or,
+later, to a Switchboard workflow), the command's payload carries a
+`messages_url`:
+
+    {"command": "shifts", "text": "/shifts", "arguments": [], "bot": "MapleGroveBot",
+     "person": {"id": "p_2041", "first_name": "Taras", "language": "uk", "telegram_id": 48213377},
+     "messages_url": "https://<post office>/api/v1/commands/log_91/messages?token=..."}
+
+Your answer to the command itself can be the reply (plain text, or JSON with a
+`reply`, `text` or `message` field). To say more, later or with buttons, post to
+`messages_url`. The token in it is the only key needed (a key with the `send`
+scope works too, without the token). The conversation stays open for 24 hours
+after the command or after the last button pressed; after that the answer is
+`409` with the code `conversation_closed`.
+
+### 6a. Send a message: `POST <messages_url>`
+
+    {"text": "Which *shifts*?",
+     "buttons": [[{"label": "Mine", "value": "mine"}, {"label": "All", "value": "all"}],
+                 [{"label": "Open the calendar", "url": "https://maplegrove.example/calendar"}]],
+     "callback_url": "https://your.app/telegram/pressed",
+     "context": {"run": "r_81", "step": "pick"},
+     "keep_buttons": false}
+
+| Field | |
+| --- | --- |
+| `text` | Required, up to 4096 characters. `*bold*`, `_italic_` and `[label](url)` work |
+| `buttons` | Optional. Rows of buttons (a list of lists), or a flat list for one button per row. At most 30 buttons, 10 rows, 8 to a row |
+| button `label` | 1 to 64 characters, shown on the button |
+| button `value` | 1 to 200 characters. Pressing the button posts it to `callback_url` (6b) |
+| button `url` | Instead of `value`: a link the button opens (http, https or tg). Telegram refuses links to `localhost` or an IP address |
+| `callback_url` | Where presses go. Required when a button has a `value`. Must not be a private address unless Post Office allows that (`ALLOW_PRIVATE_TARGETS`) |
+| `context` | Optional, any JSON up to 4000 characters, sent back with every press (a run id, the step a menu belongs to) |
+| `keep_buttons` | Optional, default `false`: once a button is pressed the buttons go away and later presses do nothing. `true` keeps them, and every press is sent |
+| `edit` | Optional: the `id` of a message sent earlier in this conversation. This message then takes its place (text and buttons), the way a menu moves between screens |
+
+Answer: `201` with `{"id": "tgm_12"}` (`200` for an `edit`). A bad request is
+`400` with the code `invalid` and nothing is sent. `410` with the code
+`telegram_refused` means the person blocked the bot; `502` with the same code
+means Telegram refused it for another reason (the message says which).
+
+### 6b. A button press: `POST <callback_url>`
+
+    Content-Type: application/json
+    X-PostOffice-Signature: sha256=<hex HMAC-SHA256 of the raw body, keyed with the token from messages_url>
+
+    {"type": "button", "message": "tgm_12", "value": "mine", "label": "Mine",
+     "context": {"run": "r_81", "step": "pick"},
+     "command": "shifts", "bot": "MapleGroveBot",
+     "person": {"id": "p_2041", "first_name": "Taras", "language": "uk", "telegram_id": 48213377},
+     "messages_url": "https://<post office>/api/v1/commands/log_91/messages?token=...",
+     "pressed_at": "2026-12-17T09:30:00+00:00"}
+
+Check the signature against the raw body before trusting it. Answer within 10
+seconds with a `2xx`. Its body may be the reply, read like the command's answer
+(empty sends nothing); or answer empty and post to `messages_url` (for example
+an `edit` of `tgm_12` with the next screen). No answer, or any other status,
+sends the person the bot's "not working right now" text. A press is sent once;
+it is not retried.
+
+A menu with branches, then, is a message whose buttons carry one `value` per
+branch, and the press's `value` (with the `context` you gave) says which branch
+to take.
+

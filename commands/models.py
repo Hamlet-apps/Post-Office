@@ -1,6 +1,7 @@
 import secrets
 
 from django.db import models
+from django.utils import timezone
 
 from core.models import PublicIdMixin, TimeStamped
 
@@ -72,9 +73,35 @@ class CommandLog(TimeStamped, PublicIdMixin):
     target = models.CharField(max_length=20, blank=True)  # built_in or http
     result = models.CharField(max_length=12, choices=RESULT_CHOICES, default="answered")
     duration_ms = models.PositiveIntegerField(default=0)
-    # A target may answer later, once, through reply_url within 24 hours.
-    reply_token = models.CharField(max_length=48, default=_token)
-    late_replied_at = models.DateTimeField(null=True, blank=True)
+    # The target can send messages to this chat through messages_url (with this token) while the
+    # conversation is open: 24 hours from the command or from the last button pressed (conversation.py).
+    token = models.CharField(max_length=48, default=_token)
+    last_activity_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
         ordering = ["-created_at"]
+
+
+class BotMessage(TimeStamped, PublicIdMixin):
+    """A message a command's target sent to the chat through messages_url, with optional buttons.
+
+    buttons: rows of {"label", "value"} (pressing it is posted to callback_url) or {"label", "url"} (a link).
+    Telegram gets callback data "m:<id>:<n>", n counting the value buttons in order.
+    """
+
+    PUBLIC_PREFIX = "tgm"
+
+    log = models.ForeignKey(CommandLog, on_delete=models.CASCADE, related_name="bot_messages")
+    telegram_message_id = models.BigIntegerField(null=True, blank=True)
+    text = models.TextField(blank=True)
+    buttons = models.JSONField(default=list, blank=True)
+    callback_url = models.TextField(blank=True)
+    context = models.JSONField(null=True, blank=True)  # anything the target wants back with a press
+    keep_buttons = models.BooleanField(default=False)
+    pressed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["created_at"]
+
+    def value_buttons(self):
+        return [b for row in self.buttons for b in row if "value" in b]

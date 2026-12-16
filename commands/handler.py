@@ -1,9 +1,8 @@
 """Handling Telegram updates (spec section 12).
 
-Three functions other areas call:
+Two functions other areas call:
 
     process_update(bot, update)   every update from polling and from the webhook route
-    late_reply(log, text)         a target answers later, once, within 24 hours
     sync_bot_menu(bot)            after any change to commands: setMyCommands per language
 
 Post Office is a plain proxy here: built-in commands are answered directly,
@@ -24,7 +23,7 @@ from content.render import telegram_html
 from core.models import Language
 from people import tokens
 
-from . import builtin, connect, forward
+from . import builtin, connect, conversation, forward
 from .models import Command, CommandLog
 
 logger = logging.getLogger(__name__)
@@ -49,30 +48,6 @@ def process_update(bot, update: dict) -> None:
             _handle_message(bot, update["message"])
     except telegram.TelegramError as exc:
         logger.warning("Telegram refused an answer for bot %s: %s", bot.pk, exc)
-
-
-def late_reply(log, text: str) -> bool:
-    """Send a target's later answer to the chat the command came from.
-
-    Works once per command, within 24 hours of it. Returns False when it was
-    already used, is too late, has nothing to say or Telegram refused it.
-    """
-    text = (text or "").strip()
-    if not text or log.late_replied_at is not None:
-        return False
-    if timezone.now() - log.created_at > LATE_REPLY_WINDOW:
-        return False
-    claimed = CommandLog.objects.filter(pk=log.pk, late_replied_at__isnull=True).update(late_replied_at=timezone.now())
-    if not claimed:
-        return False
-    try:
-        _send(log.bot, log.chat_id, telegram_html(text[:forward.TELEGRAM_TEXT_LIMIT]))
-    except telegram.TelegramError as exc:
-        logger.warning("Late reply for %s could not be sent: %s", log.public_id, exc)
-        CommandLog.objects.filter(pk=log.pk).update(late_replied_at=None)  # the target may try again
-        return False
-    log.late_replied_at = timezone.now()
-    return True
 
 
 def sync_bot_menu(bot) -> None:
@@ -217,6 +192,9 @@ def _handle_callback(bot, callback):
     client = telegram.TelegramClient(bot)
     if chat_id is not None and data in (connect.YES, connect.NO):
         _handle_signed_up_button(bot, client, callback, chat_id, data)
+        return
+    if chat_id is not None and data.startswith(conversation.CALLBACK_PREFIX):
+        conversation.handle_press(bot, callback, chat_id, data)  # a button a command's target sent
         return
     if chat_id is not None and data.startswith(builtin.SETTINGS):
         _handle_settings_button(bot, client, callback, chat_id, data[len(builtin.SETTINGS):])

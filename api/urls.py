@@ -17,5 +17,5 @@ urlpatterns = [
     path("push-apps/<str:audience>/members/<str:external_id>", views.push_member, name="push_member"),
     path("subscribe", views.subscribe, name="subscribe"),
     path("people/<str:person_id>/preferences-link", views.preferences_link, name="preferences_link"),
-    path("commands/<str:log_id>/reply", views.command_reply, name="command_reply"),
+    path("commands/<str:log_id>/messages", views.command_messages, name="command_messages"),
 ]

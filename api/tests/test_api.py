@@ -325,20 +325,28 @@ def test_preferences_link_for_a_person_the_building_knows(pavilion, smtp):
     assert client.get("/api/v1/people/cust_999/preferences-link").status_code == 404
 
 
-def test_late_command_reply_by_token_or_key(org):
+def test_messages_to_a_command_chat_by_token_or_key(org):
+    from commands.conversation import ConversationError
+
     bot = h.make_bot()
     log = CommandLog.objects.create(bot=bot, chat_id=5, text="/hours", command="hours", target="http")
+    url = f"/api/v1/commands/{log.public_id}/messages"
     client = _client()
-    with mock.patch("commands.handler.late_reply", return_value=True) as late:
-        assert client.post(f"/api/v1/commands/{log.public_id}/reply?token=wrong", {"text": "Open 9 to 5"}, format="json").status_code == 403
-        assert client.post(f"/api/v1/commands/{log.public_id}/reply", {"text": "Open 9 to 5"}, format="json").status_code == 401
-        assert not late.called
-        ok = client.post(f"/api/v1/commands/{log.public_id}/reply?token={log.reply_token}", {"text": "Open 9 to 5"}, format="json")
-        assert ok.status_code == 200 and late.call_args[0] == (log, "Open 9 to 5")
-    with mock.patch("commands.handler.late_reply", return_value=False):
+    sent = mock.Mock(public_id="tgm_1")
+    with mock.patch("commands.conversation.post_message", return_value=(sent, True)) as post:
+        assert client.post(f"{url}?token=wrong", {"text": "Open 9 to 5"}, format="json").status_code == 403
+        assert client.post(url, {"text": "Open 9 to 5"}, format="json").status_code == 401
+        assert not post.called
+        ok = client.post(f"{url}?token={log.token}", {"text": "Open 9 to 5"}, format="json")
+        assert ok.status_code == 201 and ok.json() == {"id": "tgm_1"}
+        assert post.call_args.args == (log, {"text": "Open 9 to 5"})
+    with mock.patch("commands.conversation.post_message", return_value=(sent, False)):
         _row, key = ApiKey.issue("Switchboard", "all")
-        late_again = _client(key).post(f"/api/v1/commands/{log.public_id}/reply", {"text": "Again"}, format="json")
-        assert late_again.status_code == 409 and late_again.json()["error"]["code"] == "too_late"
+        assert _client(key).post(url, {"text": "Edited", "edit": "tgm_1"}, format="json").status_code == 200
+    with mock.patch("commands.conversation.post_message",
+                    side_effect=ConversationError("conversation_closed", "Quiet for 24 hours.", 409)):
+        closed = client.post(f"{url}?token={log.token}", {"text": "Late"}, format="json")
+        assert closed.status_code == 409 and closed.json()["error"]["code"] == "conversation_closed"
 
 
 def test_sixty_requests_per_second_per_key(pavilion):

@@ -50,7 +50,8 @@ PLACEHOLDERS = [
     ("bot", gettext_lazy("bot"), "MapleGroveBot"),
 ]
 # Two extra placeholders the suggested default body needs: the arguments as a
-# JSON list (inserted as JSON, not as a string) and the address for a later answer.
+# JSON list (inserted as JSON, not as a string) and the address for more messages
+# (conversation.py).
 RAW_JSON_PLACEHOLDERS = ("arguments.list",)
 
 _PLACEHOLDER_RE = re.compile(r"\{\{\s*([a-z_.]+)\s*\}\}")
@@ -62,7 +63,7 @@ DEFAULT_BODY = """{
   "arguments": {{arguments.list}},
   "bot": "{{bot}}",
   "person": {"id": "{{person.id}}", "first_name": "{{person.first_name}}", "language": "{{person.language}}", "telegram_id": {{person.telegram_id}}},
-  "reply_url": "{{reply_url}}"
+  "messages_url": "{{messages_url}}"
 }"""
 
 
@@ -102,12 +103,6 @@ class ForwardResult:
 
 # --------------------------------------------------------------------------- values
 
-def reply_url(log):
-    if log is None:
-        return f"{settings.PUBLIC_URL}/api/v1/commands/log_0/reply?token=test"
-    return f"{settings.PUBLIC_URL}/api/v1/commands/{log.public_id}/reply?token={log.reply_token}"
-
-
 def split_arguments(text):
     """'/name@Bot arg1 arg2' -> (command, arguments string, arguments list)."""
     text = (text or "").strip()
@@ -119,6 +114,12 @@ def split_arguments(text):
     name = name.split("@", 1)[0].lower()
     rest = rest.strip()
     return name, rest, rest.split()
+
+
+def messages_url(log):
+    from .conversation import messages_url as url  # conversation imports this module
+
+    return url(log)
 
 
 def build_values(command, text, *, person=None, bot=None, chat_id=None, log=None, first_name="", language=""):
@@ -138,7 +139,7 @@ def build_values(command, text, *, person=None, bot=None, chat_id=None, log=None
         "person.language": (person.language_code if person is not None else language) or "",
         "person.telegram_id": chat_id if chat_id is not None else "",
         "bot": (bot.username or bot.name) if bot is not None else "",
-        "reply_url": reply_url(log),
+        "messages_url": messages_url(log),
     }
 
 
@@ -154,7 +155,7 @@ def sample_values(command_name="feedback", bot=None):
 
 
 def standard_payload(values):
-    """The standard payload as a dict (spec section 12). TODO(switchboard): posted as is to Switchboard."""
+    """The standard payload as a dict (spec section 12)."""
     telegram_id = values.get("person.telegram_id")
     return {
         "command": values.get("command", ""),
@@ -167,7 +168,7 @@ def standard_payload(values):
             "language": values.get("person.language", ""),
             "telegram_id": telegram_id if telegram_id != "" else None,
         },
-        "reply_url": values.get("reply_url", ""),
+        "messages_url": values.get("messages_url", ""),
     }
 
 

@@ -14,7 +14,8 @@ from django.utils import timezone
 from channels.models import TelegramBot, TelegramLink
 from channels.telegram import TelegramError
 from commands import forward
-from commands.handler import RATE_LIMIT, late_reply, process_update, sync_bot_menu
+from commands.handler import RATE_LIMIT, process_update, sync_bot_menu
+from commands import conversation
 from commands.models import BotText, Command, CommandLog
 from core.fields import decrypt
 from core.models import Language, Organization, TeamMember
@@ -389,12 +390,12 @@ def test_an_answer_is_sent_back_with_formatting(bot, taras, telegram_client):
     assert telegram_client.sent[-1][1] == "You are on <b>Saturday</b> at 9."
     log = CommandLog.objects.get()
     assert (log.command, log.target, log.result, log.text) == ("shifts", "http", "answered", "/shifts saturday")
-    # The standard payload, with the address for a later answer.
+    # The standard payload, with the address for more messages.
     sent = json.loads(request.call_args.kwargs["content"])
     assert sent == {
         "command": "shifts", "text": "/shifts saturday", "arguments": ["saturday"], "bot": "MapleGroveBot",
         "person": {"id": taras.public_id, "first_name": "Taras", "language": "uk", "telegram_id": CHAT},
-        "reply_url": f"https://post.example/api/v1/commands/{log.public_id}/reply?token={log.reply_token}",
+        "messages_url": f"https://post.example/api/v1/commands/{log.public_id}/messages?token={log.token}",
     }
     assert request.call_args.kwargs["timeout"] == 10
 
@@ -594,26 +595,137 @@ def test_a_loopback_address_is_refused_unless_private_targets_are_allowed(bot, t
         assert request.called
 
 
-def test_late_reply_works_once(bot, taras, telegram_client):
-    make_command(bot)
-    with patch_http(return_value=answer(text="")):
-        process_update(bot, message("/shifts"))
-    log = CommandLog.objects.get()
-    assert late_reply(log, "Your shift moved to *Sunday*.") is True
-    assert telegram_client.sent == [(CHAT, "Your shift moved to <b>Sunday</b>.", None)]
-    log.refresh_from_db()
-    assert log.late_replied_at is not None
-    assert late_reply(log, "Again") is False
-    assert late_reply(CommandLog.objects.get(), "Again") is False
-    assert len(telegram_client.sent) == 1
+# --------------------------------------------------------------------------- messages to the command's chat
+
+@pytest.fixture
+def log(bot, taras):
+    return CommandLog.objects.create(bot=bot, person=taras, chat_id=CHAT, text="/shifts", command="shifts", target="http")
 
 
-def test_late_reply_is_refused_after_24_hours(bot, taras, telegram_client):
-    log = CommandLog.objects.create(bot=bot, person=taras, chat_id=CHAT, text="/shifts", command="shifts", target="http")
-    CommandLog.objects.filter(pk=log.pk).update(created_at=timezone.now() - timedelta(hours=25))
+MENU = {"text": "Which *shifts*?", "callback_url": "https://hooks.maplegrove.example/pressed", "context": {"run": "r_81"},
+        "buttons": [[{"label": "Mine", "value": "mine"}, {"label": "All", "value": "all"}],
+                    [{"label": "Calendar", "url": "https://maplegrove.example/calendar"}]]}
+
+
+def test_a_message_with_buttons_reaches_the_chat(log, telegram_client):
+    message, created = conversation.post_message(log, MENU)
+    assert created and message.telegram_message_id == 1
+    chat, html, keyboard = telegram_client.sent[-1]
+    assert (chat, html) == (CHAT, "Which <b>shifts</b>?")
+    assert keyboard == [[{"text": "Mine", "callback_data": f"m:{message.pk}:0"}, {"text": "All", "callback_data": f"m:{message.pk}:1"}],
+                        [{"text": "Calendar", "url": "https://maplegrove.example/calendar"}]]
+
+
+def test_plain_text_needs_no_buttons_or_callback(log, telegram_client):
+    message, _created = conversation.post_message(log, {"text": "Your shift moved to Sunday."})
+    assert telegram_client.sent[-1] == (CHAT, "Your shift moved to Sunday.", None)
+    conversation.post_message(log, {"text": "And one more."})  # as many as it likes while the conversation is open
+    assert len(telegram_client.sent) == 2
+
+
+@pytest.mark.parametrize("data, words", [
+    ({}, "text is required"),
+    ({"text": "Hi", "buttons": [{"label": "Mine", "value": "mine"}]}, "need a callback_url"),
+    ({"text": "Hi", "buttons": [{"label": "Mine"}], "callback_url": "https://x.example/p"}, "either a value or a url"),
+    ({"text": "Hi", "buttons": [{"label": "", "value": "v"}], "callback_url": "https://x.example/p"}, "label"),
+    ({"text": "Hi", "buttons": [{"label": "Go", "url": "javascript:alert(1)"}]}, "http, https or tg"),
+    ({"text": "Hi", "buttons": [[{"label": str(i), "value": str(i)} for i in range(9)]], "callback_url": "https://x.example/p"}, "At most"),
+    ({"text": "Hi", "buttons": "nope"}, "must be a list"),
+    ({"text": "Hi", "keep_buttons": "yes"}, "true or false"),
+])
+def test_a_bad_request_is_refused_before_anything_is_sent(log, telegram_client, data, words):
+    with pytest.raises(conversation.ConversationError) as refused:
+        conversation.post_message(log, data)
+    assert words in refused.value.message and telegram_client.sent == []
+    assert not log.bot_messages.exists()
+
+
+def test_a_private_callback_address_is_refused(log, telegram_client, settings):
+    settings.ALLOW_PRIVATE_TARGETS = False
+    with pytest.raises(conversation.ConversationError) as refused:
+        conversation.post_message(log, {**MENU, "callback_url": "http://127.0.0.1:5678/pressed"})
+    assert "callback_url" in refused.value.message
+
+
+def test_the_conversation_closes_after_24_quiet_hours(log, telegram_client):
+    CommandLog.objects.filter(pk=log.pk).update(last_activity_at=timezone.now() - timedelta(hours=25))
     log.refresh_from_db()
-    assert late_reply(log, "Too late") is False
-    assert telegram_client.sent == [] and CommandLog.objects.get().late_replied_at is None
+    with pytest.raises(conversation.ConversationError) as refused:
+        conversation.post_message(log, {"text": "Too late"})
+    assert refused.value.status == 409 and telegram_client.sent == []
+
+
+def test_edit_puts_a_message_in_place_of_an_earlier_one(log, telegram_client):
+    first, _created = conversation.post_message(log, MENU)
+    again, created = conversation.post_message(log, {"text": "All shifts:", "buttons": [{"label": "Back", "value": "back"}],
+                                                     "callback_url": MENU["callback_url"], "edit": first.public_id})
+    assert not created and again.pk == first.pk
+    assert telegram_client.edits == [(CHAT, 1)]
+    assert telegram_client.sent[-1] == (CHAT, "All shifts:", [[{"text": "Back", "callback_data": f"m:{first.pk}:0"}]])
+    with pytest.raises(conversation.ConversationError):
+        conversation.post_message(log, {"text": "x", "edit": "tgm_999"})
+
+
+def test_a_blocked_bot_is_marked_and_reported(log, telegram_client):
+    from channels.telegram import TelegramError
+
+    telegram_client.fail_with = TelegramError(403, "Forbidden: bot was blocked by the user")
+    with pytest.raises(conversation.ConversationError) as refused:
+        conversation.post_message(log, {"text": "Hi"})
+    assert refused.value.status == 410 and not log.bot_messages.exists()
+    assert TelegramLink.objects.get(chat_id=CHAT).blocked_at is not None
+
+
+def _press(message, n=0):
+    return callback(f"m:{message.pk}:{n}", message_id=message.telegram_message_id)
+
+
+def test_a_press_is_posted_signed_and_its_answer_sent(log, telegram_client):
+    message, _created = conversation.post_message(log, MENU)
+    with mock.patch("commands.conversation.httpx.post", return_value=answer({"reply": "Your shifts: *Sat* 9am"})) as post:
+        process_update(bot=log.bot, update=_press(message, 1))
+    url = post.call_args.args[0]
+    body = post.call_args.kwargs["content"]
+    assert url == MENU["callback_url"]
+    assert post.call_args.kwargs["headers"]["X-PostOffice-Signature"] == conversation.sign(log.token, body)
+    sent = json.loads(body)
+    assert {k: sent[k] for k in ("type", "message", "value", "label", "context", "command")} == {
+        "type": "button", "message": message.public_id, "value": "all", "label": "All", "context": {"run": "r_81"},
+        "command": "shifts"}
+    assert sent["person"]["telegram_id"] == CHAT and sent["messages_url"] == conversation.messages_url(log)
+    assert telegram_client.removed == [(CHAT, 1)]  # the buttons go once one is pressed
+    assert telegram_client.sent[-1][1] == "Your shifts: <b>Sat</b> 9am"
+    message.refresh_from_db()
+    log.refresh_from_db()
+    assert message.pressed_at is not None and log.last_activity_at >= message.pressed_at  # the window starts again
+
+
+def test_a_button_counts_once_unless_kept(log, telegram_client):
+    message, _created = conversation.post_message(log, MENU)
+    kept, _created = conversation.post_message(log, {**MENU, "keep_buttons": True})
+    with mock.patch("commands.conversation.httpx.post", return_value=answer(text="")) as post:
+        process_update(log.bot, _press(message))
+        process_update(log.bot, _press(message))
+        process_update(log.bot, _press(kept))
+        process_update(log.bot, _press(kept, 1))
+    assert post.call_count == 3
+    assert telegram_client.removed == [(CHAT, 1)]  # kept buttons stay
+
+
+def test_a_press_that_cannot_be_delivered_gets_the_no_answer_text(log, telegram_client):
+    message, _created = conversation.post_message(log, MENU)
+    with mock.patch("commands.conversation.httpx.post", side_effect=httpx.ConnectError("down")):
+        process_update(log.bot, _press(message))
+    assert "not working right now" in telegram_client.sent[-1][1]
+
+
+def test_a_press_from_another_chat_or_an_unknown_button_does_nothing(log, telegram_client):
+    message, _created = conversation.post_message(log, MENU)
+    with mock.patch("commands.conversation.httpx.post") as post:
+        process_update(log.bot, callback(f"m:{message.pk}:0", chat_id=999))
+        process_update(log.bot, callback(f"m:{message.pk}:7"))
+        process_update(log.bot, callback("m:nonsense"))
+    assert not post.called
 
 
 def test_each_chat_is_limited_to_20_commands_per_minute(bot, taras, telegram_client):
@@ -688,7 +800,7 @@ def test_the_screen_without_a_bot_points_to_channels():
 
 def test_creating_editing_and_deleting_a_command_updates_the_menu(bot, owner_client, telegram_client):
     page = owner_client.get(f"/commands/?bot={bot.public_id}&new=1")
-    assert page.status_code == 200 and "reply_url" in page.content.decode()  # the standard body is suggested
+    assert page.status_code == 200 and "messages_url" in page.content.decode()  # the standard body is suggested
     data = {"bot": bot.public_id, "name": "/Hours", "method": "GET", "url": "https://hooks.maplegrove.example/hours",
             "desc_en": "Opening hours", "desc_uk": "Години роботи", "reply": "answer", "enabled": "on", "body": "ignored for GET"}
     response = owner_client.post("/commands/save/", data)

@@ -13,5 +13,5 @@
   {% elif reply_path %}{% blocktrans with path=reply_path %}Post Office sends the "{{ path }}" field to the person, or the whole answer when it is plain text.{% endblocktrans %}
   {% else %}{% trans "Post Office sends a plain-text answer as it is. From a JSON answer it sends the reply, text, message or output field, else the whole answer." %}{% endif %}
   {% if sends_reply %}{% trans "The text can use *bold*, _italic_ and [links](https://). An empty answer sends nothing." %}{% endif %}
-  {% trans "The address can also answer later, once, within 24 hours, by posting to the reply_url it was given." %}
+  {% trans "The address can also send more messages later, with buttons, by posting to the messages_url it was given, for 24 hours after the command or the last button pressed." %}
 </span>
