@@ -557,9 +557,11 @@ Built-in commands (always on, answered by Post Office, translated)
 
 | /start | With a token: links this chat to the person. Without, in a chat that is not connected: asks "Have you already signed up for messages from <organization>?" with Yes and No buttons (removed once one is pressed). No sends the signup link. Yes asks for the email address they signed up with; the bot then emails that address a connect link if it knows it, and answers the same either way so it reveals nobody. At most one such email per address every 10 minutes and three per chat an hour; the bot waits 15 minutes for the address, and any command ends the wait. Other plain text is ignored |
 
-| /preferences | One message with buttons, each press editing that same message: Choose what I get (a link button to the preferences page; where Telegram refuses link buttons, such as a localhost address, a button that shows the link instead), Change language (the language buttons and Back), Disconnect this chat (asks to confirm, with Yes, disconnect and Back). In a chat that is not connected: points to /start, with Change language |
+| /settings | One message with buttons, each press editing that same message: Choose what I get (a link button to the preferences page; where Telegram refuses link buttons, such as a localhost address, a button that shows the link instead), Change language (the language buttons and Back), Disconnect this chat (asks to confirm, with Yes, disconnect and Back). In a chat that is not connected: points to /start, with Change language |
 
 | /help | Lists the menu's commands with their descriptions in the person's language |
+
+| /preferences | Not in the menu, still works typed: the same as /settings |
 
 | /stop | Not in the menu, still works typed: disconnects this chat from the person; nothing more arrives here until they connect again |
 

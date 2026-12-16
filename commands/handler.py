@@ -218,7 +218,7 @@ def _handle_callback(bot, callback):
         _handle_signed_up_button(bot, client, callback, chat_id, data)
         return
     if chat_id is not None and data.startswith(builtin.PREFS):
-        _handle_preferences_button(bot, client, callback, chat_id, data[len(builtin.PREFS):])
+        _handle_settings_button(bot, client, callback, chat_id, data[len(builtin.PREFS):])
         return
     if chat_id is None or not data.startswith("lang:"):
         _quietly(client.answer_callback, callback.get("id"))
@@ -241,8 +241,8 @@ def _handle_callback(bot, callback):
     _show(bot, chat_id, (callback.get("message") or {}).get("message_id"), builtin.Reply(builtin.esc(saved)), link)
 
 
-def _handle_preferences_button(bot, client, callback, chat_id, screen):
-    """A button in the /preferences menu: show the screen it leads to in the same message."""
+def _handle_settings_button(bot, client, callback, chat_id, screen):
+    """A button in the /settings menu: show the screen it leads to in the same message."""
     _quietly(client.answer_callback, callback.get("id"))
     link = TelegramLink.objects.filter(bot=bot, chat_id=chat_id).select_related("person", "person__language").first()
     person = link.person if link else None

@@ -1,4 +1,4 @@
-"""The built-in commands: /start, /stop, /preferences, /language, /help (spec section 12).
+"""The built-in commands: /start, /settings, /help, and typed only /preferences, /stop, /language (spec section 12).
 
 Always on, answered by Post Office itself, in the person's language. Every
 function here runs inside translation.override(<the person's language>) and
@@ -26,7 +26,7 @@ from .models import BUILT_IN_COMMANDS, MENU_BUILT_INS, BotText, Command
 MENU_DESCRIPTIONS = {
     "start": gettext_lazy("Connect this chat to your subscription"),
     "stop": gettext_lazy("Disconnect this chat"),
-    "preferences": gettext_lazy("What you get, your language, or disconnect"),
+    "settings": gettext_lazy("What you get, your language, or disconnect"),
     "language": gettext_lazy("Change your language"),
     "help": gettext_lazy("See what I can do"),
 }
@@ -34,9 +34,10 @@ MENU_DESCRIPTIONS = {
 # The same, worded for staff on the Commands screen.
 STAFF_DESCRIPTIONS = {
     "start": gettext_lazy("Connects their Telegram to their subscription"),
-    "stop": gettext_lazy("Disconnects their Telegram (not in the menu: a button under /preferences, or typed)"),
-    "preferences": gettext_lazy("Buttons to change what they get, pick a language or disconnect the chat"),
-    "language": gettext_lazy("Lets them change their language (not in the menu: a button under /preferences, or typed)"),
+    "settings": gettext_lazy("Buttons to change what they get, pick a language or disconnect the chat"),
+    "preferences": gettext_lazy("The same as /settings (not in the menu, works typed)"),
+    "stop": gettext_lazy("Disconnects their Telegram (not in the menu: a button under /settings, or typed)"),
+    "language": gettext_lazy("Lets them change their language (not in the menu: a button under /settings, or typed)"),
     "help": gettext_lazy("Lists your commands with their descriptions"),
 }
 
@@ -134,7 +135,8 @@ def is_built_in(name):
 
 def answer(name, *, bot, chat_id, person, link, arguments, sender=None):
     """Run a built-in command. Returns a Reply."""
-    handler = {"start": _start, "stop": _stop, "preferences": _preferences, "language": _language, "help": _help}[name]
+    handler = {"start": _start, "settings": _settings, "preferences": _settings, "stop": _stop, "language": _language,
+               "help": _help}[name]
     return handler(bot=bot, chat_id=chat_id, person=person, link=link, arguments=arguments, sender=sender or {})
 
 
@@ -178,11 +180,11 @@ def _stop(*, bot, chat_id, person, link, arguments, sender):
     return Reply(esc(_("Done. This chat is disconnected and nothing more will arrive here. To connect it again, press /start.")))
 
 
-def _preferences(*, bot, chat_id, person, link, arguments, sender):
+def _settings(*, bot, chat_id, person, link, arguments, sender):
     return preferences_menu(bot, chat_id, person)
 
 
-# --------------------------------------------------------------------------- the /preferences button menu
+# --------------------------------------------------------------------------- the /settings button menu
 #
 # One message whose buttons move between screens: pressing one edits the same
 # message (handler.py), with Back to return. Callback values are "prefs:<screen>".
@@ -191,7 +193,7 @@ PREFS = "prefs:"
 
 
 def preferences_menu(bot, chat_id, person):
-    """The first screen of /preferences."""
+    """The first screen of /settings."""
     language_row = [[_button(_("Change language"), PREFS + "language")]] if Language.objects.count() > 1 else []
     if person is None:
         return Reply(esc(_("This chat is not connected yet. Press /start to connect it.")), buttons=language_row or None)
@@ -203,7 +205,7 @@ def preferences_menu(bot, chat_id, person):
 
 
 def preferences_screen(screen, *, bot, chat_id, person, link):
-    """A screen of the /preferences menu, for a button press. Returns a Reply."""
+    """A screen of the /settings menu, for a button press. Returns a Reply."""
     back = [_button(_("Back"), PREFS + "menu")]
     if screen == "language":
         return Reply(esc(_("Which language would you like?")), buttons=language_buttons() + [back])

@@ -132,7 +132,7 @@ def test_help_lists_commands_in_the_persons_language(bot, taras, telegram_client
     assert chat_id == CHAT
     assert "/shifts - Мої найближчі зміни" in html  # Ukrainian, the person's language
     assert "My upcoming shifts" not in html and "/hidden" not in html
-    assert "/start" in html and "/preferences" in html and "/help" in html
+    assert "/start" in html and "/settings" in html and "/help" in html
     log = CommandLog.objects.get()
     assert (log.command, log.target, log.result, log.person) == ("help", "built_in", "answered", taras)
 
@@ -293,8 +293,8 @@ def _data(buttons):
     return [b.get("callback_data") or b.get("url") for row in buttons for b in row]
 
 
-def test_preferences_opens_a_button_menu(bot, taras, telegram_client):
-    process_update(bot, message("/preferences"))
+def test_settings_opens_a_button_menu(bot, taras, telegram_client):
+    process_update(bot, message("/settings"))
     _chat, html, buttons = telegram_client.sent[-1]
     assert "What would you like to change?" in html
     # https://post.example has a dot, so "Choose what I get" is a link button.
@@ -303,7 +303,7 @@ def test_preferences_opens_a_button_menu(bot, taras, telegram_client):
 
 def test_on_localhost_choose_sends_the_link_in_the_message(bot, taras, telegram_client, settings):
     settings.PUBLIC_URL = "http://localhost:8000"
-    process_update(bot, message("/preferences"))
+    process_update(bot, message("/settings"))
     assert _data(telegram_client.sent[-1][2])[0] == "prefs:link"  # Telegram refuses localhost link buttons
     process_update(bot, callback("prefs:link"))
     assert telegram_client.edits == [(CHAT, 7)]
@@ -333,8 +333,8 @@ def test_disconnect_asks_first(bot, taras, telegram_client):
     assert "not connected yet" in telegram_client.sent[-1][1]
 
 
-def test_preferences_in_an_unknown_chat_offers_only_the_language(bot, telegram_client):
-    process_update(bot, message("/preferences"))
+def test_settings_in_an_unknown_chat_offers_only_the_language(bot, telegram_client):
+    process_update(bot, message("/settings"))
     _chat, html, buttons = telegram_client.sent[-1]
     assert "Press /start" in html and _data(buttons) == ["prefs:language"]
 
@@ -347,10 +347,13 @@ def test_a_screen_telegram_cannot_edit_is_sent_new(bot, taras, telegram_client):
     assert "What would you like to change?" in telegram_client.sent[-1][1]
 
 
-def test_stop_and_language_still_work_typed_but_are_not_in_the_menu(bot, taras, telegram_client):
+def test_preferences_stop_and_language_still_work_typed_but_are_not_in_the_menu(bot, taras, telegram_client):
     process_update(bot, message("/help"))
     help_text = telegram_client.sent[-1][1]
-    assert "/preferences" in help_text and "/stop" not in help_text and "/language" not in help_text
+    assert "/settings" in help_text
+    assert "/preferences" not in help_text and "/stop" not in help_text and "/language" not in help_text
+    process_update(bot, message("/preferences"))
+    assert "What would you like to change?" in telegram_client.sent[-1][1]
     process_update(bot, message("/language"))
     assert "Which language" in telegram_client.sent[-1][1]
     process_update(bot, message("/stop"))
@@ -649,7 +652,7 @@ def test_sync_bot_menu_sets_commands_once_per_language(bot, telegram_client):
     sync_bot_menu(bot)
     assert [code for code, _commands in telegram_client.menus] == [None, "uk", "fr"]  # the default has no code
     by_code = dict(telegram_client.menus)
-    assert [c["command"] for c in by_code["uk"]] == ["start", "preferences", "help", "shifts"]
+    assert [c["command"] for c in by_code["uk"]] == ["start", "settings", "help", "shifts"]
     assert {"command": "shifts", "description": "Мої найближчі зміни"} in by_code["uk"]
     assert {"command": "shifts", "description": "My upcoming shifts"} in by_code[None]
     assert {"command": "shifts", "description": "My upcoming shifts"} in by_code["fr"]  # falls back to the default
