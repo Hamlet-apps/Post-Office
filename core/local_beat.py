@@ -2,9 +2,11 @@
 
 With Redis, Celery beat runs CELERY_BEAT_SCHEDULE: retries of emails that failed for a
 moment, scheduled campaigns, bounce checks. Without it there is no beat, so those
-would wait forever. LocalBeatMiddleware starts one daemon thread per process on the
-first request, which runs the same schedule in-process. It never starts when
-REDIS_URL is set, nor when LOCAL_BEAT is off (the tests turn it off).
+would wait forever. One daemon thread per server process runs the same schedule
+in-process: postoffice/wsgi.py starts it when the server starts (runserver and
+gunicorn both load it), and LocalBeatMiddleware on the first request in case it was
+not. It never starts when REDIS_URL is set, nor when LOCAL_BEAT is off (the tests
+turn it off), and management commands such as migrate never load wsgi.py.
 """
 import importlib
 import logging

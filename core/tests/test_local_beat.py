@@ -27,3 +27,13 @@ def test_it_runs_the_beat_schedule_and_only_without_redis(settings):
     settings.REDIS_URL = ""
     settings.LOCAL_BEAT = False
     assert not local_beat.enabled()  # the tests
+
+
+def test_the_server_starts_the_timer_without_waiting_for_a_page(settings):
+    import importlib
+
+    import postoffice.wsgi
+
+    with mock.patch("core.local_beat.start") as start:
+        importlib.reload(postoffice.wsgi)
+    start.assert_called_once_with()
