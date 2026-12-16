@@ -1,4 +1,4 @@
-"""The built-in commands: /start, /settings, /help, and typed only /preferences, /stop, /language (spec section 12).
+"""The built-in commands: /start, /settings, /help (spec section 12).
 
 Always on, answered by Post Office itself, in the person's language. Every
 function here runs inside translation.override(<the person's language>) and
@@ -20,14 +20,12 @@ from core.models import Language, tr
 from people import services, tokens
 from people.models import List, Subscription
 
-from .models import BUILT_IN_COMMANDS, MENU_BUILT_INS, BotText, Command
+from .models import BUILT_IN_COMMANDS, BotText, Command
 
 # What each built-in does, for Telegram's menu and /help (readers see these).
 MENU_DESCRIPTIONS = {
     "start": gettext_lazy("Connect this chat to your subscription"),
-    "stop": gettext_lazy("Disconnect this chat"),
     "settings": gettext_lazy("What you get, your language, or disconnect"),
-    "language": gettext_lazy("Change your language"),
     "help": gettext_lazy("See what I can do"),
 }
 
@@ -35,9 +33,6 @@ MENU_DESCRIPTIONS = {
 STAFF_DESCRIPTIONS = {
     "start": gettext_lazy("Connects their Telegram to their subscription"),
     "settings": gettext_lazy("Buttons to change what they get, pick a language or disconnect the chat"),
-    "preferences": gettext_lazy("The same as /settings (not in the menu, works typed)"),
-    "stop": gettext_lazy("Disconnects their Telegram (not in the menu: a button under /settings, or typed)"),
-    "language": gettext_lazy("Lets them change their language (not in the menu: a button under /settings, or typed)"),
     "help": gettext_lazy("Lists your commands with their descriptions"),
 }
 
@@ -83,7 +78,7 @@ def _chat_language_key(bot, chat_id):
 
 
 def chat_language(bot, chat_id, person=None):
-    """The language to answer in: the person's, else what this chat picked with /language, else the default."""
+    """The language to answer in: the person's, else what this chat picked under /settings, else the default."""
     if person is not None:
         return person.language_code
     code = cache.get(_chat_language_key(bot, chat_id))
@@ -121,7 +116,7 @@ def menu(bot, code):
 
     Call inside translation.override(code).
     """
-    items = [(name, str(MENU_DESCRIPTIONS[name])) for name in MENU_BUILT_INS]
+    items = [(name, str(MENU_DESCRIPTIONS[name])) for name in BUILT_IN_COMMANDS]
     for command in Command.objects.filter(bot=bot, enabled=True):
         items.append((command.name, tr(command.descriptions, code) or f"/{command.name}"))
     return items
@@ -135,8 +130,7 @@ def is_built_in(name):
 
 def answer(name, *, bot, chat_id, person, link, arguments, sender=None):
     """Run a built-in command. Returns a Reply."""
-    handler = {"start": _start, "settings": _settings, "preferences": _settings, "stop": _stop, "language": _language,
-               "help": _help}[name]
+    handler = {"start": _start, "settings": _settings, "help": _help}[name]
     return handler(bot=bot, chat_id=chat_id, person=person, link=link, arguments=arguments, sender=sender or {})
 
 
@@ -155,7 +149,7 @@ def _start(*, bot, chat_id, person, link, arguments, sender):
         return Reply(say(hello + " " + _("Messages you signed up for will arrive here. Choose what you get: %(url)s"),
                          tokens.preferences_url(named)))
     if person is not None:
-        # /start again (for example after /stop) restores nothing by itself: it shows the preferences link.
+        # /start in a connected chat: clears a block (they unblocked the bot) and shows the preferences link.
         if link is not None and link.blocked_at is not None:
             link.blocked_at = None
             link.save(update_fields=["blocked_at", "updated_at"])
@@ -166,59 +160,56 @@ def _start(*, bot, chat_id, person, link, arguments, sender):
     return Reply(html_text, buttons=buttons)
 
 
-def _stop(*, bot, chat_id, person, link, arguments, sender):
+def disconnect(bot, chat_id, person, link):
     """Disconnect this chat from the person: nothing more arrives here until they connect again.
 
     Their subscriptions are left as they are, so connecting again (from the
     preferences page) brings back what they had chosen.
     """
-    if link is None:
-        return Reply(esc(_("This chat is not connected, so there is nothing to stop.")))
-    if person is not None:
-        remember_chat_language(bot, chat_id, person.language_code)  # keep answering in their language
+    remember_chat_language(bot, chat_id, person.language_code)  # keep answering in their language
     link.delete()
     return Reply(esc(_("Done. This chat is disconnected and nothing more will arrive here. To connect it again, press /start.")))
 
 
 def _settings(*, bot, chat_id, person, link, arguments, sender):
-    return preferences_menu(bot, chat_id, person)
+    return settings_menu(bot, chat_id, person)
 
 
 # --------------------------------------------------------------------------- the /settings button menu
 #
 # One message whose buttons move between screens: pressing one edits the same
-# message (handler.py), with Back to return. Callback values are "prefs:<screen>".
+# message (handler.py), with Back to return. Callback values are "settings:<screen>".
 
-PREFS = "prefs:"
+SETTINGS = "settings:"
 
 
-def preferences_menu(bot, chat_id, person):
+def settings_menu(bot, chat_id, person):
     """The first screen of /settings."""
-    language_row = [[_button(_("Change language"), PREFS + "language")]] if Language.objects.count() > 1 else []
+    language_row = [[_button(_("Change language"), SETTINGS + "language")]] if Language.objects.count() > 1 else []
     if person is None:
         return Reply(esc(_("This chat is not connected yet. Press /start to connect it.")), buttons=language_row or None)
     url = tokens.preferences_url(person)
     choose = ({"text": _("Choose what I get"), "url": url} if button_url_ok(url)
-              else _button(_("Choose what I get"), PREFS + "link"))
-    buttons = [[choose]] + language_row + [[_button(_("Disconnect this chat"), PREFS + "stop")]]
+              else _button(_("Choose what I get"), SETTINGS + "link"))
+    buttons = [[choose]] + language_row + [[_button(_("Disconnect this chat"), SETTINGS + "stop")]]
     return Reply(esc(_("What would you like to change?")), buttons=buttons)
 
 
-def preferences_screen(screen, *, bot, chat_id, person, link):
+def settings_screen(screen, *, bot, chat_id, person, link):
     """A screen of the /settings menu, for a button press. Returns a Reply."""
-    back = [_button(_("Back"), PREFS + "menu")]
+    back = [_button(_("Back"), SETTINGS + "menu")]
     if screen == "language":
         return Reply(esc(_("Which language would you like?")), buttons=language_buttons() + [back])
     if person is None:  # disconnected since the menu was sent
-        return preferences_menu(bot, chat_id, None)
+        return settings_menu(bot, chat_id, None)
     if screen == "link":
         return Reply(say(_("Choose what you get and where: %(url)s"), tokens.preferences_url(person)), buttons=[back])
     if screen == "stop":
         return Reply(esc(_("Disconnect this chat? Nothing more will arrive here until you connect it again.")),
-                     buttons=[[_button(_("Yes, disconnect"), PREFS + "stop_yes")], back])
+                     buttons=[[_button(_("Yes, disconnect"), SETTINGS + "stop_yes")], back])
     if screen == "stop_yes":
-        return _stop(bot=bot, chat_id=chat_id, person=person, link=link, arguments="", sender={})
-    return preferences_menu(bot, chat_id, person)
+        return disconnect(bot, chat_id, person, link)
+    return settings_menu(bot, chat_id, person)
 
 
 def _button(text, data):
@@ -235,10 +226,6 @@ def button_url_ok(url):
     except ValueError:
         return True
     return False
-
-
-def _language(*, bot, chat_id, person, link, arguments, sender):
-    return Reply(esc(_("Which language would you like?")), buttons=language_buttons())
 
 
 def _help(*, bot, chat_id, person, link, arguments, sender):
@@ -264,7 +251,7 @@ def connect(person, bot, chat_id, username=""):
     App lists the person is on get Telegram switched on. Newsletters are never
     switched on without consent: a campaign list is mirrored to Telegram only
     when its email subscription is on and carries a consent record. A Telegram
-    choice the person already made (for example with /stop) is left alone.
+    choice the person already made (for example on the preferences page) is left alone.
     """
     link, _created = TelegramLink.objects.update_or_create(
         bot=bot, chat_id=chat_id, defaults={"person": person, "username": username[:120], "blocked_at": None},

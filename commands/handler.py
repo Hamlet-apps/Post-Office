@@ -217,8 +217,8 @@ def _handle_callback(bot, callback):
     if chat_id is not None and data in (connect.YES, connect.NO):
         _handle_signed_up_button(bot, client, callback, chat_id, data)
         return
-    if chat_id is not None and data.startswith(builtin.PREFS):
-        _handle_settings_button(bot, client, callback, chat_id, data[len(builtin.PREFS):])
+    if chat_id is not None and data.startswith(builtin.SETTINGS):
+        _handle_settings_button(bot, client, callback, chat_id, data[len(builtin.SETTINGS):])
         return
     if chat_id is None or not data.startswith("lang:"):
         _quietly(client.answer_callback, callback.get("id"))
@@ -247,7 +247,7 @@ def _handle_settings_button(bot, client, callback, chat_id, screen):
     link = TelegramLink.objects.filter(bot=bot, chat_id=chat_id).select_related("person", "person__language").first()
     person = link.person if link else None
     with translation.override(builtin.chat_language(bot, chat_id, person)):
-        reply = builtin.preferences_screen(screen, bot=bot, chat_id=chat_id, person=person, link=link)
+        reply = builtin.settings_screen(screen, bot=bot, chat_id=chat_id, person=person, link=link)
     if screen == "stop_yes":
         link = None  # deleted
     _show(bot, chat_id, (callback.get("message") or {}).get("message_id"), reply, link)

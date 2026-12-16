@@ -256,37 +256,29 @@ def test_start_again_clears_a_block_and_shows_preferences(bot, taras, telegram_c
     assert tokens.preferences_url(taras) in telegram_client.sent[-1][1]
 
 
-def test_stop_disconnects_the_chat_and_keeps_subscriptions(bot, taras, telegram_client):
+def test_disconnecting_keeps_subscriptions(bot, taras, telegram_client):
     news = List.objects.create(name={"en": "Newsletter"}, slug="newsletter", kind="campaign")
     consent = services.record_consent(taras, [news], "signup_form", "I agree")
     services.set_subscription(taras, news, "email", True, consent=consent)
     services.set_subscription(taras, news, "telegram", True, consent=consent)
 
-    process_update(bot, message("/stop"))
+    process_update(bot, callback("settings:stop_yes"))
 
     assert not TelegramLink.objects.filter(bot=bot, chat_id=CHAT).exists()
     assert "press /start" in telegram_client.sent[-1][1]
     # Subscriptions are untouched, so connecting again brings back what they chose.
     assert Subscription.objects.get(person=taras, list=news, channel="telegram").state == "on"
     assert Subscription.objects.get(person=taras, list=news, channel="email").state == "on"
-    assert CommandLog.objects.get().person == taras
-    # The chat is now unknown: /start asks whether they signed up, /stop has nothing to do.
+    # The chat is now unknown: /start asks whether they signed up.
     process_update(bot, message("/start"))
     assert "already signed up" in telegram_client.sent[-1][1]
-    process_update(bot, message("/stop"))
-    assert TelegramLink.objects.count() == 0
 
 
-def test_stop_keeps_answering_in_the_persons_language(bot, taras, telegram_client):
+def test_after_disconnecting_the_bot_keeps_the_persons_language(bot, taras, telegram_client):
     make_command(bot)
-    process_update(bot, message("/stop"))
+    process_update(bot, callback("settings:stop_yes"))
     process_update(bot, message("/help"))
     assert "/shifts - Мої найближчі зміни" in telegram_client.sent[-1][1]  # still Ukrainian
-
-
-def test_stop_in_an_unknown_chat_has_nothing_to_stop(bot, telegram_client):
-    process_update(bot, message("/stop"))
-    assert "nothing to stop" in telegram_client.sent[-1][1]
 
 
 def _data(buttons):
@@ -298,22 +290,22 @@ def test_settings_opens_a_button_menu(bot, taras, telegram_client):
     _chat, html, buttons = telegram_client.sent[-1]
     assert "What would you like to change?" in html
     # https://post.example has a dot, so "Choose what I get" is a link button.
-    assert _data(buttons) == [tokens.preferences_url(taras), "prefs:language", "prefs:stop"]
+    assert _data(buttons) == [tokens.preferences_url(taras), "settings:language", "settings:stop"]
 
 
 def test_on_localhost_choose_sends_the_link_in_the_message(bot, taras, telegram_client, settings):
     settings.PUBLIC_URL = "http://localhost:8000"
     process_update(bot, message("/settings"))
-    assert _data(telegram_client.sent[-1][2])[0] == "prefs:link"  # Telegram refuses localhost link buttons
-    process_update(bot, callback("prefs:link"))
+    assert _data(telegram_client.sent[-1][2])[0] == "settings:link"  # Telegram refuses localhost link buttons
+    process_update(bot, callback("settings:link"))
     assert telegram_client.edits == [(CHAT, 7)]
     assert '<a href="http://127.0.0.1:8000/p/' in telegram_client.sent[-1][1]
 
 
 def test_language_screen_has_back_and_saves_in_place(bot, taras, telegram_client):
-    process_update(bot, callback("prefs:language"))
-    assert _data(telegram_client.sent[-1][2]) == ["lang:en", "lang:uk", "lang:fr", "prefs:menu"]
-    process_update(bot, callback("prefs:menu"))
+    process_update(bot, callback("settings:language"))
+    assert _data(telegram_client.sent[-1][2]) == ["lang:en", "lang:uk", "lang:fr", "settings:menu"]
+    process_update(bot, callback("settings:menu"))
     assert "What would you like to change?" in telegram_client.sent[-1][1]
     process_update(bot, callback("lang:fr"))
     taras.refresh_from_db()
@@ -322,53 +314,49 @@ def test_language_screen_has_back_and_saves_in_place(bot, taras, telegram_client
 
 
 def test_disconnect_asks_first(bot, taras, telegram_client):
-    process_update(bot, callback("prefs:stop"))
-    assert _data(telegram_client.sent[-1][2]) == ["prefs:stop_yes", "prefs:menu"]
+    process_update(bot, callback("settings:stop"))
+    assert _data(telegram_client.sent[-1][2]) == ["settings:stop_yes", "settings:menu"]
     assert TelegramLink.objects.filter(chat_id=CHAT).exists()  # nothing happened yet
-    process_update(bot, callback("prefs:stop_yes"))
+    process_update(bot, callback("settings:stop_yes"))
     assert not TelegramLink.objects.filter(chat_id=CHAT).exists()
     assert "press /start" in telegram_client.sent[-1][1] and telegram_client.sent[-1][2] is None
     # An old button pressed after disconnecting: the menu for a chat that is not connected.
-    process_update(bot, callback("prefs:stop_yes"))
+    process_update(bot, callback("settings:stop_yes"))
     assert "not connected yet" in telegram_client.sent[-1][1]
 
 
 def test_settings_in_an_unknown_chat_offers_only_the_language(bot, telegram_client):
     process_update(bot, message("/settings"))
     _chat, html, buttons = telegram_client.sent[-1]
-    assert "Press /start" in html and _data(buttons) == ["prefs:language"]
+    assert "Press /start" in html and _data(buttons) == ["settings:language"]
 
 
 def test_a_screen_telegram_cannot_edit_is_sent_new(bot, taras, telegram_client):
     from channels.telegram import TelegramError
 
     with mock.patch.object(FakeTelegram, "edit", side_effect=TelegramError(400, "message to edit not found")):
-        process_update(bot, callback("prefs:menu"))
+        process_update(bot, callback("settings:menu"))
     assert "What would you like to change?" in telegram_client.sent[-1][1]
 
 
-def test_preferences_stop_and_language_still_work_typed_but_are_not_in_the_menu(bot, taras, telegram_client):
+def test_the_only_built_ins_are_start_settings_and_help(bot, taras, telegram_client):
     process_update(bot, message("/help"))
-    help_text = telegram_client.sent[-1][1]
-    assert "/settings" in help_text
-    assert "/preferences" not in help_text and "/stop" not in help_text and "/language" not in help_text
-    process_update(bot, message("/preferences"))
-    assert "What would you like to change?" in telegram_client.sent[-1][1]
-    process_update(bot, message("/language"))
-    assert "Which language" in telegram_client.sent[-1][1]
-    process_update(bot, message("/stop"))
-    assert not TelegramLink.objects.exists()
+    assert "/start" in telegram_client.sent[-1][1] and "/settings" in telegram_client.sent[-1][1]
+    for old in ("/stop", "/language", "/preferences"):
+        process_update(bot, message(old))
+        assert "I do not know that one" in telegram_client.sent[-1][1]
+    assert TelegramLink.objects.exists()
 
 
 def test_links_in_replies_are_clickable(bot, taras, telegram_client):
-    process_update(bot, callback("prefs:link"))
+    process_update(bot, callback("settings:link"))
     url = tokens.preferences_url(taras)
     assert f'<a href="{url}">{url}</a>' in telegram_client.sent[-1][1]
 
 
 def test_localhost_links_are_sent_as_127_0_0_1_which_telegram_accepts(bot, taras, telegram_client, settings):
     settings.PUBLIC_URL = "http://localhost:8000"
-    process_update(bot, callback("prefs:link"))
+    process_update(bot, callback("settings:link"))
     html = telegram_client.sent[-1][1]
     assert '<a href="http://127.0.0.1:8000/p/' in html and "localhost" not in html
 
@@ -378,17 +366,6 @@ def test_a_name_with_a_percent_sign_does_not_break_the_reply(bot, telegram_clien
     process_update(bot, message(f"/start {tokens.connect_token(person)}"))
     html = telegram_client.sent[-1][1]
     assert "100% Olena &lt;b&gt;" in html and '<a href="https://post.example/p/' in html
-
-
-def test_language_shows_buttons_and_saves_the_choice(bot, taras, telegram_client):
-    process_update(bot, message("/language"))
-    buttons = [b for row in telegram_client.sent[-1][2] for b in row]
-    assert [b["callback_data"] for b in buttons] == ["lang:en", "lang:uk", "lang:fr"]
-    process_update(bot, {"update_id": 2, "callback_query": {
-        "id": "cb1", "data": "lang:fr", "from": {"id": CHAT}, "message": {"message_id": 6, "chat": {"id": CHAT}}}})
-    taras.refresh_from_db()
-    assert taras.language.code == "fr"
-    assert telegram_client.callbacks[-1][0] == "cb1" and "Français" in telegram_client.sent[-1][1]
 
 
 # --------------------------------------------------------------------------- passing commands on

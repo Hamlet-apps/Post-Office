@@ -4,9 +4,8 @@ from django.db import models
 
 from core.models import PublicIdMixin, TimeStamped
 
-BUILT_IN_COMMANDS = ["start", "settings", "help", "preferences", "stop", "language"]  # names commands cannot take
-# Shown in the bot's menu (Telegram's own convention: /start, /settings, /help). The others still work typed.
-MENU_BUILT_INS = ["start", "settings", "help"]
+# The built-ins, in menu order (Telegram's own convention). Commands cannot take these names.
+BUILT_IN_COMMANDS = ["start", "settings", "help"]
 
 
 def _token():

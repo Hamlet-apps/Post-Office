@@ -561,12 +561,6 @@ Built-in commands (always on, answered by Post Office, translated)
 
 | /help | Lists the menu's commands with their descriptions in the person's language |
 
-| /preferences | Not in the menu, still works typed: the same as /settings |
-
-| /stop | Not in the menu, still works typed: disconnects this chat from the person; nothing more arrives here until they connect again |
-
-| /language | Not in the menu, still works typed: shows the organization's languages as buttons and saves the choice |
-
 When a bot is added or its token changes, and after any change to commands, call Telegram's setMyCommands once per language so the bot's menu matches. First clear the menus set for all private chats, all group chats and all chat administrators (deleteMyCommands), which Telegram would otherwise show instead.
 
 A command's settings

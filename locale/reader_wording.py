@@ -144,7 +144,6 @@ WORDING = {
     # --- the bot's own replies
     "Connect this chat to your subscription": ("Під’єднати цей чат до вашої підписки", "Relier cette conversation à votre abonnement"),
     "Disconnect this chat": ("Від’єднати цей чат", "Délier cette conversation"),
-    "Change your language": ("Змінити мову", "Changer de langue"),
     "See what I can do": ("Подивитися, що я вмію", "Voir ce que je sais faire"),
     "Sorry, I do not know that one. Type /help to see what I can do.":
         ("Вибачте, я не знаю такої команди. Надішліть /help, щоб побачити, що я вмію.",
@@ -161,8 +160,6 @@ WORDING = {
          "Les messages auxquels vous êtes inscrit arriveront ici. Choisissez ce que vous recevez : %(url)s"),
     "You are already connected. Choose what you get here: %(url)s":
         ("Вас уже під’єднано. Оберіть, що отримувати, тут: %(url)s", "Vous êtes déjà relié. Choisissez ce que vous recevez ici : %(url)s"),
-    "This chat is not connected, so there is nothing to stop.":
-        ("Цей чат не під’єднано, тож зупиняти нічого.", "Cette conversation n’est pas reliée, il n’y a donc rien à arrêter."),
     "Choose what you get and where: %(url)s":
         ("Оберіть, що й де отримувати: %(url)s", "Choisissez ce que vous recevez et où : %(url)s"),
     "To keep your account safe, we sent the link that connects Telegram to your email address. Open the email from us and press Connect Telegram.":
