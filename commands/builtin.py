@@ -1,4 +1,4 @@
-"""The built-in commands: /start, /stop, /language, /help (spec section 12).
+"""The built-in commands: /start, /stop, /preferences, /language, /help (spec section 12).
 
 Always on, answered by Post Office itself, in the person's language. Every
 function here runs inside translation.override(<the person's language>) and
@@ -22,7 +22,8 @@ from .models import BUILT_IN_COMMANDS, BotText, Command
 # What each built-in does, for Telegram's menu and /help (readers see these).
 MENU_DESCRIPTIONS = {
     "start": gettext_lazy("Connect this chat to your subscription"),
-    "stop": gettext_lazy("Stop newsletters here"),
+    "stop": gettext_lazy("Disconnect this chat"),
+    "preferences": gettext_lazy("Choose what you get"),
     "language": gettext_lazy("Change your language"),
     "help": gettext_lazy("See what I can do"),
 }
@@ -30,7 +31,8 @@ MENU_DESCRIPTIONS = {
 # The same, worded for staff on the Commands screen.
 STAFF_DESCRIPTIONS = {
     "start": gettext_lazy("Connects their Telegram to their subscription"),
-    "stop": gettext_lazy("Stops newsletters on Telegram"),
+    "stop": gettext_lazy("Disconnects their Telegram: nothing more arrives in that chat"),
+    "preferences": gettext_lazy("Sends them the link to their preferences page"),
     "language": gettext_lazy("Lets them change their language"),
     "help": gettext_lazy("Lists your commands with their descriptions"),
 }
@@ -112,7 +114,7 @@ def is_built_in(name):
 
 def answer(name, *, bot, chat_id, person, link, arguments, sender=None):
     """Run a built-in command. Returns a Reply."""
-    handler = {"start": _start, "stop": _stop, "language": _language, "help": _help}[name]
+    handler = {"start": _start, "stop": _stop, "preferences": _preferences, "language": _language, "help": _help}[name]
     return handler(bot=bot, chat_id=chat_id, person=person, link=link, arguments=arguments, sender=sender or {})
 
 
@@ -132,17 +134,29 @@ def _start(*, bot, chat_id, person, link, arguments, sender):
         if link is not None and link.blocked_at is not None:
             link.blocked_at = None
             link.save(update_fields=["blocked_at", "updated_at"])
-        return Reply(esc(_("You are already connected. Choose what you get here: %(url)s")
-                         % {"url": tokens.preferences_url(person)}))
+        return Reply(esc(_("You are already connected. Choose what you get here: %(url)s") % {"url": tokens.preferences_url(person)}))
     return Reply(esc(_("Welcome. To get messages here, sign up first: %(url)s") % {"url": signup_url()}))
 
 
 def _stop(*, bot, chat_id, person, link, arguments, sender):
-    if person is None:
+    """Disconnect this chat from the person: nothing more arrives here until they connect again.
+
+    Their subscriptions are left as they are, so connecting again (from the
+    preferences page) brings back what they had chosen.
+    """
+    if link is None:
         return Reply(esc(_("This chat is not connected, so there is nothing to stop.")))
-    services.unsubscribe_all_news(person, channel="telegram")
-    return Reply(esc(_("Done. You will not get newsletters here any more. Messages about things you signed up for still arrive. "
-                       "Change your mind any time: %(url)s") % {"url": tokens.preferences_url(person)}))
+    if person is not None:
+        remember_chat_language(bot, chat_id, person.language_code)  # keep answering in their language
+    link.delete()
+    return Reply(esc(_("Done. This chat is disconnected and nothing more will arrive here. "
+                       "To connect again, use the Telegram link on your preferences page, or sign up here: %(url)s") % {"url": signup_url()}))
+
+
+def _preferences(*, bot, chat_id, person, link, arguments, sender):
+    if person is None:
+        return Reply(esc(_("This chat is not connected yet. To get messages here, sign up first: %(url)s") % {"url": signup_url()}))
+    return Reply(esc(_("Choose what you get and where: %(url)s") % {"url": tokens.preferences_url(person)}))
 
 
 def _language(*, bot, chat_id, person, link, arguments, sender):

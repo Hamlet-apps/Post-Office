@@ -117,6 +117,26 @@ def test_adding_a_bot_checks_the_token_and_reads_the_username(org, settings):
     assert "@MapleGroveBot" in html and "123:abc" not in html
 
 
+def test_adding_a_bot_fills_its_menu_in_telegram(org):
+    client = _client()
+    with mock.patch("channels.telegram.TelegramClient") as tg:
+        tg.return_value.get_me.return_value = {"id": 1, "first_name": "Maple Grove", "username": "MapleGroveBot"}
+        response = client.post("/channels/telegram/add/", {"token": "123:abc"})
+    assert response.status_code == 302
+    menu = tg.return_value.set_my_commands.call_args_list[0].args[0]
+    assert [c["command"] for c in menu] == ["start", "stop", "preferences", "language", "help"]
+
+
+def test_a_menu_telegram_refuses_does_not_stop_the_bot_being_added(org):
+    client = _client()
+    with mock.patch("channels.telegram.TelegramClient") as tg:
+        tg.return_value.get_me.return_value = {"id": 1, "first_name": "Maple Grove", "username": "MapleGroveBot"}
+        tg.return_value.set_my_commands.side_effect = TelegramError(429, "Too Many Requests")
+        response = client.post("/channels/telegram/add/", {"token": "123:abc"}, follow=True)
+    assert TelegramBot.objects.count() == 1
+    assert "menu in Telegram could not be filled in" in response.content.decode()
+
+
 def test_telegram_webhook_checks_the_secret_and_hands_the_update_over(org):
     bot = h.make_bot()
     update = {"update_id": 77, "message": {"text": "/help", "chat": {"id": 5}}}

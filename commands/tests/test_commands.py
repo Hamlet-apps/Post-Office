@@ -167,26 +167,47 @@ def test_start_again_clears_a_block_and_shows_preferences(bot, taras, telegram_c
     assert tokens.preferences_url(taras) in telegram_client.sent[-1][1]
 
 
-def test_stop_turns_off_telegram_newsletters_only(bot, taras, telegram_client):
+def test_stop_disconnects_the_chat_and_keeps_subscriptions(bot, taras, telegram_client):
     news = List.objects.create(name={"en": "Newsletter"}, slug="newsletter", kind="campaign")
-    app_list = List.objects.create(name={"en": "Volunteers"}, slug="volunteers", kind="app")
     consent = services.record_consent(taras, [news], "signup_form", "I agree")
     services.set_subscription(taras, news, "email", True, consent=consent)
     services.set_subscription(taras, news, "telegram", True, consent=consent)
-    services.set_subscription(taras, app_list, "telegram", True)
 
     process_update(bot, message("/stop"))
 
-    def state(lst, channel):
-        return Subscription.objects.get(person=taras, list=lst, channel=channel).state
-
-    assert state(news, "telegram") == "off"
-    assert state(news, "email") == "on"  # email is untouched
-    assert state(app_list, "telegram") == "on"  # service messages still arrive
-    # /start after /stop restores nothing by itself: it shows the preferences link.
+    assert not TelegramLink.objects.filter(bot=bot, chat_id=CHAT).exists()
+    assert "https://post.example/join" in telegram_client.sent[-1][1]
+    # Subscriptions are untouched, so connecting again brings back what they chose.
+    assert Subscription.objects.get(person=taras, list=news, channel="telegram").state == "on"
+    assert Subscription.objects.get(person=taras, list=news, channel="email").state == "on"
+    assert CommandLog.objects.get().person == taras
+    # The chat is now unknown: /start offers the signup form, /stop has nothing to do.
     process_update(bot, message("/start"))
-    assert state(news, "telegram") == "off"
+    assert "https://post.example/join" in telegram_client.sent[-1][1]
+    process_update(bot, message("/stop"))
+    assert TelegramLink.objects.count() == 0
+
+
+def test_stop_keeps_answering_in_the_persons_language(bot, taras, telegram_client):
+    make_command(bot)
+    process_update(bot, message("/stop"))
+    process_update(bot, message("/help"))
+    assert "/shifts - Мої найближчі зміни" in telegram_client.sent[-1][1]  # still Ukrainian
+
+
+def test_stop_in_an_unknown_chat_has_nothing_to_stop(bot, telegram_client):
+    process_update(bot, message("/stop"))
+    assert "nothing to stop" in telegram_client.sent[-1][1]
+
+
+def test_preferences_sends_the_preferences_link(bot, taras, telegram_client):
+    process_update(bot, message("/preferences"))
     assert tokens.preferences_url(taras) in telegram_client.sent[-1][1]
+
+
+def test_preferences_in_an_unknown_chat_offers_the_signup_form(bot, telegram_client):
+    process_update(bot, message("/preferences"))
+    assert "https://post.example/join" in telegram_client.sent[-1][1]
 
 
 def test_language_shows_buttons_and_saves_the_choice(bot, taras, telegram_client):
@@ -436,7 +457,7 @@ def test_sync_bot_menu_sets_commands_once_per_language(bot, telegram_client):
     sync_bot_menu(bot)
     assert [code for code, _commands in telegram_client.menus] == [None, "uk", "fr"]  # the default has no code
     by_code = dict(telegram_client.menus)
-    assert [c["command"] for c in by_code["uk"]] == ["start", "stop", "language", "help", "shifts"]
+    assert [c["command"] for c in by_code["uk"]] == ["start", "stop", "preferences", "language", "help", "shifts"]
     assert {"command": "shifts", "description": "Мої найближчі зміни"} in by_code["uk"]
     assert {"command": "shifts", "description": "My upcoming shifts"} in by_code[None]
     assert {"command": "shifts", "description": "My upcoming shifts"} in by_code["fr"]  # falls back to the default

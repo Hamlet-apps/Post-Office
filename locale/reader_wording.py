@@ -140,7 +140,8 @@ WORDING = {
         ("Це попередній перегляд. Звідси нічого не надсилається.", "Ceci est un aperçu. Rien ne peut être envoyé d’ici."),
     # --- the bot's own replies
     "Connect this chat to your subscription": ("Під’єднати цей чат до вашої підписки", "Relier cette conversation à votre abonnement"),
-    "Stop newsletters here": ("Зупинити розсилки тут", "Arrêter les infolettres ici"),
+    "Disconnect this chat": ("Від’єднати цей чат", "Délier cette conversation"),
+    "Choose what you get": ("Обрати, що отримувати", "Choisir ce que vous recevez"),
     "Change your language": ("Змінити мову", "Changer de langue"),
     "See what I can do": ("Подивитися, що я вмію", "Voir ce que je sais faire"),
     "Sorry, I do not know that one. Type /help to see what I can do.":
@@ -163,9 +164,14 @@ WORDING = {
          "Bienvenue. Pour recevoir des messages ici, inscrivez-vous d’abord : %(url)s"),
     "This chat is not connected, so there is nothing to stop.":
         ("Цей чат не під’єднано, тож зупиняти нічого.", "Cette conversation n’est pas reliée, il n’y a donc rien à arrêter."),
-    "Done. You will not get newsletters here any more. Messages about things you signed up for still arrive. Change your mind any time: %(url)s":
-        ("Готово. Розсилки сюди більше не надходитимуть. Повідомлення про те, на що ви записалися, надходитимуть і далі. Передумати можна будь-коли: %(url)s",
-         "C’est fait. Vous ne recevrez plus d’infolettres ici. Les messages liés à vos inscriptions continueront d’arriver. Changez d’avis à tout moment : %(url)s"),
+    "Done. This chat is disconnected and nothing more will arrive here. To connect again, use the Telegram link on your preferences page, or sign up here: %(url)s":
+        ("Готово. Цей чат від’єднано, і сюди більше нічого не надходитиме. Щоб під’єднатися знову, скористайтеся посиланням на Telegram на сторінці налаштувань або підпишіться тут: %(url)s",
+         "C’est fait. Cette conversation est déliée et plus rien n’arrivera ici. Pour la relier de nouveau, utilisez le lien Telegram de votre page de préférences, ou inscrivez-vous ici : %(url)s"),
+    "This chat is not connected yet. To get messages here, sign up first: %(url)s":
+        ("Цей чат ще не під’єднано. Щоб отримувати повідомлення тут, спершу підпишіться: %(url)s",
+         "Cette conversation n’est pas encore reliée. Pour recevoir des messages ici, inscrivez-vous d’abord : %(url)s"),
+    "Choose what you get and where: %(url)s":
+        ("Оберіть, що й де отримувати: %(url)s", "Choisissez ce que vous recevez et où : %(url)s"),
     "Which language would you like?": ("Якою мовою вам писати?", "Quelle langue préférez-vous ?"),
     "Here is what I can do:": ("Ось що я вмію:", "Voici ce que je sais faire :"),
     "That is a lot of commands. Please wait a minute and try again.":

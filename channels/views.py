@@ -284,6 +284,18 @@ def _register_webhook(request, bot):
                        % {"error": error.description})
 
 
+def _sync_menu(request, bot):
+    """Fill the bot's menu in Telegram with the built-in and enabled commands. A failure is a notice."""
+    from commands.handler import sync_bot_menu  # commands depends on channels, not the other way round
+
+    try:
+        sync_bot_menu(bot)
+    except telegram.TelegramError as error:
+        messages.error(request, _("The bot is saved, but its menu in Telegram could not be filled in (%(error)s). "
+                                  "It will be tried again the next time you change a command.")
+                       % {"error": error.for_staff()})
+
+
 @role_required("owner")
 @require_POST
 def bot_add(request):
@@ -303,6 +315,7 @@ def bot_add(request):
     bot.token = token
     bot.save()
     _register_webhook(request, bot)
+    _sync_menu(request, bot)
     messages.success(request, _("@%(username)s is connected.") % {"username": username})
     return _back()
 
@@ -330,6 +343,7 @@ def bot_edit(request, public_id):
     bot.save()
     if token:
         _register_webhook(request, bot)
+        _sync_menu(request, bot)
     messages.success(request, _("Saved."))
     return _back()
 

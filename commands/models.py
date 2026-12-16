@@ -4,7 +4,7 @@ from django.db import models
 
 from core.models import PublicIdMixin, TimeStamped
 
-BUILT_IN_COMMANDS = ["start", "stop", "language", "help"]
+BUILT_IN_COMMANDS = ["start", "stop", "preferences", "language", "help"]
 
 
 def _token():

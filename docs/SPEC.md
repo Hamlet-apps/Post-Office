@@ -343,7 +343,7 @@ Newsletters need recorded consent and an unsubscribe link; service messages do n
 
 - Unsubscribe. Every newsletter email footer has "Unsubscribe" (one click, turns that list off for email, then shows the preferences page) and "Manage preferences". The footer also shows the organization's name and mailing address. The footer block cannot be removed in the editor.
 
-- Telegram. /stop turns off every newsletter subscription on Telegram for that bot. /start after /stop restores nothing automatically; it shows the preferences link.
+- Telegram. /stop disconnects the chat from the person: the link to the bot is removed and nothing more arrives there. Their Telegram subscriptions are kept, so connecting again (with the link on the preferences page) brings back what they had chosen.
 
 - Service messages. No unsubscribe link. Footer text says why they are receiving it. People may turn channels off for an app list on the preferences page.
 
@@ -557,13 +557,15 @@ Built-in commands (always on, answered by Post Office, translated)
 
 | /start | With a token: links this chat to the person. Without: sends the signup link |
 
-| /stop | Turns off newsletter subscriptions on Telegram for this bot |
+| /stop | Disconnects this chat from the person; nothing more arrives here until they connect again |
+
+| /preferences | Sends the person's preferences page link (the signup link when the chat is not connected) |
 
 | /language | Shows the organization's languages as buttons and saves the choice |
 
 | /help | Lists enabled commands with their descriptions in the person's language |
 
-After any change to commands, call Telegram's setMyCommands once per language so the bot's menu matches.
+When a bot is added or its token changes, and after any change to commands, call Telegram's setMyCommands once per language so the bot's menu matches.
 
 A command's settings
 

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 18:24+0000\n"
+"POT-Creation-Date: 2026-12-16 07:20+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1440,6 +1440,12 @@ msgid ""
 "(%(error)s)."
 msgstr ""
 
+#, python-format
+msgid ""
+"The bot is saved, but its menu in Telegram could not be filled in "
+"(%(error)s). It will be tried again the next time you change a command."
+msgstr ""
+
 msgid "Paste the token from BotFather."
 msgstr ""
 
@@ -1517,8 +1523,12 @@ msgstr ""
 msgid "Connect this chat to your subscription"
 msgstr "Під’єднати цей чат до вашої підписки"
 
-msgid "Stop newsletters here"
-msgstr "Зупинити розсилки тут"
+msgid "Disconnect this chat"
+msgstr "Від’єднати цей чат"
+
+#| msgid "Choose what you hear about"
+msgid "Choose what you get"
+msgstr "Обрати, що отримувати"
 
 msgid "Change your language"
 msgstr "Змінити мову"
@@ -1529,8 +1539,15 @@ msgstr "Подивитися, що я вмію"
 msgid "Connects their Telegram to their subscription"
 msgstr ""
 
-msgid "Stops newsletters on Telegram"
+msgid "Disconnects their Telegram: nothing more arrives in that chat"
 msgstr ""
+
+#, fuzzy
+#| msgid "They say yes to news in the app or on their preferences page."
+msgid "Sends them the link to their preferences page"
+msgstr ""
+"Людина погоджується на новини в застосунку або на своїй сторінці "
+"налаштувань."
 
 msgid "Lets them change their language"
 msgstr ""
@@ -1580,11 +1597,26 @@ msgstr "Цей чат не під’єднано, тож зупиняти ніч
 
 #, python-format
 msgid ""
-"Done. You will not get newsletters here any more. Messages about things you "
-"signed up for still arrive. Change your mind any time: %(url)s"
+"Done. This chat is disconnected and nothing more will arrive here. To "
+"connect again, use the Telegram link on your preferences page, or sign up "
+"here: %(url)s"
 msgstr ""
-"Готово. Розсилки сюди більше не надходитимуть. Повідомлення про те, на що ви"
-" записалися, надходитимуть і далі. Передумати можна будь-коли: %(url)s"
+"Готово. Цей чат від’єднано, і сюди більше нічого не надходитиме. Щоб "
+"під’єднатися знову, скористайтеся посиланням на Telegram на сторінці "
+"налаштувань або підпишіться тут: %(url)s"
+
+#, python-format
+#| msgid "Welcome. To get messages here, sign up first: %(url)s"
+msgid ""
+"This chat is not connected yet. To get messages here, sign up first: %(url)s"
+msgstr ""
+"Цей чат ще не під’єднано. Щоб отримувати повідомлення тут, спершу "
+"підпишіться: %(url)s"
+
+#, python-format
+#| msgid "You are already connected. Choose what you get here: %(url)s"
+msgid "Choose what you get and where: %(url)s"
+msgstr "Оберіть, що й де отримувати: %(url)s"
 
 msgid "Which language would you like?"
 msgstr "Якою мовою вам писати?"
@@ -5080,6 +5112,17 @@ msgstr ""
 msgid "Part of Hamlet"
 msgstr ""
 
+#~ msgid "Stop newsletters here"
+#~ msgstr "Зупинити розсилки тут"
+
+#, python-format
+#~ msgid ""
+#~ "Done. You will not get newsletters here any more. Messages about things you "
+#~ "signed up for still arrive. Change your mind any time: %(url)s"
+#~ msgstr ""
+#~ "Готово. Розсилки сюди більше не надходитимуть. Повідомлення про те, на що ви"
+#~ " записалися, надходитимуть і далі. Передумати можна будь-коли: %(url)s"
+
 #, fuzzy
 #~ msgid ""
 #~ "App lists are kept by each app, so their boxes cannot be changed here. Push "
@@ -5108,11 +5151,6 @@ msgstr ""
 
 #~ msgid "They turn notifications on and off in the app."
 #~ msgstr "Людина вмикає й вимикає сповіщення в застосунку."
-
-#~ msgid "They say yes to news in the app or on their preferences page."
-#~ msgstr ""
-#~ "Людина погоджується на новини в застосунку або на своїй сторінці "
-#~ "налаштувань."
 
 #, python-format
 #~ msgid "News from %(building)s"
