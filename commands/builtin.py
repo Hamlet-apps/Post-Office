@@ -5,6 +5,7 @@ function here runs inside translation.override(<the person's language>) and
 returns what to send: a Reply (Telegram HTML plus optional inline buttons).
 """
 import html
+import re
 from dataclasses import dataclass
 
 from django.conf import settings
@@ -53,6 +54,23 @@ class Reply:
 
 def esc(value):
     return html.escape(str(value or ""), quote=False)
+
+
+def html_link(url):
+    """A clickable link for Telegram HTML, showing the address itself.
+
+    Telegram only links bare text that looks like a public address, so the link
+    is always explicit. Telegram also refuses links to a host without a dot,
+    such as localhost; those are sent as 127.0.0.1, which it accepts and which
+    reaches the same Post Office on this computer.
+    """
+    url = re.sub(r"^(https?://)localhost(?=[:/]|$)", r"\g<1>127.0.0.1", str(url))
+    return f'<a href="{html.escape(url, quote=True)}">{esc(url)}</a>'
+
+
+def say(text, url):
+    """Escape a translated sentence and put a clickable link where it says %(url)s."""
+    return esc(text).replace("%(url)s", html_link(url))  # not %: the sentence may hold a name with a % in it
 
 
 # --------------------------------------------------------------------------- languages and texts
@@ -123,19 +141,19 @@ def _start(*, bot, chat_id, person, link, arguments, sender):
     if token:
         named = tokens.person_from_connect_token(token)
         if named is None:
-            return Reply(esc(_("This link has already been used or is too old. Open your preferences page to get a new one, "
-                               "or sign up here: %(url)s") % {"url": signup_url()}))
+            return Reply(say(_("This link has already been used or is too old. Open your preferences page to get a new one, "
+                               "or sign up here: %(url)s"), signup_url()))
         connect(named, bot, chat_id, username=sender.get("username") or "")
         hello = (_("You are connected, %(name)s.") % {"name": named.first_name}) if named.first_name else _("You are connected.")
-        return Reply(esc(hello + " " + _("Messages you signed up for will arrive here. Choose what you get: %(url)s")
-                         % {"url": tokens.preferences_url(named)}))
+        return Reply(say(hello + " " + _("Messages you signed up for will arrive here. Choose what you get: %(url)s"),
+                         tokens.preferences_url(named)))
     if person is not None:
         # /start again (for example after /stop) restores nothing by itself: it shows the preferences link.
         if link is not None and link.blocked_at is not None:
             link.blocked_at = None
             link.save(update_fields=["blocked_at", "updated_at"])
-        return Reply(esc(_("You are already connected. Choose what you get here: %(url)s") % {"url": tokens.preferences_url(person)}))
-    return Reply(esc(_("Welcome. To get messages here, sign up first: %(url)s") % {"url": signup_url()}))
+        return Reply(say(_("You are already connected. Choose what you get here: %(url)s"), tokens.preferences_url(person)))
+    return Reply(say(_("Welcome. To get messages here, sign up first: %(url)s"), signup_url()))
 
 
 def _stop(*, bot, chat_id, person, link, arguments, sender):
@@ -149,14 +167,14 @@ def _stop(*, bot, chat_id, person, link, arguments, sender):
     if person is not None:
         remember_chat_language(bot, chat_id, person.language_code)  # keep answering in their language
     link.delete()
-    return Reply(esc(_("Done. This chat is disconnected and nothing more will arrive here. "
-                       "To connect again, use the Telegram link on your preferences page, or sign up here: %(url)s") % {"url": signup_url()}))
+    return Reply(say(_("Done. This chat is disconnected and nothing more will arrive here. "
+                       "To connect again, use the Telegram link on your preferences page, or sign up here: %(url)s"), signup_url()))
 
 
 def _preferences(*, bot, chat_id, person, link, arguments, sender):
     if person is None:
-        return Reply(esc(_("This chat is not connected yet. To get messages here, sign up first: %(url)s") % {"url": signup_url()}))
-    return Reply(esc(_("Choose what you get and where: %(url)s") % {"url": tokens.preferences_url(person)}))
+        return Reply(say(_("This chat is not connected yet. To get messages here, sign up first: %(url)s"), signup_url()))
+    return Reply(say(_("Choose what you get and where: %(url)s"), tokens.preferences_url(person)))
 
 
 def _language(*, bot, chat_id, person, link, arguments, sender):

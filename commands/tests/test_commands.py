@@ -210,6 +210,26 @@ def test_preferences_in_an_unknown_chat_offers_the_signup_form(bot, telegram_cli
     assert "https://post.example/join" in telegram_client.sent[-1][1]
 
 
+def test_links_in_replies_are_clickable(bot, taras, telegram_client):
+    process_update(bot, message("/preferences"))
+    url = tokens.preferences_url(taras)
+    assert f'<a href="{url}">{url}</a>' in telegram_client.sent[-1][1]
+
+
+def test_localhost_links_are_sent_as_127_0_0_1_which_telegram_accepts(bot, taras, telegram_client, settings):
+    settings.PUBLIC_URL = "http://localhost:8000"
+    process_update(bot, message("/preferences"))
+    html = telegram_client.sent[-1][1]
+    assert '<a href="http://127.0.0.1:8000/p/' in html and "localhost" not in html
+
+
+def test_a_name_with_a_percent_sign_does_not_break_the_reply(bot, telegram_client):
+    person = Person.objects.create(email="pct@example.com", first_name="100% Olena <b>")
+    process_update(bot, message(f"/start {tokens.connect_token(person)}"))
+    html = telegram_client.sent[-1][1]
+    assert "100% Olena &lt;b&gt;" in html and '<a href="https://post.example/p/' in html
+
+
 def test_language_shows_buttons_and_saves_the_choice(bot, taras, telegram_client):
     process_update(bot, message("/language"))
     buttons = [b for row in telegram_client.sent[-1][2] for b in row]
