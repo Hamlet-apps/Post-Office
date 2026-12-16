@@ -31,6 +31,10 @@ RATE_LIMIT = 20  # commands per chat per minute
 RATE_WINDOW_SECONDS = 60
 LATE_REPLY_WINDOW = timedelta(hours=24)
 
+# Menus Telegram shows instead of the default one when they are set (by BotFather
+# or another tool). Post Office keeps the bot's menu, so it clears them.
+OVERRIDING_MENU_SCOPES = ("all_private_chats", "all_group_chats", "all_chat_administrators")
+
 
 # --------------------------------------------------------------------------- public
 
@@ -74,12 +78,17 @@ def sync_bot_menu(bot) -> None:
 
     Calls setMyCommands once per organization language, with descriptions in
     that language. The default language is sent without a language code, so it
-    is also what people with any other Telegram language see.
+    is also what people with any other Telegram language see. Menus set for
+    private chats, groups or admins would hide this one, so they are cleared.
     Raises channels.telegram.TelegramError when Telegram refuses.
     """
     client = telegram.TelegramClient(bot)
     default_code = Language.default_code()
     codes = Language.codes() or [default_code]
+    language_codes = [None] + [code.split("-")[0].lower() for code in codes if code != default_code]
+    for scope in OVERRIDING_MENU_SCOPES:
+        for language_code in language_codes:
+            client.delete_my_commands(scope={"type": scope}, language_code=language_code)
     for code in codes:
         with translation.override(code):
             commands = [

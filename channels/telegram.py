@@ -92,6 +92,10 @@ class TelegramClient:
         """commands: [{"command": "help", "description": "..."}]"""
         return self.call("setMyCommands", commands=commands, language_code=language_code)
 
+    def delete_my_commands(self, scope=None, language_code=None):
+        """scope: {"type": "all_private_chats"} and so on; None is the default menu."""
+        return self.call("deleteMyCommands", scope=scope, language_code=language_code)
+
     def set_webhook(self, url, secret_token=None):
         return self.call("setWebhook", url=url, secret_token=secret_token,
                          allowed_updates=["message", "callback_query"])

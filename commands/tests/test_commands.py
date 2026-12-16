@@ -34,6 +34,7 @@ class FakeTelegram:
     sent = []  # (chat_id, html, buttons)
     menus = []  # (language_code, commands)
     callbacks = []
+    cleared = []  # (scope type, language_code)
     fail_with = None
 
     def __init__(self, bot=None, token=None, timeout=15):
@@ -51,6 +52,10 @@ class FakeTelegram:
         FakeTelegram.menus.append((language_code, commands))
         return True
 
+    def delete_my_commands(self, scope=None, language_code=None):
+        FakeTelegram.cleared.append(((scope or {}).get("type"), language_code))
+        return True
+
     def answer_callback(self, callback_query_id, text=None):
         FakeTelegram.callbacks.append((callback_query_id, text))
         return True
@@ -62,6 +67,7 @@ def telegram_client(settings):
     settings.ALLOW_PRIVATE_TARGETS = True  # skips the DNS lookup; the safety tests switch it off
     settings.PUBLIC_URL = "https://post.example"
     FakeTelegram.sent, FakeTelegram.menus, FakeTelegram.callbacks, FakeTelegram.fail_with = [], [], [], None
+    FakeTelegram.cleared = []
     with mock.patch("channels.telegram.TelegramClient", FakeTelegram):
         yield FakeTelegram
 
@@ -481,6 +487,12 @@ def test_sync_bot_menu_sets_commands_once_per_language(bot, telegram_client):
     assert {"command": "shifts", "description": "Мої найближчі зміни"} in by_code["uk"]
     assert {"command": "shifts", "description": "My upcoming shifts"} in by_code[None]
     assert {"command": "shifts", "description": "My upcoming shifts"} in by_code["fr"]  # falls back to the default
+
+
+def test_sync_bot_menu_clears_menus_that_would_hide_it(bot, telegram_client):
+    sync_bot_menu(bot)
+    for scope in ("all_private_chats", "all_group_chats", "all_chat_administrators"):
+        assert [code for s, code in telegram_client.cleared if s == scope] == [None, "uk", "fr"]
 
 
 # --------------------------------------------------------------------------- the Commands screen

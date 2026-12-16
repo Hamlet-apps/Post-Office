@@ -565,7 +565,7 @@ Built-in commands (always on, answered by Post Office, translated)
 
 | /help | Lists enabled commands with their descriptions in the person's language |
 
-When a bot is added or its token changes, and after any change to commands, call Telegram's setMyCommands once per language so the bot's menu matches.
+When a bot is added or its token changes, and after any change to commands, call Telegram's setMyCommands once per language so the bot's menu matches. First clear the menus set for all private chats, all group chats and all chat administrators (deleteMyCommands), which Telegram would otherwise show instead.
 
 A command's settings
 
