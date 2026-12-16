@@ -557,13 +557,13 @@ Built-in commands (always on, answered by Post Office, translated)
 
 | /start | With a token: links this chat to the person. Without, in a chat that is not connected: asks "Have you already signed up for messages from <organization>?" with Yes and No buttons (removed once one is pressed). No sends the signup link. Yes asks for the email address they signed up with; the bot then emails that address a connect link if it knows it, and answers the same either way so it reveals nobody. At most one such email per address every 10 minutes and three per chat an hour; the bot waits 15 minutes for the address, and any command ends the wait. Other plain text is ignored |
 
-| /stop | Disconnects this chat from the person; nothing more arrives here until they connect again |
+| /preferences | One message with buttons, each press editing that same message: Choose what I get (a link button to the preferences page; where Telegram refuses link buttons, such as a localhost address, a button that shows the link instead), Change language (the language buttons and Back), Disconnect this chat (asks to confirm, with Yes, disconnect and Back). In a chat that is not connected: points to /start, with Change language |
 
-| /preferences | Sends the person's preferences page link (points to /start when the chat is not connected) |
+| /help | Lists the menu's commands with their descriptions in the person's language |
 
-| /language | Shows the organization's languages as buttons and saves the choice |
+| /stop | Not in the menu, still works typed: disconnects this chat from the person; nothing more arrives here until they connect again |
 
-| /help | Lists enabled commands with their descriptions in the person's language |
+| /language | Not in the menu, still works typed: shows the organization's languages as buttons and saves the choice |
 
 When a bot is added or its token changes, and after any change to commands, call Telegram's setMyCommands once per language so the bot's menu matches. First clear the menus set for all private chats, all group chats and all chat administrators (deleteMyCommands), which Telegram would otherwise show instead.
 

@@ -4,7 +4,8 @@ from django.db import models
 
 from core.models import PublicIdMixin, TimeStamped
 
-BUILT_IN_COMMANDS = ["start", "stop", "preferences", "language", "help"]
+BUILT_IN_COMMANDS = ["start", "preferences", "help", "stop", "language"]  # names commands cannot take
+MENU_BUILT_INS = ["start", "preferences", "help"]  # shown in the bot's menu; /stop and /language still work typed
 
 
 def _token():

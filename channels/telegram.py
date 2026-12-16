@@ -85,6 +85,11 @@ class TelegramClient:
         return self.call("getUpdates", timeout=timeout + 10, offset=offset,
                          allowed_updates=["message", "callback_query"]) or []
 
+    def edit(self, chat_id, message_id, html, buttons=None):
+        """Replace the text and buttons of a message the bot sent (how a button menu moves between screens)."""
+        return self.call("editMessageText", chat_id=chat_id, message_id=message_id, text=html, parse_mode="HTML",
+                         link_preview_options={"is_disabled": True}, reply_markup={"inline_keyboard": buttons or []})
+
     def remove_buttons(self, chat_id, message_id):
         """Take the inline buttons off a message the bot sent."""
         return self.call("editMessageReplyMarkup", chat_id=chat_id, message_id=message_id,

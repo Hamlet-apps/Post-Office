@@ -124,7 +124,7 @@ def test_adding_a_bot_fills_its_menu_in_telegram(org):
         response = client.post("/channels/telegram/add/", {"token": "123:abc"})
     assert response.status_code == 302
     menu = tg.return_value.set_my_commands.call_args_list[0].args[0]
-    assert [c["command"] for c in menu] == ["start", "stop", "preferences", "language", "help"]
+    assert [c["command"] for c in menu] == ["start", "preferences", "help"]
 
 
 def test_a_menu_telegram_refuses_does_not_stop_the_bot_being_added(org):

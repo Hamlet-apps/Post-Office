@@ -144,7 +144,6 @@ WORDING = {
     # --- the bot's own replies
     "Connect this chat to your subscription": ("Під’єднати цей чат до вашої підписки", "Relier cette conversation à votre abonnement"),
     "Disconnect this chat": ("Від’єднати цей чат", "Délier cette conversation"),
-    "Choose what you get": ("Обрати, що отримувати", "Choisir ce que vous recevez"),
     "Change your language": ("Змінити мову", "Changer de langue"),
     "See what I can do": ("Подивитися, що я вмію", "Voir ce que je sais faire"),
     "Sorry, I do not know that one. Type /help to see what I can do.":
@@ -200,6 +199,16 @@ WORDING = {
          "Quelqu’un, probablement vous, a demandé à notre robot Telegram d’envoyer des messages dans la conversation d’où il écrivait. Ouvrez ce courriel là où vous utilisez Telegram et appuyez sur le bouton pour la relier."),
     "If this was not you, ignore this email and nothing will be connected.":
         ("Якщо це були не ви, проігноруйте цей лист, і нічого не буде під’єднано.", "Si ce n’était pas vous, ignorez ce courriel et rien ne sera relié."),
+    "What you get, your language, or disconnect":
+        ("Що отримувати, мова або від’єднання", "Ce que vous recevez, votre langue, ou délier"),
+    "What would you like to change?": ("Що ви хочете змінити?", "Que souhaitez-vous changer ?"),
+    "Choose what I get": ("Обрати, що отримувати", "Choisir ce que je reçois"),
+    "Change language": ("Змінити мову", "Changer de langue"),
+    "Back": ("Назад", "Retour"),
+    "Disconnect this chat? Nothing more will arrive here until you connect it again.":
+        ("Від’єднати цей чат? Сюди нічого не надходитиме, доки ви не під’єднаєте його знову.",
+         "Délier cette conversation ? Plus rien n’arrivera ici tant que vous ne la relierez pas."),
+    "Yes, disconnect": ("Так, від’єднати", "Oui, délier"),
     "Which language would you like?": ("Якою мовою вам писати?", "Quelle langue préférez-vous ?"),
     "Here is what I can do:": ("Ось що я вмію:", "Voici ce que je sais faire :"),
     "That is a lot of commands. Please wait a minute and try again.":

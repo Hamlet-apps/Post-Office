@@ -217,6 +217,9 @@ def _handle_callback(bot, callback):
     if chat_id is not None and data in (connect.YES, connect.NO):
         _handle_signed_up_button(bot, client, callback, chat_id, data)
         return
+    if chat_id is not None and data.startswith(builtin.PREFS):
+        _handle_preferences_button(bot, client, callback, chat_id, data[len(builtin.PREFS):])
+        return
     if chat_id is None or not data.startswith("lang:"):
         _quietly(client.answer_callback, callback.get("id"))
         return
@@ -235,7 +238,31 @@ def _handle_callback(bot, callback):
     with translation.override(language.code):
         saved = _("Saved. I will write to you in %(language)s.") % {"language": language.name}
     _quietly(client.answer_callback, callback.get("id"), saved)
-    _send(bot, chat_id, builtin.esc(saved), link)
+    _show(bot, chat_id, (callback.get("message") or {}).get("message_id"), builtin.Reply(builtin.esc(saved)), link)
+
+
+def _handle_preferences_button(bot, client, callback, chat_id, screen):
+    """A button in the /preferences menu: show the screen it leads to in the same message."""
+    _quietly(client.answer_callback, callback.get("id"))
+    link = TelegramLink.objects.filter(bot=bot, chat_id=chat_id).select_related("person", "person__language").first()
+    person = link.person if link else None
+    with translation.override(builtin.chat_language(bot, chat_id, person)):
+        reply = builtin.preferences_screen(screen, bot=bot, chat_id=chat_id, person=person, link=link)
+    if screen == "stop_yes":
+        link = None  # deleted
+    _show(bot, chat_id, (callback.get("message") or {}).get("message_id"), reply, link)
+
+
+def _show(bot, chat_id, message_id, reply, link=None):
+    """Put a reply in place of the message a button was pressed on; send it new when that is not possible."""
+    if message_id is not None:
+        try:
+            telegram.TelegramClient(bot).edit(chat_id, message_id, reply.html, reply.buttons)
+            return
+        except telegram.TelegramError as exc:
+            if "not modified" in exc.description.lower():
+                return  # the same screen again (Back pressed twice)
+    _send(bot, chat_id, reply.html, link, buttons=reply.buttons)
 
 
 def _handle_signed_up_button(bot, client, callback, chat_id, data):

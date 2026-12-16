@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 21:25+0000\n"
+"POT-Creation-Date: 2026-12-16 22:44+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1526,8 +1526,8 @@ msgstr "Під’єднати цей чат до вашої підписки"
 msgid "Disconnect this chat"
 msgstr "Від’єднати цей чат"
 
-msgid "Choose what you get"
-msgstr "Обрати, що отримувати"
+msgid "What you get, your language, or disconnect"
+msgstr "Що отримувати, мова або від’єднання"
 
 msgid "Change your language"
 msgstr "Змінити мову"
@@ -1538,17 +1538,18 @@ msgstr "Подивитися, що я вмію"
 msgid "Connects their Telegram to their subscription"
 msgstr ""
 
-msgid "Disconnects their Telegram: nothing more arrives in that chat"
+msgid ""
+"Disconnects their Telegram (not in the menu: a button under /preferences, or"
+" typed)"
 msgstr ""
 
-#, fuzzy
-#| msgid "They say yes to news in the app or on their preferences page."
-msgid "Sends them the link to their preferences page"
+msgid ""
+"Buttons to change what they get, pick a language or disconnect the chat"
 msgstr ""
-"Людина погоджується на новини в застосунку або на своїй сторінці "
-"налаштувань."
 
-msgid "Lets them change their language"
+msgid ""
+"Lets them change their language (not in the menu: a button under "
+"/preferences, or typed)"
 msgstr ""
 
 msgid "Lists your commands with their descriptions"
@@ -1598,10 +1599,6 @@ msgstr "Вас уже під’єднано. Оберіть, що отримув
 msgid "This chat is not connected, so there is nothing to stop."
 msgstr "Цей чат не під’єднано, тож зупиняти нічого."
 
-#| msgid ""
-#| "Done. This chat is disconnected and nothing more will arrive here. To "
-#| "connect again, use the Telegram link on your preferences page, or sign up "
-#| "here: %(url)s"
 msgid ""
 "Done. This chat is disconnected and nothing more will arrive here. To "
 "connect it again, press /start."
@@ -1609,18 +1606,44 @@ msgstr ""
 "Готово. Цей чат від’єднано, і сюди більше нічого не надходитиме. Щоб "
 "під’єднати його знову, натисніть /start."
 
-#| msgid ""
-#| "This one is for people who are connected. Press /start to connect, then try "
-#| "again."
+#| msgid "Change your language"
+msgid "Change language"
+msgstr "Змінити мову"
+
 msgid "This chat is not connected yet. Press /start to connect it."
 msgstr "Цей чат ще не під’єднано. Натисніть /start, щоб під’єднати його."
+
+#| msgid "Choose what you get"
+msgid "Choose what I get"
+msgstr "Обрати, що отримувати"
+
+#| msgid "What would you like to hear about?"
+msgid "What would you like to change?"
+msgstr "Що ви хочете змінити?"
+
+msgid "Back"
+msgstr "Назад"
+
+msgid "Which language would you like?"
+msgstr "Якою мовою вам писати?"
 
 #, python-format
 msgid "Choose what you get and where: %(url)s"
 msgstr "Оберіть, що й де отримувати: %(url)s"
 
-msgid "Which language would you like?"
-msgstr "Якою мовою вам писати?"
+#| msgid ""
+#| "Done. This chat is disconnected and nothing more will arrive here. To "
+#| "connect it again, press /start."
+msgid ""
+"Disconnect this chat? Nothing more will arrive here until you connect it "
+"again."
+msgstr ""
+"Від’єднати цей чат? Сюди нічого не надходитиме, доки ви не під’єднаєте його "
+"знову."
+
+#| msgid "You are connected."
+msgid "Yes, disconnect"
+msgstr "Так, від’єднати"
 
 msgid "Here is what I can do:"
 msgstr "Ось що я вмію:"
@@ -1711,8 +1734,13 @@ msgid ""
 " will not call it. If that is what you want, set ALLOW_PRIVATE_TARGETS=1."
 msgstr ""
 
-msgid "The answer was not JSON, so the reply field could not be read."
+msgid "The answer was empty."
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "This chat is not connected, so there is nothing to stop."
+msgid "The answer has no \"%(path)s\" field, so there was nothing to send."
+msgstr "Цей чат не під’єднано, тож зупиняти нічого."
 
 #, python-format
 msgid "No answer within %(seconds)s seconds."
@@ -1821,8 +1849,9 @@ msgid "Reply with this part of the answer"
 msgstr ""
 
 msgid ""
-"The name of the field that holds the text to send back, such as reply or "
-"data.message. Leave empty to send the whole answer."
+"For a JSON answer: the field that holds the text to send back, such as reply"
+" or data.message. Leave empty to use reply, text, message or output when the"
+" answer has one. A plain-text answer is sent as it is."
 msgstr ""
 
 msgid "Reply"
@@ -1867,10 +1896,14 @@ msgid "Reply is set to no reply, so the person gets nothing back."
 msgstr ""
 
 #, python-format
-msgid "Post Office sends the \"%(path)s\" field to the person."
+msgid ""
+"Post Office sends the \"%(path)s\" field to the person, or the whole answer "
+"when it is plain text."
 msgstr ""
 
-msgid "Post Office sends the whole answer to the person."
+msgid ""
+"Post Office sends a plain-text answer as it is. From a JSON answer it sends "
+"the reply, text, message or output field, else the whole answer."
 msgstr ""
 
 msgid ""
@@ -1894,7 +1927,7 @@ msgstr ""
 msgid "%(name)s would get this in Telegram:"
 msgstr ""
 
-msgid "The answer was empty, so nothing would be sent to the person."
+msgid "Nothing would be sent to the person."
 msgstr ""
 
 msgid "No answer"
@@ -2004,6 +2037,12 @@ msgstr ""
 
 #, python-format
 msgid "Answered in %(seconds)s s"
+msgstr ""
+
+msgid "The address answered, but there was nothing in the answer to send."
+msgstr ""
+
+msgid "Nothing to send"
 msgstr ""
 
 msgid "Did not work"
@@ -4203,13 +4242,9 @@ msgid "Connect Telegram"
 msgstr "Під’єднати Telegram"
 
 #, python-format
-#| msgid "Connect Telegram"
 msgid "Connect Telegram to %(org)s"
 msgstr "Під’єднайте Telegram до %(org)s"
 
-#| msgid ""
-#| "To get our messages on Telegram too, open this email where you use Telegram "
-#| "and press Connect Telegram."
 msgid ""
 "Someone, probably you, asked our Telegram bot to send messages to the chat "
 "they wrote from. Open this email where you use Telegram and press the button"
@@ -4219,8 +4254,6 @@ msgstr ""
 " чат, з якого писав. Відкрийте цей лист там, де користуєтеся Telegram, і "
 "натисніть кнопку, щоб під’єднати його."
 
-#| msgid ""
-#| "If this was not you, ignore this email and you will hear nothing more."
 msgid "If this was not you, ignore this email and nothing will be connected."
 msgstr ""
 "Якщо це були не ви, проігноруйте цей лист, і нічого не буде під’єднано."
@@ -5190,6 +5223,12 @@ msgstr ""
 
 msgid "Part of Hamlet"
 msgstr ""
+
+#, fuzzy
+#~ msgid "Sends them the link to their preferences page"
+#~ msgstr ""
+#~ "Людина погоджується на новини в застосунку або на своїй сторінці "
+#~ "налаштувань."
 
 #, python-format
 #~ msgid "Welcome. To get messages here, sign up first: %(url)s"

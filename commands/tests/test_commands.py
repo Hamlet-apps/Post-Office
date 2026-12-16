@@ -35,6 +35,7 @@ class FakeTelegram:
     menus = []  # (language_code, commands)
     callbacks = []
     removed = []  # (chat_id, message_id)
+    edits = []  # (chat_id, message_id)
     cleared = []  # (scope type, language_code)
     fail_with = None
 
@@ -57,6 +58,13 @@ class FakeTelegram:
         FakeTelegram.cleared.append(((scope or {}).get("type"), language_code))
         return True
 
+    def edit(self, chat_id, message_id, html, buttons=None):
+        if FakeTelegram.fail_with:
+            raise FakeTelegram.fail_with
+        FakeTelegram.edits.append((chat_id, message_id))
+        FakeTelegram.sent.append((chat_id, html, buttons))  # what the person now sees
+        return True
+
     def remove_buttons(self, chat_id, message_id):
         FakeTelegram.removed.append((chat_id, message_id))
         return True
@@ -72,7 +80,7 @@ def telegram_client(settings):
     settings.ALLOW_PRIVATE_TARGETS = True  # skips the DNS lookup; the safety tests switch it off
     settings.PUBLIC_URL = "https://post.example"
     FakeTelegram.sent, FakeTelegram.menus, FakeTelegram.callbacks, FakeTelegram.fail_with = [], [], [], None
-    FakeTelegram.cleared, FakeTelegram.removed = [], []
+    FakeTelegram.cleared, FakeTelegram.removed, FakeTelegram.edits = [], [], []
     with mock.patch("channels.telegram.TelegramClient", FakeTelegram):
         yield FakeTelegram
 
@@ -124,7 +132,7 @@ def test_help_lists_commands_in_the_persons_language(bot, taras, telegram_client
     assert chat_id == CHAT
     assert "/shifts - Мої найближчі зміни" in html  # Ukrainian, the person's language
     assert "My upcoming shifts" not in html and "/hidden" not in html
-    assert "/start" in html and "/stop" in html and "/language" in html
+    assert "/start" in html and "/preferences" in html and "/help" in html
     log = CommandLog.objects.get()
     assert (log.command, log.target, log.result, log.person) == ("help", "built_in", "answered", taras)
 
@@ -281,25 +289,83 @@ def test_stop_in_an_unknown_chat_has_nothing_to_stop(bot, telegram_client):
     assert "nothing to stop" in telegram_client.sent[-1][1]
 
 
-def test_preferences_sends_the_preferences_link(bot, taras, telegram_client):
-    process_update(bot, message("/preferences"))
-    assert tokens.preferences_url(taras) in telegram_client.sent[-1][1]
+def _data(buttons):
+    return [b.get("callback_data") or b.get("url") for row in buttons for b in row]
 
 
-def test_preferences_in_an_unknown_chat_points_to_start(bot, telegram_client):
+def test_preferences_opens_a_button_menu(bot, taras, telegram_client):
     process_update(bot, message("/preferences"))
-    assert "Press /start" in telegram_client.sent[-1][1]
+    _chat, html, buttons = telegram_client.sent[-1]
+    assert "What would you like to change?" in html
+    # https://post.example has a dot, so "Choose what I get" is a link button.
+    assert _data(buttons) == [tokens.preferences_url(taras), "prefs:language", "prefs:stop"]
+
+
+def test_on_localhost_choose_sends_the_link_in_the_message(bot, taras, telegram_client, settings):
+    settings.PUBLIC_URL = "http://localhost:8000"
+    process_update(bot, message("/preferences"))
+    assert _data(telegram_client.sent[-1][2])[0] == "prefs:link"  # Telegram refuses localhost link buttons
+    process_update(bot, callback("prefs:link"))
+    assert telegram_client.edits == [(CHAT, 7)]
+    assert '<a href="http://127.0.0.1:8000/p/' in telegram_client.sent[-1][1]
+
+
+def test_language_screen_has_back_and_saves_in_place(bot, taras, telegram_client):
+    process_update(bot, callback("prefs:language"))
+    assert _data(telegram_client.sent[-1][2]) == ["lang:en", "lang:uk", "lang:fr", "prefs:menu"]
+    process_update(bot, callback("prefs:menu"))
+    assert "What would you like to change?" in telegram_client.sent[-1][1]
+    process_update(bot, callback("lang:fr"))
+    taras.refresh_from_db()
+    assert taras.language.code == "fr" and "Français" in telegram_client.sent[-1][1]
+    assert len(telegram_client.edits) == 3  # every screen in the same message
+
+
+def test_disconnect_asks_first(bot, taras, telegram_client):
+    process_update(bot, callback("prefs:stop"))
+    assert _data(telegram_client.sent[-1][2]) == ["prefs:stop_yes", "prefs:menu"]
+    assert TelegramLink.objects.filter(chat_id=CHAT).exists()  # nothing happened yet
+    process_update(bot, callback("prefs:stop_yes"))
+    assert not TelegramLink.objects.filter(chat_id=CHAT).exists()
+    assert "press /start" in telegram_client.sent[-1][1] and telegram_client.sent[-1][2] is None
+    # An old button pressed after disconnecting: the menu for a chat that is not connected.
+    process_update(bot, callback("prefs:stop_yes"))
+    assert "not connected yet" in telegram_client.sent[-1][1]
+
+
+def test_preferences_in_an_unknown_chat_offers_only_the_language(bot, telegram_client):
+    process_update(bot, message("/preferences"))
+    _chat, html, buttons = telegram_client.sent[-1]
+    assert "Press /start" in html and _data(buttons) == ["prefs:language"]
+
+
+def test_a_screen_telegram_cannot_edit_is_sent_new(bot, taras, telegram_client):
+    from channels.telegram import TelegramError
+
+    with mock.patch.object(FakeTelegram, "edit", side_effect=TelegramError(400, "message to edit not found")):
+        process_update(bot, callback("prefs:menu"))
+    assert "What would you like to change?" in telegram_client.sent[-1][1]
+
+
+def test_stop_and_language_still_work_typed_but_are_not_in_the_menu(bot, taras, telegram_client):
+    process_update(bot, message("/help"))
+    help_text = telegram_client.sent[-1][1]
+    assert "/preferences" in help_text and "/stop" not in help_text and "/language" not in help_text
+    process_update(bot, message("/language"))
+    assert "Which language" in telegram_client.sent[-1][1]
+    process_update(bot, message("/stop"))
+    assert not TelegramLink.objects.exists()
 
 
 def test_links_in_replies_are_clickable(bot, taras, telegram_client):
-    process_update(bot, message("/preferences"))
+    process_update(bot, callback("prefs:link"))
     url = tokens.preferences_url(taras)
     assert f'<a href="{url}">{url}</a>' in telegram_client.sent[-1][1]
 
 
 def test_localhost_links_are_sent_as_127_0_0_1_which_telegram_accepts(bot, taras, telegram_client, settings):
     settings.PUBLIC_URL = "http://localhost:8000"
-    process_update(bot, message("/preferences"))
+    process_update(bot, callback("prefs:link"))
     html = telegram_client.sent[-1][1]
     assert '<a href="http://127.0.0.1:8000/p/' in html and "localhost" not in html
 
@@ -583,7 +649,7 @@ def test_sync_bot_menu_sets_commands_once_per_language(bot, telegram_client):
     sync_bot_menu(bot)
     assert [code for code, _commands in telegram_client.menus] == [None, "uk", "fr"]  # the default has no code
     by_code = dict(telegram_client.menus)
-    assert [c["command"] for c in by_code["uk"]] == ["start", "stop", "preferences", "language", "help", "shifts"]
+    assert [c["command"] for c in by_code["uk"]] == ["start", "preferences", "help", "shifts"]
     assert {"command": "shifts", "description": "Мої найближчі зміни"} in by_code["uk"]
     assert {"command": "shifts", "description": "My upcoming shifts"} in by_code[None]
     assert {"command": "shifts", "description": "My upcoming shifts"} in by_code["fr"]  # falls back to the default

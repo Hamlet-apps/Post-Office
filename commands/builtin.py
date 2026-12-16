@@ -5,8 +5,10 @@ function here runs inside translation.override(<the person's language>) and
 returns what to send: a Reply (Telegram HTML plus optional inline buttons).
 """
 import html
+import ipaddress
 import re
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.core.cache import cache
@@ -18,13 +20,13 @@ from core.models import Language, tr
 from people import services, tokens
 from people.models import List, Subscription
 
-from .models import BUILT_IN_COMMANDS, BotText, Command
+from .models import BUILT_IN_COMMANDS, MENU_BUILT_INS, BotText, Command
 
 # What each built-in does, for Telegram's menu and /help (readers see these).
 MENU_DESCRIPTIONS = {
     "start": gettext_lazy("Connect this chat to your subscription"),
     "stop": gettext_lazy("Disconnect this chat"),
-    "preferences": gettext_lazy("Choose what you get"),
+    "preferences": gettext_lazy("What you get, your language, or disconnect"),
     "language": gettext_lazy("Change your language"),
     "help": gettext_lazy("See what I can do"),
 }
@@ -32,9 +34,9 @@ MENU_DESCRIPTIONS = {
 # The same, worded for staff on the Commands screen.
 STAFF_DESCRIPTIONS = {
     "start": gettext_lazy("Connects their Telegram to their subscription"),
-    "stop": gettext_lazy("Disconnects their Telegram: nothing more arrives in that chat"),
-    "preferences": gettext_lazy("Sends them the link to their preferences page"),
-    "language": gettext_lazy("Lets them change their language"),
+    "stop": gettext_lazy("Disconnects their Telegram (not in the menu: a button under /preferences, or typed)"),
+    "preferences": gettext_lazy("Buttons to change what they get, pick a language or disconnect the chat"),
+    "language": gettext_lazy("Lets them change their language (not in the menu: a button under /preferences, or typed)"),
     "help": gettext_lazy("Lists your commands with their descriptions"),
 }
 
@@ -118,7 +120,7 @@ def menu(bot, code):
 
     Call inside translation.override(code).
     """
-    items = [(name, str(MENU_DESCRIPTIONS[name])) for name in BUILT_IN_COMMANDS]
+    items = [(name, str(MENU_DESCRIPTIONS[name])) for name in MENU_BUILT_INS]
     for command in Command.objects.filter(bot=bot, enabled=True):
         items.append((command.name, tr(command.descriptions, code) or f"/{command.name}"))
     return items
@@ -177,9 +179,60 @@ def _stop(*, bot, chat_id, person, link, arguments, sender):
 
 
 def _preferences(*, bot, chat_id, person, link, arguments, sender):
+    return preferences_menu(bot, chat_id, person)
+
+
+# --------------------------------------------------------------------------- the /preferences button menu
+#
+# One message whose buttons move between screens: pressing one edits the same
+# message (handler.py), with Back to return. Callback values are "prefs:<screen>".
+
+PREFS = "prefs:"
+
+
+def preferences_menu(bot, chat_id, person):
+    """The first screen of /preferences."""
+    language_row = [[_button(_("Change language"), PREFS + "language")]] if Language.objects.count() > 1 else []
     if person is None:
-        return Reply(esc(_("This chat is not connected yet. Press /start to connect it.")))
-    return Reply(say(_("Choose what you get and where: %(url)s"), tokens.preferences_url(person)))
+        return Reply(esc(_("This chat is not connected yet. Press /start to connect it.")), buttons=language_row or None)
+    url = tokens.preferences_url(person)
+    choose = ({"text": _("Choose what I get"), "url": url} if button_url_ok(url)
+              else _button(_("Choose what I get"), PREFS + "link"))
+    buttons = [[choose]] + language_row + [[_button(_("Disconnect this chat"), PREFS + "stop")]]
+    return Reply(esc(_("What would you like to change?")), buttons=buttons)
+
+
+def preferences_screen(screen, *, bot, chat_id, person, link):
+    """A screen of the /preferences menu, for a button press. Returns a Reply."""
+    back = [_button(_("Back"), PREFS + "menu")]
+    if screen == "language":
+        return Reply(esc(_("Which language would you like?")), buttons=language_buttons() + [back])
+    if person is None:  # disconnected since the menu was sent
+        return preferences_menu(bot, chat_id, None)
+    if screen == "link":
+        return Reply(say(_("Choose what you get and where: %(url)s"), tokens.preferences_url(person)), buttons=[back])
+    if screen == "stop":
+        return Reply(esc(_("Disconnect this chat? Nothing more will arrive here until you connect it again.")),
+                     buttons=[[_button(_("Yes, disconnect"), PREFS + "stop_yes")], back])
+    if screen == "stop_yes":
+        return _stop(bot=bot, chat_id=chat_id, person=person, link=link, arguments="", sender={})
+    return preferences_menu(bot, chat_id, person)
+
+
+def _button(text, data):
+    return {"text": text, "callback_data": data}
+
+
+def button_url_ok(url):
+    """Telegram refuses a link button whose host has no dot (localhost) or is an IP address."""
+    host = urlsplit(url).hostname or ""
+    if "." not in host:
+        return False
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        return True
+    return False
 
 
 def _language(*, bot, chat_id, person, link, arguments, sender):
