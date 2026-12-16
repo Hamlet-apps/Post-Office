@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 22:53+0000\n"
+"POT-Creation-Date: 2026-12-16 22:54+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1743,6 +1743,11 @@ msgid ""
 msgstr ""
 "Cette commande est réservée aux personnes reliées. Appuyez sur /start pour "
 "vous relier, puis réessayez."
+
+#. Translators: say "in <the language of this translation>".
+#| msgid "Saved. I will write to you in %(language)s."
+msgid "Saved. I will write to you in English."
+msgstr "C’est noté. Je vous écrirai en français."
 
 #, python-format
 msgid "Saved. I will write to you in %(language)s."

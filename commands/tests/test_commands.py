@@ -309,8 +309,20 @@ def test_language_screen_has_back_and_saves_in_place(bot, taras, telegram_client
     assert "What would you like to change?" in telegram_client.sent[-1][1]
     process_update(bot, callback("lang:fr"))
     taras.refresh_from_db()
-    assert taras.language.code == "fr" and "Français" in telegram_client.sent[-1][1]
+    assert taras.language.code == "fr" and "Saved. I will write to you in" in telegram_client.sent[-1][1]
     assert len(telegram_client.edits) == 3  # every screen in the same message
+
+
+def test_the_language_confirmation_names_the_language_in_its_own_words(bot, taras, telegram_client, settings):
+    from core.models import Language
+
+    Language.objects.create(code="es", name="Español")  # Post Office ships no Spanish wording
+    with mock.patch("commands.handler._", side_effect=lambda text: {
+            "Saved. I will write to you in English.": "Збережено. Я писатиму вам українською."}.get(text, text)):
+        process_update(bot, callback("lang:uk"))
+        assert telegram_client.sent[-1][1] == "Збережено. Я писатиму вам українською."
+        process_update(bot, callback("lang:es"))
+        assert telegram_client.sent[-1][1] == "Saved. I will write to you in Español."
 
 
 def test_disconnect_asks_first(bot, taras, telegram_client):

@@ -213,7 +213,7 @@ WORDING = {
     "This one is for people who are connected. Press /start to connect, then try again.":
         ("Ця команда для під’єднаних людей. Натисніть /start, щоб під’єднатися, і спробуйте знову.",
          "Cette commande est réservée aux personnes reliées. Appuyez sur /start pour vous relier, puis réessayez."),
-    "Saved. I will write to you in %(language)s.": ("Збережено. Я писатиму вам такою мовою: %(language)s.", "C’est noté. Je vous écrirai en %(language)s."),
+    "Saved. I will write to you in English.": ("Збережено. Я писатиму вам українською.", "C’est noté. Je vous écrirai en français."),
 }
 
 

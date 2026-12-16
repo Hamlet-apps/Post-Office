@@ -13,6 +13,7 @@ import logging
 import time
 from datetime import timedelta
 
+from django.conf import settings
 from django.core.cache import cache
 from django.utils import timezone, translation
 from django.utils.translation import gettext as _
@@ -236,7 +237,13 @@ def _handle_callback(bot, callback):
     else:
         builtin.remember_chat_language(bot, chat_id, language.code)
     with translation.override(language.code):
-        saved = _("Saved. I will write to you in %(language)s.") % {"language": language.name}
+        if language.code.split("-")[0] in settings.SHIPPED_TRANSLATIONS:
+            # Written in the language just chosen, so each translation names its own language,
+            # in the form its grammar needs ("українською", "en français").
+            # Translators: say "in <the language of this translation>".
+            saved = _("Saved. I will write to you in English.")
+        else:  # no translation of Post Office's own wording: name it
+            saved = _("Saved. I will write to you in %(language)s.") % {"language": language.name}
     _quietly(client.answer_callback, callback.get("id"), saved)
     _show(bot, chat_id, (callback.get("message") or {}).get("message_id"), builtin.Reply(builtin.esc(saved)), link)
 
