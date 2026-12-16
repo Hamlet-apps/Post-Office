@@ -15,6 +15,7 @@ Header values are secrets: they are stored encrypted, decrypted only to build
 the outgoing request, and never written to a log or an error message.
 """
 import ipaddress
+import html as html_lib
 import json
 import logging
 import re
@@ -296,29 +297,75 @@ def check_address(url):
             ))
 
 
-def extract_reply(response_text, reply_path):
-    """Pick the reply out of the answer. Returns (text, problem)."""
-    path = (reply_path or "").strip()
-    if not path:
-        return response_text or "", ""
-    if not (response_text or "").strip():
-        return "", ""
+# Fields a reply is looked for in when no reply field is set (n8n, Make, Zapier and hand-written
+# endpoints use these names), at the top of the answer or in its first item.
+COMMON_REPLY_FIELDS = ("reply", "text", "message", "answer", "output", "response", "result")
+
+
+def extract_reply(response_text, reply_path, content_type=""):
+    """Pick the reply out of an answer. Returns (text, note).
+
+    Any answer works:
+    - plain text (or HTML, which is reduced to its text) is sent as it is,
+      whether or not a reply field is set;
+    - JSON with a reply field set: that field, also inside the first item of a
+      list (n8n answers with a list of items). A missing field sends nothing;
+    - JSON without one: a bare string or number, else the first of the common
+      reply fields, else the JSON itself.
+    The note says, for staff, why nothing would be sent; it is empty otherwise.
+    """
+    text = response_text or ""
+    if not text.strip():
+        return "", _("The answer was empty.")
     try:
-        node = json.loads(response_text)
+        node = json.loads(text)
     except ValueError:
-        return "", _("The answer was not JSON, so the reply field could not be read.")
-    for part in path.split("."):
-        if isinstance(node, dict) and part in node:
-            node = node[part]
-        elif isinstance(node, list) and part.isdigit() and int(part) < len(node):
-            node = node[int(part)]
-        else:
-            return "", ""  # no such field: nothing to say
-    if node is None or node is False:
-        return "", ""
+        if "html" in (content_type or "").lower():
+            text = _html_to_text(text)
+        return text, ""
+    path = (reply_path or "").strip()
+    if path:
+        for part in path.split("."):
+            node = _step(node, part)
+            if node is _MISSING:
+                return "", _('The answer has no "%(path)s" field, so there was nothing to send.') % {"path": path}
+    else:
+        node = _guess(node)
+    if node is None or node is False or node == "":
+        return "", _("The answer was empty.")
     if isinstance(node, (dict, list)):
         return json.dumps(node, ensure_ascii=False), ""
     return str(node), ""
+
+
+_MISSING = object()
+
+
+def _step(node, part):
+    if isinstance(node, list) and not part.isdigit() and node:
+        node = node[0]  # a list of items: look in the first
+    if isinstance(node, dict) and part in node:
+        return node[part]
+    if isinstance(node, list) and part.isdigit() and int(part) < len(node):
+        return node[int(part)]
+    return _MISSING
+
+
+def _guess(node):
+    if isinstance(node, list) and len(node) == 1:
+        node = node[0]
+    if isinstance(node, dict):
+        for name in COMMON_REPLY_FIELDS:
+            if isinstance(node.get(name), (str, int, float)) and not isinstance(node.get(name), bool):
+                return node[name]
+    return node
+
+
+def _html_to_text(markup):
+    markup = re.sub(r"(?is)<(script|style)\b.*?</\1>", "", markup)
+    markup = re.sub(r"(?i)<br\s*/?>|</(p|div|li|h[1-6])>", "\n", markup)
+    plain = html_lib.unescape(re.sub(r"<[^>]+>", "", markup))
+    return re.sub(r"\n\s*\n+", "\n\n", plain).strip()
 
 
 def send(command, values, timeout=TIMEOUT_SECONDS):
@@ -351,13 +398,11 @@ def send(command, values, timeout=TIMEOUT_SECONDS):
     status = response.status_code
     if not 200 <= status < 300:
         return done("error", status=status, detail=_("The address answered with an error (status %(status)s).") % {"status": status})
-    text, problem = extract_reply(response.text, command.reply_path)
-    if problem:
-        return done("error", status=status, detail=problem)
+    text, note = extract_reply(response.text, command.reply_path, response.headers.get("content-type", ""))
     text = text.strip()
     if len(text) > TELEGRAM_TEXT_LIMIT:
         text = text[:TELEGRAM_TEXT_LIMIT - 1].rstrip() + "…"
-    return done("answered", status=status, reply_text=text)
+    return done("answered", status=status, reply_text=text, detail="" if text else note)
 
 
 def forward(command, values, timeout=TIMEOUT_SECONDS):

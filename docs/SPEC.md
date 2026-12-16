@@ -595,7 +595,7 @@ Target: Web address. A request builder:
 
 - Placeholders, inserted by buttons and written as {{name}}: command, text, arguments, person.id, person.first_name, person.language, person.telegram_id, bot. In the address they are URL-encoded; in a JSON body they are JSON-escaped.
 
-- Reply field: a dot path into the JSON answer (for example reply or data.message). Empty means send the whole answer body as text.
+- Reply field: a dot path into a JSON answer (for example reply or data.message); in a list of items it looks in the first item. Any answer works: plain text is sent as it is (HTML reduced to its text), whatever the reply field. With the field empty, a JSON answer sends a bare string or number, else its reply, text, message, answer, output, response or result field, else the JSON itself. An answer with nothing to send is logged as "Nothing to send", with the reason shown when testing.
 
 - A live preview shows the exact request for a sample message, and "Send a test" fires it with the signed-in team member as the person.
 

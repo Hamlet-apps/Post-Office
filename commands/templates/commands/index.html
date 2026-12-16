@@ -156,6 +156,7 @@
               <td class="po-muted">{% if log.target == "built_in" %}{% trans "Post Office" %}{% elif log.target == "http" %}{% trans "Web address" %}{% else %}{% trans "Nothing" %}{% endif %}</td>
               <td>
                 {% if log.result == "answered" %}<span class="po-tag po-tag--ok">{% blocktrans with seconds=log.seconds %}Answered in {{ seconds }} s{% endblocktrans %}</span>
+                {% elif log.result == "silent" %}<span class="po-tag" title="{% trans "The address answered, but there was nothing in the answer to send." %}">{% trans "Nothing to send" %}</span>
                 {% elif log.result == "no_answer" %}<span class="po-tag po-tag--danger">{% icon "warning" 14 2.4 %}{% trans "No answer" %}</span>
                 {% elif log.result == "unknown" %}<span class="po-tag">{% trans "Unknown command" %}</span>
                 {% else %}<span class="po-tag po-tag--danger">{% icon "warning" 14 2.4 %}{% trans "Did not work" %}</span>{% endif %}

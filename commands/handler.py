@@ -189,7 +189,10 @@ def _answer(bot, chat_id, person, link, code, name, text, arguments, message, lo
     if not outcome.ok:
         _send(bot, chat_id, builtin.esc(builtin.bot_text(bot, "no_answer", code)), link)
         return outcome.outcome, command.target
-    if command.reply == "answer" and outcome.reply_text:
+    if command.reply == "answer":
+        if not outcome.reply_text:
+            logger.info("Command /%s answered with nothing to send: %s", name, outcome.detail)
+            return "silent", command.target
         _send(bot, chat_id, telegram_html(outcome.reply_text), link)
     return "answered", command.target
 

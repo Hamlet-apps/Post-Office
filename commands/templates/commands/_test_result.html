@@ -9,7 +9,7 @@
     {% if not sends_reply %}<span>{% trans "Reply is set to no reply, so nothing would be sent to the person." %}</span>
     {% elif reply_html %}<span>{% blocktrans with name=first_name %}{{ name }} would get this in Telegram:{% endblocktrans %}</span>
     <div class="bc-bubble">{{ reply_html|safe|linebreaksbr }}</div>
-    {% else %}<span>{% trans "The answer was empty, so nothing would be sent to the person." %}</span>{% endif %}
+    {% else %}<span>{% if result.detail %}{{ result.detail }} {% endif %}{% trans "Nothing would be sent to the person." %}</span>{% endif %}
   </div>
 </div>
 {% else %}

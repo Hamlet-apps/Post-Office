@@ -404,14 +404,39 @@ def test_no_reply_and_empty_answers_send_nothing(bot, taras, telegram_client):
     with patch_http(return_value=answer({"other": "field"})):
         process_update(bot, message("/shifts"))
     assert telegram_client.sent == []
-    assert set(CommandLog.objects.values_list("result", flat=True)) == {"answered"}
+    # No reply wanted: answered. An answer with nothing in it: logged as nothing to send.
+    assert list(CommandLog.objects.order_by("id").values_list("result", flat=True)) == ["answered", "silent", "silent"]
 
 
 def test_reply_field_paths(bot):
     assert forward.extract_reply('{"data": {"message": "Hi"}}', "data.message") == ("Hi", "")
     assert forward.extract_reply('{"items": [{"t": 3}]}', "items.0.t") == ("3", "")
+    assert forward.extract_reply('[{"reply": "From n8n"}]', "reply") == ("From n8n", "")  # a list of items
+    text, note = forward.extract_reply('{"other": 1}', "reply")
+    assert text == "" and '"reply"' in note
+
+
+def test_any_kind_of_answer_can_be_the_reply(bot):
+    # Plain text, with or without a reply field set.
     assert forward.extract_reply("plain words", "") == ("plain words", "")
-    assert forward.extract_reply("plain words", "reply")[1]  # not JSON: a problem, not a reply
+    assert forward.extract_reply("plain words", "reply") == ("plain words", "")
+    # HTML is reduced to its text.
+    page = "<html><head><style>p{}</style></head><body><p>Open <b>9</b> to 5</p><p>Mon&ndash;Fri</p></body></html>"
+    assert forward.extract_reply(page, "", "text/html; charset=utf-8")[0] == "Open 9 to 5\nMon–Fri"
+    # JSON without a reply field set: a bare value, a common field, else the JSON itself.
+    assert forward.extract_reply('"Just a string"', "") == ("Just a string", "")
+    assert forward.extract_reply("42", "") == ("42", "")
+    assert forward.extract_reply('{"output": "From an agent", "id": 7}', "") == ("From an agent", "")
+    assert forward.extract_reply('[{"text": "First item"}]', "") == ("First item", "")
+    assert forward.extract_reply('{"id": 7}', "") == ('{"id": 7}', "")
+    assert forward.extract_reply("   ", "")[0] == ""
+
+
+def test_a_plain_text_answer_reaches_the_person(bot, taras, telegram_client):
+    make_command(bot, reply_path="reply")
+    with patch_http(return_value=answer(text="Hello from n8n")):
+        process_update(bot, message("/shifts"))
+    assert telegram_client.sent[-1][1] == "Hello from n8n"
 
 
 def test_placeholders_are_url_encoded_in_the_address_and_json_escaped_in_the_body(bot, taras, telegram_client):

@@ -60,7 +60,8 @@ class BotText(TimeStamped):
 
 class CommandLog(TimeStamped, PublicIdMixin):
     PUBLIC_PREFIX = "log"
-    RESULT_CHOICES = [("answered", "Answered"), ("no_answer", "No answer"), ("unknown", "Unknown command"), ("error", "Error")]
+    RESULT_CHOICES = [("answered", "Answered"), ("silent", "Nothing to send"), ("no_answer", "No answer"),
+                      ("unknown", "Unknown command"), ("error", "Error")]
 
     bot = models.ForeignKey("channels.TelegramBot", on_delete=models.CASCADE, related_name="command_logs")
     person = models.ForeignKey("people.Person", null=True, blank=True, on_delete=models.SET_NULL)

@@ -129,7 +129,7 @@
   <div class="po-field">
     <label for="bc-path">{% trans "Reply with this part of the answer" %}</label>
     <input id="bc-path" class="po-input po-input--mono" name="reply_path" value="{{ editing.reply_path }}" placeholder="reply" maxlength="200" spellcheck="false" autocomplete="off">
-    <span class="po-hint">{% trans "The name of the field that holds the text to send back, such as reply or data.message. Leave empty to send the whole answer." %}</span>
+    <span class="po-hint">{% trans "For a JSON answer: the field that holds the text to send back, such as reply or data.message. Leave empty to use reply, text, message or output when the answer has one. A plain-text answer is sent as it is." %}</span>
   </div>
 
   <hr class="po-divider">
