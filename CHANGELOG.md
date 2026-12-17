@@ -2,6 +2,16 @@
 
 Release Please adds each new release at the top of this file, from the `feat:` and `fix:` commits since the last one.
 
+## [0.5.0](https://github.com/Hamlet-apps/Post-Office/compare/v0.4.0...v0.5.0) (2026-12-17)
+
+
+### Features
+
+* **commands:** pass a Telegram command to a Switchboard workflow, which can reply, show buttons and ask questions in the chat ([36d0ef1](https://github.com/Hamlet-apps/Post-Office/commit/36d0ef1beba963681a9583984b99daf2dd2f1a93))
+* **switchboard:** connect Post Office to Switchboard and pass Telegram commands to its workflows ([09580e8](https://github.com/Hamlet-apps/Post-Office/commit/09580e855dc0d257938b818a2d0b9d072fa60b55))
+* **switchboard:** connect Post Office to Switchboard, so workflows can send messages and hear what happens here ([f6e463b](https://github.com/Hamlet-apps/Post-Office/commit/f6e463b1706ab39ce158729c479da86572d2b086))
+* **telegram:** TELEGRAM_API_URL points the bot at a stand-in for Telegram, for trying things out without a real bot ([3eeedd5](https://github.com/Hamlet-apps/Post-Office/commit/3eeedd5e8db5934a2068ecf4ad427cd59b33b9db))
+
 ## [0.4.0](https://github.com/Hamlet-apps/Post-Office/compare/v0.3.0...v0.4.0) (2026-12-17)
 
 
