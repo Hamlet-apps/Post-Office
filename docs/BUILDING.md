@@ -9,9 +9,9 @@ the spec disagree, the spec wins). The mockups are `design/mockups/*.dc.html`.
   "Continue with Gatehouse" button or OpenID Connect code. Leave `TODO(gatehouse)` notes
   where it would go. In Settings, the "Sign in with Gatehouse" switch is shown disabled
   with a "not available yet" note.
-- **Switchboard is not built.** Leave every Switchboard part out: commands have a single
-  target, a web address. No workflow picker, no adapter, no Switchboard option in the UI.
-  The standard payload is still the suggested default body for a web address.
+- **Switchboard is built as the `switchboard` app**, against Switchboard's `docs/PROTOCOL.md`
+  (the spec's "standard payload to a trigger address" is replaced by that protocol). See
+  "Switchboard" below.
 - Team members sign in with their **email** (the mockup says "Username").
 
 ## Stack
@@ -95,6 +95,34 @@ Run things with the project's virtualenv from the repository root:
   `translation.override(code)`.
 - URLs and the API use public ids (`p_2041`, `cmp_88`), never database keys.
 - Sample data in tests is the fictional Maple Grove Community Centre. No real organization's data.
+
+## Switchboard
+
+Post Office is a Switchboard building. The contract is Switchboard's `docs/PROTOCOL.md`; change
+anything Switchboard sees (the manifest, an action's params or answer, an event's fields) only
+together with it.
+
+| File | What it holds |
+| --- | --- |
+| `switchboard/manifest.py` | `TRIGGERS` and `ACTIONS`: everything Switchboard is offered, with the wording admins read there. Served at `/.well-known/switchboard` |
+| `switchboard/views.py` | The approval screen (owner only), the token exchange, the API (`/switchboard/v1/…`: key check, error shape, idempotency), the pages under Settings |
+| `switchboard/actions.py` | One handler per manifest action (`@handler("list.add")`), `clean_params`, `options(name)` for dropdowns. Raise `invalid(...)` (422) or `conflict(...)` (409) with a sentence that says what is wrong |
+| `switchboard/events.py` | `emit(type, data, subject=…, workflow=None, connection=None)`: the signed envelope to every connection after commit, retries, the delivery log, `prune`. Also `list_workflows` and `send_command` (a Telegram command for one workflow, sent on the spot) |
+| `switchboard/hooks.py` | Where the other apps say that something happened (`hooks.email_bounced(message, reason)`); each builds one event. They never raise |
+| `switchboard/waits.py` | Steps that wait for a person in a chat: a button press or a typed answer is posted to the address Switchboard gave |
+| `switchboard/contract.py` | Checks answers and events against the manifest. The tests hold every action and every event to it |
+
+- Adding an action: describe it in `manifest.ACTIONS` (plain-language `title`, `description`,
+  `help`, an `example` on every output field), write its handler, and call it in a test through
+  `ok(api, name, body)`, which checks the answer against the manifest.
+- Adding an event: describe it in `manifest.TRIGGERS`, add a function to `hooks.py`, call it
+  where the thing really happens, and test it with `one(switchboard, type)`.
+- A Telegram command with target `switchboard` keeps its connection, workflow id and name
+  (`commands/models.py`); `commands/forward.py` sends it and `runs` in the answer says whether a
+  workflow started. The workflow replies through the `telegram.*` actions, which use
+  `commands/conversation.py` like a web address does.
+- In tests, fake Switchboard with the `switchboard` fixture (`switchboard/tests/conftest.py`): it
+  patches `switchboard.events.httpx.post`. `SWITCHBOARD_INLINE` sends on the calling thread.
 
 ## Tests
 
