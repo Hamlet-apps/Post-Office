@@ -2,6 +2,31 @@
 
 Release Please adds each new release at the top of this file, from the `feat:` and `fix:` commits since the last one.
 
+## [0.4.0](https://github.com/Hamlet-apps/Post-Office/compare/v0.3.0...v0.4.0) (2026-12-17)
+
+
+### Features
+
+* **commands:** /preferences is a button menu, and the bot's menu is down to /start, /preferences and /help ([ab0570c](https://github.com/Hamlet-apps/Post-Office/commit/ab0570c2ffb99a3a98f714827393b0be0e83a080))
+* **commands:** /start asks whether they signed up and emails existing subscribers their connect link ([63e6c02](https://github.com/Hamlet-apps/Post-Office/commit/63e6c028cd53e0508392a9b289b7e5efe91d16f7))
+* **commands:** /stop disconnects the chat, /preferences sends the preferences link, and a new bot gets its menu ([2ac2aaa](https://github.com/Hamlet-apps/Post-Office/commit/2ac2aaa76cff85593359e8424aa9c9a2dc792fe2))
+* **commands:** a command's handler can send messages with buttons and hear which one was pressed ([2ed8606](https://github.com/Hamlet-apps/Post-Office/commit/2ed86069debb7ea567a58ead425012f0c94bc684))
+* **commands:** the settings menu is /settings, Telegram's usual name for it ([22b401d](https://github.com/Hamlet-apps/Post-Office/commit/22b401d51c961a84fe7e7b363eb38dd6adc158cf))
+
+
+### Bug Fixes
+
+* **channels:** emails get through when port 587 is blocked, and retries run without Redis ([d4517d2](https://github.com/Hamlet-apps/Post-Office/commit/d4517d2834d231828140063c27b0fc4904600392))
+* **commands:** a command's address can answer with plain text, HTML or any JSON ([a914d74](https://github.com/Hamlet-apps/Post-Office/commit/a914d744569eecbec0a8f75e4bb61c2bc0e89e06))
+* **commands:** links in the bot's replies can be tapped, on localhost too ([ed486be](https://github.com/Hamlet-apps/Post-Office/commit/ed486be9f792d176867a803dcedc1866259c1b64))
+* **commands:** the bot's menu shows up even when BotFather set one for private chats ([0fa0cf6](https://github.com/Hamlet-apps/Post-Office/commit/0fa0cf6033d4cf4e260b65694c61e8cbd8146ad4))
+* **commands:** the language confirmation reads naturally in Ukrainian and French ([086dc5c](https://github.com/Hamlet-apps/Post-Office/commit/086dc5c8295283dc1879f1b0dace87ae057f5e1e))
+* **core:** without Redis, the bot answers right after a restart ([48550ff](https://github.com/Hamlet-apps/Post-Office/commit/48550ff2c5eb55abf87712e2a2b66f844df05b8e))
+* **docker:** the image leaves out the virtualenv and the web container stops cleanly ([bd305b6](https://github.com/Hamlet-apps/Post-Office/commit/bd305b68158f1a3a21b6ee2879c796cefc5769e3))
+* **docker:** the web app no longer takes a port on the server ([0d42d70](https://github.com/Hamlet-apps/Post-Office/commit/0d42d7089e281437c7f2beb62700206a8bbae213))
+* **public:** someone already signed up can connect Telegram from the signup form ([905b62d](https://github.com/Hamlet-apps/Post-Office/commit/905b62d50887f4916586826fb44144dc1be3cfd2))
+* **settings:** an https Post Office refuses to start without its keys and is https-only ([36e8665](https://github.com/Hamlet-apps/Post-Office/commit/36e86656d2681263ba6c746e7f889558f5c4c22b))
+
 ## [0.3.0](https://github.com/Hamlet-apps/Post-Office/compare/v0.2.0...v0.3.0) (2026-12-15)
 
 
