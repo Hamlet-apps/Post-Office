@@ -20,6 +20,8 @@ from core.fields import mask
 from core.models import Language, Organization
 from core.permissions import role_required
 from people.models import Person
+from switchboard import events as switchboard
+from switchboard.models import Connection
 
 from . import builtin, forward
 from .handler import sync_bot_menu
@@ -110,12 +112,21 @@ def _read_form(request, bot):
     }
     method = request.POST.get("method", "POST").upper()
     command.method = method if method in forward.METHODS else "POST"
-    command.target = "http"  # TODO(switchboard): read the chosen target here when there is a second one
+    command.saved_workflow = (command.connection_id, command.workflow_id) if command.target == "switchboard" else None
+    command.target = "switchboard" if request.POST.get("target") == "switchboard" else "http"
     command.url = request.POST.get("url", "").strip()
-    if not command.url:
-        errors["url"] = _("Enter the address to pass the command to.")
-    elif not re.match(r"^https?://[^\s/]+", command.url):
-        errors["url"] = _("The address must start with https:// or http://.")
+    if command.target == "switchboard":
+        connection, workflow_id = _chosen_workflow(request.POST.get("workflow", ""))
+        if connection is None:
+            errors["workflow"] = _("Choose the workflow that handles this command.")
+        elif (connection.pk, workflow_id) != command.saved_workflow:
+            command.connection, command.workflow_id, command.workflow_name = connection, workflow_id, ""
+    else:
+        command.connection, command.workflow_id, command.workflow_name = None, "", ""
+        if not command.url:
+            errors["url"] = _("Enter the address to pass the command to.")
+        elif not re.match(r"^https?://[^\s/]+", command.url):
+            errors["url"] = _("The address must start with https:// or http://.")
     command.headers = forward.store_headers(rows, saved_headers)
     command.body = "" if command.method in forward.NO_BODY_METHODS else request.POST.get("body", "")
     command.reply_path = request.POST.get("reply_path", "").strip()[:200]
@@ -123,6 +134,61 @@ def _read_form(request, bot):
     command.connected_only = "connected_only" in request.POST
     command.enabled = "enabled" in request.POST
     return command, errors, rows, existing
+
+
+# --------------------------------------------------------------------------- Switchboard workflows
+
+def _chosen_workflow(value):
+    """The workflow dropdown's value, "<connection>:<workflow id>". Returns (Connection, id) or (None, "")."""
+    connection_id, _sep, workflow_id = (value or "").partition(":")
+    pk = Connection.pk_from_public_id(connection_id)
+    connection = Connection.objects.filter(pk=pk).exclude(status=Connection.DISCONNECTED).first() if pk is not None else None
+    workflow_id = workflow_id.strip()[:80]
+    return (connection, workflow_id) if connection is not None and workflow_id else (None, "")
+
+
+def _find_workflow(command):
+    """Ask Switchboard about the command's workflow. Returns (workflow dict or None, problem sentence)."""
+    if command.connection is None:
+        return None, _("The Switchboard this command was passed to is no longer connected. Choose a workflow again.")
+    try:
+        found = switchboard.list_workflows(command.connection)
+    except switchboard.SwitchboardError as exc:
+        return None, str(exc)
+    workflow = next((w for w in found if w["id"] == command.workflow_id), None)
+    if workflow is None:
+        return None, _("This workflow is no longer in Switchboard, or it no longer starts with “Telegram command "
+                       "received”. Choose another one.")
+    return workflow, ""
+
+
+def _workflow_choices(command):
+    """What the workflow dropdown shows: every connected Switchboard's workflows that start with a Telegram
+    command, read live. Nothing is kept beyond the chosen one's id and name."""
+    groups, total = [], 0
+    for connection in Connection.objects.exclude(status=Connection.DISCONNECTED):
+        group = {"connection": connection, "workflows": [], "problem": ""}
+        try:
+            group["workflows"] = switchboard.list_workflows(connection)
+        except switchboard.SwitchboardError as exc:
+            group["problem"] = str(exc)
+        for workflow in group["workflows"]:
+            workflow["value"] = f"{connection.public_id}:{workflow['id']}"
+        total += len(group["workflows"])
+        groups.append(group)
+    chosen = f"{command.connection.public_id}:{command.workflow_id}" if command.connection_id and command.workflow_id else ""
+    listed = {w["value"] for g in groups for w in g["workflows"]}
+    return {
+        "groups": groups,
+        "many": len(groups) > 1,
+        "total": total,
+        "chosen": chosen,
+        # The saved workflow when Switchboard did not list it (deleted, its trigger changed, or Switchboard is down).
+        "missing": {"value": chosen, "name": command.workflow_name or command.workflow_id}
+        if chosen and chosen not in listed else None,
+        "lost": command.target == "switchboard" and bool(command.workflow_id) and command.connection_id is None,
+        "saved_name": command.workflow_name,
+    }
 
 
 def _form_state(command, rows=None):
@@ -139,6 +205,7 @@ def _form_state(command, rows=None):
         } for r in rows]
     return {
         "name": command.name or "",
+        "target": command.target or "http",
         "method": command.method or "POST",
         "url": command.url or "",
         "body": command.body or "",
@@ -174,8 +241,15 @@ def _example_answer(path):
 
 def _preview_context(command, rows, bot):
     values = forward.sample_values(command.name, bot)
+    if command.target == "switchboard":
+        sample = forward.command_event(values, connected=True)
+        sample["person"].update(id="p_2041", name="Taras Melnyk", email="taras@example.com")
+        sample["conversation"] = "log_9912"
+        return {"target": "switchboard", "sample_text": values["text"],
+                "preview": json.dumps(sample, ensure_ascii=False, indent=2)}
     path = (command.reply_path or "").strip()
     return {
+        "target": "http",
         "preview": _preview_text(command, rows, values),
         "sample_text": values["text"],
         "reply_path": path,
@@ -196,6 +270,10 @@ def _context(request, bot, editing=None, errors=None, rows=None, is_new=False):
         command.description = (command.descriptions or {}).get(default_code) or next(
             (v for v in (command.descriptions or {}).values() if v), "")
         command.short_url = re.sub(r"^https?://", "", command.url or "").split("?")[0]
+    if any(c.target == "switchboard" for c in commands):
+        connections = {c.pk: c for c in Connection.objects.all()}
+        for command in commands:
+            command.switchboard = connections.get(command.connection_id)
 
     saved_texts = {t.language: t for t in BotText.objects.filter(bot=bot)}
     texts = []
@@ -236,6 +314,8 @@ def _context(request, bot, editing=None, errors=None, rows=None, is_new=False):
         shown_rows = rows if rows is not None else _saved_rows(editing)
         ctx["form_state"] = _form_state(editing, rows)
         ctx["descriptions"] = [{"lang": lang, "value": (editing.descriptions or {}).get(lang.code, "")} for lang in languages]
+        if editing.target == "switchboard":  # a web-address command asks Switchboard only when the switch is pressed
+            ctx["workflows"] = _workflow_choices(editing)
         ctx.update(_preview_context(editing, shown_rows, bot))
     return ctx
 
@@ -266,6 +346,14 @@ def save(request):
     if bot is None:
         return redirect("commands:index")
     command, errors, rows, existing = _read_form(request, bot)
+    if not errors and command.target == "switchboard":
+        # Read the workflow's name from Switchboard, and make sure it is still there. When Switchboard cannot
+        # be reached, a workflow that was already saved stays as it is.
+        workflow, problem = _find_workflow(command)
+        if workflow is not None:
+            command.workflow_name = workflow["name"]
+        elif not command.workflow_name:
+            errors["workflow"] = problem
     if errors:
         ctx = _context(request, bot, command, errors=errors, rows=rows, is_new=existing is None)
         return render(request, "commands/index.html", ctx, status=422)
@@ -330,13 +418,35 @@ def preview(request):
 
 
 @role_required("owner")
+def workflows(request):
+    """The workflow dropdown, read from Switchboard when "Pass it to: Switchboard" is chosen (or "Check again")."""
+    bot = _pick_bot(request)
+    if bot is None:
+        return redirect("commands:index")
+    pk = Command.pk_from_public_id(request.GET.get("cmd") or "")
+    command = (Command.objects.filter(pk=pk, bot=bot).first() if pk is not None else None) or Command(bot=bot)
+    return render(request, "commands/_workflows.html", {"workflows": _workflow_choices(command), "bot": bot,
+                                                        "editing": command, "errors": {}})
+
+
+@role_required("owner")
 @require_POST
 def test(request):
-    """Send a test: fire the request as it stands, with the signed-in team member as the person."""
+    """Send a test: fire the request as it stands, with the signed-in team member as the person.
+
+    A Switchboard command is not fired (a real run would write to a chat that does not exist): the test asks
+    Switchboard whether the chosen workflow is there and switched on.
+    """
     bot = _pick_bot(request)
     if bot is None:
         return redirect("commands:index")
     command, errors, _rows, _existing = _read_form(request, bot)
+    if command.target == "switchboard":
+        if "workflow" in errors:
+            return render(request, "commands/_test_result.html", {"problem": errors["workflow"]})
+        workflow, problem = _find_workflow(command)
+        return render(request, "commands/_test_result.html", {"workflow": workflow, "problem": problem,
+                                                              "name": command.name or "test"})
     if "url" in errors:
         return render(request, "commands/_test_result.html", {"problem": errors["url"]})
     member = request.user
