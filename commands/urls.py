@@ -10,6 +10,7 @@ urlpatterns = [
     path("texts/", views.texts, name="texts"),
     path("preview/", views.preview, name="preview"),
     path("test/", views.test, name="test"),
+    path("workflows/", views.workflows, name="workflows"),
     path("<str:command_id>/toggle/", views.toggle, name="toggle"),
     path("<str:command_id>/delete/", views.delete, name="delete"),
 ]

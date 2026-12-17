@@ -8,8 +8,10 @@ Every call returns the "result" value or raises TelegramError, which carries
 the HTTP-ish error code Telegram reported (403 = the person blocked the bot).
 """
 import httpx
+from django.conf import settings
 
-API = "https://api.telegram.org"
+# Telegram's own address, unless TELEGRAM_API_URL points at a stand-in (trying things out without a real bot).
+API = getattr(settings, "TELEGRAM_API_URL", "") or "https://api.telegram.org"
 
 
 class TelegramError(Exception):

@@ -1,6 +1,6 @@
-"""Settings (spec section 13): one page, six sections, each saved on its own. Owner only.
+"""Settings (spec section 13): one page, seven sections, each saved on its own. Owner only.
 
-Sections: organisation, languages, connected buildings, consent, team, API keys.
+Sections: organisation, languages, connected buildings, Switchboard, consent, team, API keys.
 Every action is a plain POST that returns to the section it came from with a
 toast. A new building key or API key is rendered once in the response to the
 POST that made it and is never stored (only its hash is).
@@ -31,6 +31,7 @@ SECTIONS = [
     ("st-org", gettext_lazy("Organisation")),
     ("st-lang", gettext_lazy("Languages")),
     ("st-bld", gettext_lazy("Connected buildings")),
+    ("st-sb", gettext_lazy("Switchboard")),
     ("st-cons", gettext_lazy("Consent")),
     ("st-team", gettext_lazy("Team")),
     ("st-keys", gettext_lazy("API keys")),
@@ -104,6 +105,8 @@ def _context(request, **extra):
         "unshipped_languages": [lang for lang in languages if not lang.has_builtin_wording],
         "buildings": buildings,
         "building_kinds": Building.KIND_CHOICES,
+        "switchboards": _switchboards(),
+        "public_url": settings.PUBLIC_URL,
         "members": members,
         "role_labels": ROLE_LABELS,
         "api_keys": ApiKey.objects.filter(revoked_at__isnull=True),
@@ -114,6 +117,13 @@ def _context(request, **extra):
     }
     ctx.update(extra)
     return ctx
+
+
+def _switchboards():
+    """The Switchboards connected to this Post Office (the switchboard app keeps them)."""
+    from switchboard.views import settings_rows
+
+    return settings_rows()
 
 
 def _render(request, status=200, **extra):

@@ -811,7 +811,8 @@ def test_creating_editing_and_deleting_a_command_updates_the_menu(bot, owner_cli
     assert len(telegram_client.menus) == 3 and "hours" in [c["command"] for c in telegram_client.menus[0][1]]
 
     page = owner_client.get(f"/commands/?bot={bot.public_id}").content.decode()
-    assert "/hours" in page and "Opening hours" in page and "Always on" in page and "Switchboard" not in page
+    assert "/hours" in page and "Opening hours" in page and "Always on" in page
+    assert command.target == "http" and "GET hooks.maplegrove.example/hours" in page  # a web address, as it was saved
 
     owner_client.post(f"/commands/{command.public_id}/toggle/", {})
     assert Command.objects.get().enabled is False

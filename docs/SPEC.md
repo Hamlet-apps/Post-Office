@@ -202,7 +202,7 @@ Commands
 
 | Model | Key fields |
 
-| Command | bot, name, descriptions (per language), target (switchboard or http), workflow_id, method, url, headers (list, values encrypted), body, reply_path, reply (answer or none), connected_only, enabled |
+| Command | bot, name, descriptions (per language), target (switchboard or http), connection, workflow_id, workflow_name, method, url, headers (list, values encrypted), body, reply_path, reply (answer or none), connected_only, enabled |
 
 | BotText | bot, language, unknown_command, no_answer |
 
@@ -577,7 +577,7 @@ A command's settings
 
 - Enabled.
 
-Target: Switchboard. Pick a workflow from a list Post Office reads from Switchboard. Post Office posts the standard payload below to Switchboard's trigger address for that workflow. No other settings.
+Target: Switchboard. Pick a workflow from a list Post Office reads from Switchboard: the workflows that start with "Telegram command received", also those switched off (marked as such), with a link to open the chosen one in Switchboard. No other settings. Post Office sends the command to that workflow as a `telegram.command` event (Switchboard's docs/PROTOCOL.md, "Events for one workflow") and waits up to 10 seconds for the answer, which says whether a workflow started. If one did, Post Office sends nothing itself: the workflow answers through its own steps (Reply in the chat, Send buttons and wait for a choice, Ask a question and wait for the answer), within the same 24-hour conversation as below. If none did (switched off, deleted, an error, no answer in time), the person gets the bot's no_answer text.
 
 Target: Web address. A request builder:
 
@@ -595,7 +595,7 @@ Target: Web address. A request builder:
 
 - A live preview shows the exact request for a sample message, and "Send a test" fires it with the signed-in team member as the person.
 
-Standard payload (Switchboard, and the suggested default body for a web address)
+Standard payload (the suggested default body for a web address; a Switchboard workflow gets the same facts as the fields of its trigger)
 
 ```
 {
@@ -655,6 +655,8 @@ One page with a section menu that jumps to each part.
 | Languages | Supported languages with people counts, default, add and remove; what to do when a translation is missing; state of built-in wording per language |
 
 | Connected buildings | Each building with its address, what it sends and when it last sent; connect a building; "Sign in with Gatehouse" switch |
+
+| Switchboard | Each connected Switchboard with its address, when it was connected, its last delivery and recent failures; a delivery log; Disconnect. Connecting starts in Switchboard and is approved here by an owner |
 
 | Consent | Confirm by email; keep proof of consent; the unsubscribe link (always on, shown as locked); tracking on or off |
 
@@ -866,7 +868,7 @@ Open questions (decide before the step named; until then follow the default)
 
 - Bounces that arrive later by email: read from the sender's inbox over IMAP (see Bounces).
 
-- Switchboard's trigger address and workflow list endpoint do not exist yet. Default: build against the payload in section 12 behind one adapter class. Step 6.
+- Switchboard: built against Switchboard's docs/PROTOCOL.md (the `switchboard` app), not the standard payload. Post Office is a Switchboard building: it offers its triggers and actions in a manifest, and an owner connects it from Switchboard and approves it under Settings.
 
 - One-click signup from a pre-filled link: is consent wording on the Subscribe button enough to drop the tick box? The button is enough, drop the box. Step 5.
 

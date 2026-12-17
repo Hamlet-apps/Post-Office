@@ -1,6 +1,12 @@
 {% load po i18n %}
 {% if problem %}
 <div class="po-notice po-notice--danger" role="alert">{% icon "warning" %}<span>{{ problem }}</span></div>
+{% elif workflow %}
+{% if workflow.enabled %}
+<div class="po-notice po-notice--ok bc-testresult">{% icon "check" %}<span>{% blocktrans with workflow=workflow.name %}“{{ workflow }}” is switched on in Switchboard and starts with a Telegram command. Type /{{ name }} to the bot to see it run.{% endblocktrans %}</span></div>
+{% else %}
+<div class="po-notice bc-testresult" role="status">{% icon "warning" %}<span>{% blocktrans with workflow=workflow.name %}“{{ workflow }}” is switched off in Switchboard. Until it is switched on, people who type /{{ name }} get the bot's “No answer” text.{% endblocktrans %}{% if workflow.url %} <a href="{{ workflow.url }}" target="_blank" rel="noopener">{% trans "Open in Switchboard" %}</a>{% endif %}</span></div>
+{% endif %}
 {% elif result.ok %}
 <div class="po-notice po-notice--ok bc-testresult">
   {% icon "check" %}

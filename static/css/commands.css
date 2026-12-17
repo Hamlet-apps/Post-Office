@@ -19,6 +19,7 @@
 /* Editor */
 .bc-side{align-self:flex-start;flex-basis:400px}
 .bc-editor{padding:20px;gap:14px}
+.bc-group{display:flex;flex-direction:column;gap:14px;min-width:0}
 .bc-slash{position:relative}
 .bc-slash>span{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-family:var(--font-mono);color:var(--muted)}
 .bc-slash .po-input{padding-left:26px}

@@ -35,7 +35,7 @@
     <section class="po-panel" x-data>
       <div class="po-stack po-stack--xs">
         <h2 class="po-h2">{% trans "Your commands" %}</h2>
-        <span class="po-muted">{% trans "Each one calls a web address. Whatever comes back is sent to the person." %}</span>
+        <span class="po-muted">{% trans "Each one starts a Switchboard workflow or calls a web address. Whatever comes back is sent to the person." %}</span>
       </div>
       {% if commands %}
       <div class="po-tablewrap">
@@ -56,7 +56,16 @@
                 </div>
               </td>
               <td>
-                {# TODO(switchboard): a Switchboard command shows the workflow name here. #}
+                {% if c.target == "switchboard" %}
+                <div class="po-flex po-flex--nowrap">
+                  <span class="po-icontile">{% icon "webhook" 17 %}</span>
+                  <div class="po-stack po-stack--xs po-grow">
+                    <span class="po-strong">{% trans "Switchboard" %}</span>
+                    {% if c.switchboard and c.switchboard.status == "connected" %}<span class="po-small po-muted bc-wrap">{% blocktrans with name=c.workflow_name %}Workflow "{{ name }}"{% endblocktrans %}</span>
+                    {% else %}<span class="po-small po-error bc-wrap">{% icon "warning" 13 2.4 %} {% blocktrans with name=c.workflow_name %}Workflow "{{ name }}", but its Switchboard is not connected{% endblocktrans %}</span>{% endif %}
+                  </div>
+                </div>
+                {% else %}
                 <div class="po-flex po-flex--nowrap">
                   <span class="po-icontile">{% icon "globe" 17 %}</span>
                   <div class="po-stack po-stack--xs po-grow">
@@ -64,6 +73,7 @@
                     <span class="po-mono po-muted bc-wrap">{{ c.method }} {{ c.short_url }}</span>
                   </div>
                 </div>
+                {% endif %}
               </td>
               <td class="po-right"><span class="po-num po-strong">{{ c.used|intcomma }}</span></td>
               <td class="po-right">
@@ -107,7 +117,7 @@
 
     <section class="po-panel" id="bc-texts">
       <h2 class="po-h2">{% trans "Anything else" %}</h2>
-      <span class="po-muted">{% trans "What the bot says when someone types a command it does not know, or the address does not answer within 10 seconds." %}</span>
+      <span class="po-muted">{% trans "What the bot says when someone types a command it does not know, or the workflow or address does not answer within 10 seconds." %}</span>
       <form method="post" action="{% url 'commands:texts' %}" class="po-stack" x-data="{ lang: '{{ default_code }}' }">
         {% csrf_token %}
         <input type="hidden" name="bot" value="{{ bot.public_id }}">
@@ -153,7 +163,7 @@
               <td class="po-muted"><time datetime="{{ log.created_at|date:'c' }}">{{ log.when }}</time></td>
               <td>{% if log.person %}<a class="po-strong" href="/people/{{ log.person.public_id }}/">{{ log.person.display_name }}</a>{% else %}<span class="po-muted">{% trans "Not connected yet" %}</span>{% endif %}</td>
               <td><span class="po-mono">/{{ log.command }}</span></td>
-              <td class="po-muted">{% if log.target == "built_in" %}{% trans "Post Office" %}{% elif log.target == "http" %}{% trans "Web address" %}{% else %}{% trans "Nothing" %}{% endif %}</td>
+              <td class="po-muted">{% if log.target == "built_in" %}{% trans "Post Office" %}{% elif log.target == "switchboard" %}{% trans "Switchboard" %}{% elif log.target == "http" %}{% trans "Web address" %}{% else %}{% trans "Nothing" %}{% endif %}</td>
               <td>
                 {% if log.result == "answered" %}<span class="po-tag po-tag--ok">{% blocktrans with seconds=log.seconds %}Answered in {{ seconds }} s{% endblocktrans %}</span>
                 {% elif log.result == "silent" %}<span class="po-tag" title="{% trans "The address answered, but there was nothing in the answer to send." %}">{% trans "Nothing to send" %}</span>

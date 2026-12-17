@@ -1,4 +1,14 @@
 {% load i18n %}
+{% if target == "switchboard" %}
+<div class="po-stack po-stack--sm">
+  <span class="bc-preview__label">{% blocktrans with text=sample_text %}What the workflow gets when Taras types "{{ text }}"{% endblocktrans %}</span>
+  <pre class="bc-pre">{{ preview }}</pre>
+</div>
+<span class="bc-preview__note">
+  {% trans "The workflow starts with “Telegram command received” and answers through its own steps: Reply in the chat, Send buttons and wait for a choice, Ask a question and wait for the answer." %}
+  {% trans "It can keep talking in the chat for 24 hours after the command or the person's last answer. If the workflow is switched off or does not start within 10 seconds, the person gets the bot's “No answer” text." %}
+</span>
+{% else %}
 <div class="po-stack po-stack--sm">
   <span class="bc-preview__label">{% blocktrans with text=sample_text %}What gets sent when Taras types "{{ text }}"{% endblocktrans %}</span>
   <pre class="bc-pre">{{ preview }}</pre>
@@ -15,3 +25,4 @@
   {% if sends_reply %}{% trans "The text can use *bold*, _italic_ and [links](https://). An empty answer sends nothing." %}{% endif %}
   {% trans "The address can also send more messages later, with buttons, by posting to the messages_url it was given, for 24 hours after the command or the last button pressed." %}
 </span>
+{% endif %}

@@ -510,9 +510,10 @@ Uptime check, no key needed:
 
 ## 6. Telegram commands: messages and buttons
 
-When someone sends a bot command that Post Office passes to your address (or,
-later, to a Switchboard workflow), the command's payload carries a
-`messages_url`:
+When someone sends a bot command that Post Office passes to your address, the
+command's payload carries a `messages_url`. (A command passed to a Switchboard
+workflow needs none of this: the workflow uses its "Reply in the chat" and
+"Send buttons and wait for a choice" steps, which do the same.)
 
     {"command": "shifts", "text": "/shifts", "arguments": [], "bot": "MapleGroveBot",
      "person": {"id": "p_2041", "first_name": "Taras", "language": "uk", "telegram_id": 48213377},

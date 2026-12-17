@@ -7,6 +7,7 @@
     var uid = 0;
     return {
       name: start.name,
+      target: start.target,
       method: start.method,
       url: start.url,
       body: start.body,
@@ -17,6 +18,7 @@
         var form = this.$refs.form;
         this.$nextTick(function () { form.dispatchEvent(new Event("po-preview")); });
       },
+      setTarget: function (t) { this.target = t; this.changed(); },
       setMethod: function (m) { this.method = m; this.changed(); },
       addHeader: function () { this.headers.push({ uid: ++uid, name: "", value: "", orig: null, saved: false }); },
       removeHeader: function (i) { this.headers.splice(i, 1); this.changed(); },
@@ -71,13 +73,27 @@
     {% endfor %}
   </div>
 
-  {# TODO(switchboard): a "Pass it to" switch (Switchboard or Web address) goes here once Switchboard exists. #}
   <div class="po-stack po-stack--sm">
-    <span class="po-label">{% trans "Pass it to" %}</span>
-    <div class="po-flex po-flex--nowrap">
-      <span class="po-icontile">{% icon "globe" 17 %}</span>
-      <div class="po-stack po-stack--xs"><span class="po-strong">{% trans "A web address" %}</span><span class="po-small po-muted">{% trans "Post Office calls it and waits up to 10 seconds for the answer." %}</span></div>
+    <span class="po-label" id="bc-target-label">{% trans "Pass it to" %}</span>
+    <input type="hidden" name="target" :value="target" value="{{ editing.target }}">
+    <div class="po-seg" role="group" aria-labelledby="bc-target-label">
+      {# The workflows are read from Switchboard the first time the switch is pressed (a Switchboard command has them already). #}
+      <button type="button" :aria-pressed="(target === 'switchboard').toString()" @click="setTarget('switchboard')"
+              {% if editing.target != "switchboard" %}hx-get="{% url 'commands:workflows' %}?bot={{ bot.public_id }}{% if editing.pk %}&amp;cmd={{ editing.public_id }}{% endif %}" hx-target="#bc-workflows" hx-swap="innerHTML" hx-trigger="click once"{% endif %}>{% trans "Switchboard" %}</button>
+      <button type="button" :aria-pressed="(target === 'http').toString()" @click="setTarget('http')">{% trans "Web address" %}</button>
     </div>
+  </div>
+
+  <div class="bc-group" x-show="target === 'switchboard'"{% if editing.target != "switchboard" %} x-cloak{% endif %}>
+    <div id="bc-workflows" class="bc-group" aria-live="polite">
+      {% if workflows %}{% include "commands/_workflows.html" %}{% else %}<span class="po-muted">{% trans "Asking Switchboard for its workflows…" %}</span>{% endif %}
+    </div>
+  </div>
+
+  <div class="bc-group" x-show="target === 'http'"{% if editing.target == "switchboard" %} x-cloak{% endif %}>
+  <div class="po-flex po-flex--nowrap">
+    <span class="po-icontile">{% icon "globe" 17 %}</span>
+    <div class="po-stack po-stack--xs"><span class="po-strong">{% trans "A web address" %}</span><span class="po-small po-muted">{% trans "Post Office calls it and waits up to 10 seconds for the answer." %}</span></div>
   </div>
 
   <div class="po-stack po-stack--sm">
@@ -147,6 +163,9 @@
       <span class="po-stack po-stack--xs"><span class="po-strong">{% trans "No reply" %}</span><span class="po-small po-muted">{% trans "Just pass it along" %}</span></span>
     </label>
   </fieldset>
+  </div>
+
+  <hr class="po-divider" x-show="target === 'switchboard'"{% if editing.target != "switchboard" %} x-cloak{% endif %}>
 
   <label class="po-switch bc-switchrow">
     <span class="po-stack po-stack--xs po-grow"><span class="po-strong">{% trans "Only for connected people" %}</span><span class="po-small po-muted">{% trans "Others are asked to press /start first" %}</span></span>

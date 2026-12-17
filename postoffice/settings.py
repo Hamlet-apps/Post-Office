@@ -59,6 +59,7 @@ except Exception:
     ENCRYPTION_KEY = base64.urlsafe_b64encode(hashlib.sha256(_raw_key.encode()).digest()).decode()
 
 TELEGRAM_MODE = env("TELEGRAM_MODE", "polling")  # polling or webhook
+TELEGRAM_API_URL = (env("TELEGRAM_API_URL") or "https://api.telegram.org").rstrip("/")
 ALLOW_PRIVATE_TARGETS = env_bool("ALLOW_PRIVATE_TARGETS", False)
 
 # TODO(gatehouse): Gatehouse (OpenID Connect) sign-in is not implemented yet.
@@ -69,9 +70,9 @@ GATEHOUSE_ISSUER = env("GATEHOUSE_ISSUER", "")
 GATEHOUSE_CLIENT_ID = env("GATEHOUSE_CLIENT_ID", "")
 GATEHOUSE_CLIENT_SECRET = env("GATEHOUSE_CLIENT_SECRET", "")
 
-# TODO(switchboard): Switchboard is not built yet, so everything that talks to
-# it is left out: Telegram commands can only be passed to a web address. When
-# Switchboard exists, add it as a second command target (spec section 12).
+# Switchboard (the switchboard app) needs no settings: an owner connects it from Switchboard's Buildings page.
+# SWITCHBOARD_INLINE sends events on the calling thread instead of in the background; the tests set it.
+SWITCHBOARD_INLINE = False
 
 INSTALLED_APPS = [
     "django.contrib.auth",
@@ -88,6 +89,7 @@ INSTALLED_APPS = [
     "campaigns",
     "delivery",
     "commands",
+    "switchboard",
     "public",
     "api",
 ]
@@ -164,6 +166,8 @@ CELERY_BEAT_SCHEDULE = {
     "check-bounces": {"task": "channels.tasks.check_bounces", "schedule": 600.0},
     "retention": {"task": "delivery.tasks.apply_retention", "schedule": 24 * 3600.0},
     "delete-unconfirmed": {"task": "people.tasks.delete_unconfirmed_subscriptions", "schedule": 24 * 3600.0},
+    "switchboard-deliveries": {"task": "switchboard.tasks.deliver_due", "schedule": 5.0},
+    "switchboard-prune": {"task": "switchboard.tasks.prune", "schedule": 24 * 3600.0},
 }
 if TELEGRAM_MODE == "polling":
     CELERY_BEAT_SCHEDULE["telegram-poll"] = {"task": "channels.tasks.poll_telegram", "schedule": 2.0}

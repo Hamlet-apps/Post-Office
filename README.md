@@ -30,12 +30,30 @@ Team members sign in with their **email and a password** only. "Continue with Ga
 
 Search the code for `TODO(gatehouse)` to find every place.
 
-### Switchboard (to do)
+### Switchboard
 
-Telegram commands can only be passed to a **web address**. The Switchboard target (pick a
-workflow, post the standard payload to its trigger address) is left out, along with the
-workflow list and any Switchboard settings. Search for `TODO(switchboard)`; the place to add
-the second target is `commands/forward.py` and `Command.TARGET_CHOICES` in `commands/models.py`.
+Post Office is a Switchboard building (the contract is Switchboard's `docs/PROTOCOL.md`; the
+code is the `switchboard` app). To connect: in Switchboard open **Buildings**, type this Post
+Office's address and press Connect; an owner approves it here. Connections, their delivery
+log and Disconnect are under **Settings → Switchboard**. Several Switchboards may be connected.
+
+Once connected, a workflow can:
+
+- **start** when a Telegram command arrives (in **Commands**, set "Pass it to" to Switchboard
+  and pick the workflow; the list is read live from Switchboard), when someone subscribes or
+  unsubscribes, connects or disconnects Telegram, when an email bounces or a message fails,
+  and when a campaign has finished sending;
+- **talk back in the chat** the command came from: "Reply in the chat", "Send buttons and wait
+  for a choice" (one output per button) and "Ask a question and wait for the answer";
+- **send**: an email with just a subject and text, an app message from a template, a
+  notification by Telegram or email to one person or a list, a campaign from a campaign
+  template to chosen lists;
+- **look up and change**: find a person, read a list's members, add or remove someone from a
+  list (a newsletter list needs the words the person agreed to), stop someone's newsletters.
+
+The full list is the manifest at `/.well-known/switchboard` (`switchboard/manifest.py`).
+Events are sent after the database commit by Celery (`switchboard.tasks`), tried again about
+5 s, 30 s, 2 min and 10 min later, and kept in the delivery log for 14 days.
 
 ### Staff screens in Ukrainian and French (to do)
 
@@ -91,6 +109,7 @@ the command prints the email to sign in with, and the demo password is defined a
 | `REDIS_URL` | set by compose | Queue broker and rate-limit counters. Without it tasks run inline, which is only for development |
 | `PUBLIC_URL` | yes | Used in tracking, unsubscribe, preferences and signup links |
 | `TELEGRAM_MODE` | no | `polling` (default, works behind a home router) or `webhook` |
+| `TELEGRAM_API_URL` | no | A stand-in for Telegram's address (`https://api.telegram.org`), for trying things out without a real bot |
 | `ALLOW_PRIVATE_TARGETS` | no | `1` lets Telegram commands call loopback and link-local addresses |
 | `ALLOWED_HOSTS` | no | Comma-separated host names; defaults to any |
 | `DEBUG` | no | `1` for development error pages |

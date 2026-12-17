@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 22:54+0000\n"
+"POT-Creation-Date: 2026-12-17 06:16+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -843,9 +843,6 @@ msgid "There is no written email to test in that language yet."
 msgstr ""
 
 msgid "Sending is not set up on this install yet."
-msgstr ""
-
-msgid "Test"
 msgstr ""
 
 msgid "The mail server refused it."
@@ -1744,7 +1741,6 @@ msgstr ""
 "спробуйте знову."
 
 #. Translators: say "in <the language of this translation>".
-#| msgid "Saved. I will write to you in %(language)s."
 msgid "Saved. I will write to you in English."
 msgstr "Збережено. Я писатиму вам українською."
 
@@ -1775,6 +1771,15 @@ msgid "Description in %(language)s"
 msgstr ""
 
 msgid "Pass it to"
+msgstr ""
+
+msgid "Switchboard"
+msgstr ""
+
+msgid "Web address"
+msgstr ""
+
+msgid "Asking Switchboard for its workflows…"
 msgstr ""
 
 msgid "A web address"
@@ -1868,6 +1873,22 @@ msgid "Delete /%(name)s? The bot will stop answering it."
 msgstr ""
 
 #, python-format
+msgid "What the workflow gets when Taras types \"%(text)s\""
+msgstr ""
+
+msgid ""
+"The workflow starts with “Telegram command received” and answers through its"
+" own steps: Reply in the chat, Send buttons and wait for a choice, Ask a "
+"question and wait for the answer."
+msgstr ""
+
+msgid ""
+"It can keep talking in the chat for 24 hours after the command or the "
+"person's last answer. If the workflow is switched off or does not start "
+"within 10 seconds, the person gets the bot's “No answer” text."
+msgstr ""
+
+#, python-format
 msgid "What gets sent when Taras types \"%(text)s\""
 msgstr ""
 
@@ -1894,8 +1915,24 @@ msgid ""
 msgstr ""
 
 msgid ""
-"The address can also answer later, once, within 24 hours, by posting to the "
-"reply_url it was given."
+"The address can also send more messages later, with buttons, by posting to "
+"the messages_url it was given, for 24 hours after the command or the last "
+"button pressed."
+msgstr ""
+
+#, python-format
+msgid ""
+"“%(workflow)s” is switched on in Switchboard and starts with a Telegram "
+"command. Type /%(name)s to the bot to see it run."
+msgstr ""
+
+#, python-format
+msgid ""
+"“%(workflow)s” is switched off in Switchboard. Until it is switched on, "
+"people who type /%(name)s get the bot's “No answer” text."
+msgstr ""
+
+msgid "Open in Switchboard"
 msgstr ""
 
 #, python-format
@@ -1919,6 +1956,60 @@ msgid "That did not work"
 msgstr ""
 
 msgid "The person would get the bot's \"No answer\" text."
+msgstr ""
+
+msgid "No Switchboard is connected yet"
+msgstr ""
+
+msgid ""
+"In Switchboard, open Buildings and connect this Post Office. Then make a "
+"workflow that starts with “Telegram command received” and come back here to "
+"choose it."
+msgstr ""
+
+#, python-format
+msgid ""
+"This command was passed to the workflow “%(name)s”, in a Switchboard that "
+"has since been removed. Until you choose again, people get the bot's “No "
+"answer” text."
+msgstr ""
+
+msgid "Workflow"
+msgstr ""
+
+msgid "Choose a workflow"
+msgstr ""
+
+#, python-format
+msgid "%(name)s (not found in Switchboard)"
+msgstr ""
+
+#, python-format
+msgid "%(name)s (switched off)"
+msgstr ""
+
+msgid ""
+"The saved workflow was not found: it was deleted, no longer starts with "
+"“Telegram command received”, or Switchboard could not be asked. Until that "
+"is sorted out, people get the bot's “No answer” text."
+msgstr ""
+
+msgid ""
+"Switchboard gets the command, who sent it and their language, and its "
+"workflow decides what to answer. Nothing else to set up here. A workflow "
+"that is switched off does not answer until it is switched on in Switchboard."
+msgstr ""
+
+msgid "Check again"
+msgstr ""
+
+msgid "No workflow starts with a Telegram command yet"
+msgstr ""
+
+msgid ""
+"In Switchboard, make a workflow that starts with “Telegram command "
+"received”. It shows up here as soon as it is saved, also while it is still "
+"switched off."
 msgstr ""
 
 msgid ""
@@ -1949,7 +2040,8 @@ msgid "Your commands"
 msgstr ""
 
 msgid ""
-"Each one calls a web address. Whatever comes back is sent to the person."
+"Each one starts a Switchboard workflow or calls a web address. Whatever "
+"comes back is sent to the person."
 msgstr ""
 
 msgid "Passed to"
@@ -1961,7 +2053,12 @@ msgstr ""
 msgid "No description yet"
 msgstr ""
 
-msgid "Web address"
+#, python-format
+msgid "Workflow \"%(name)s\""
+msgstr ""
+
+#, python-format
+msgid "Workflow \"%(name)s\", but its Switchboard is not connected"
 msgstr ""
 
 #, python-format
@@ -1990,7 +2087,7 @@ msgstr ""
 
 msgid ""
 "What the bot says when someone types a command it does not know, or the "
-"address does not answer within 10 seconds."
+"workflow or address does not answer within 10 seconds."
 msgstr ""
 
 msgid "Unknown command"
@@ -2065,7 +2162,20 @@ msgstr ""
 msgid "This bot already has /%(name)s."
 msgstr ""
 
+msgid "Choose the workflow that handles this command."
+msgstr ""
+
 msgid "Enter the address to pass the command to."
+msgstr ""
+
+msgid ""
+"The Switchboard this command was passed to is no longer connected. Choose a "
+"workflow again."
+msgstr ""
+
+msgid ""
+"This workflow is no longer in Switchboard, or it no longer starts with "
+"“Telegram command received”. Choose another one."
 msgstr ""
 
 #, python-format
@@ -5196,6 +5306,223 @@ msgstr ""
 "Позначте, як ви хочете отримувати кожен вид повідомлень. Зміни зберігаються "
 "одразу."
 
+msgid "The connection is no longer in use."
+msgstr ""
+
+#, python-format
+msgid "Switchboard did not answer within %(seconds)s seconds."
+msgstr ""
+
+msgid "Switchboard could not be reached."
+msgstr ""
+
+msgid "The delivery could not be sent."
+msgstr ""
+
+msgid "The workflow was no longer waiting for this answer."
+msgstr ""
+
+msgid "Switchboard no longer knows this connection."
+msgstr ""
+
+#, python-format
+msgid "Switchboard answered with an error (status %(status)s)."
+msgstr ""
+
+msgid ""
+"Switchboard no longer knows this connection. Connect it again from "
+"Switchboard."
+msgstr ""
+
+msgid ""
+"This Switchboard is not connected any more. Connect it again from "
+"Switchboard."
+msgstr ""
+
+msgid ""
+"Switchboard could not be reached. Check that it is running, then try again."
+msgstr ""
+
+#, python-format
+msgid ""
+"Switchboard did not send its workflows (status %(status)s). It may need "
+"updating."
+msgstr ""
+
+msgid "The command could not be passed to Switchboard."
+msgstr ""
+
+msgid "The Switchboard this command goes to is not connected any more."
+msgstr ""
+
+msgid ""
+"No workflow started: it is switched off, was deleted, or no longer starts "
+"with a Telegram command."
+msgstr ""
+
+msgid ""
+"Switchboard builds workflows from what happens in your Hamlet apps. Once "
+"connected, a workflow can send messages through Post Office, start when a "
+"Telegram command arrives or an email bounces, and talk back in the chat."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "You are connected, %(name)s."
+msgid "connected %(when)s"
+msgstr "Вас під’єднано, %(name)s."
+
+#, python-format
+msgid "Last delivery %(when)s"
+msgstr ""
+
+msgid "Nothing delivered yet"
+msgstr ""
+
+#, python-format
+msgid "%(n)s failure in the last 7 days"
+msgid_plural "%(n)s failures in the last 7 days"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+
+msgid "Not answering"
+msgstr ""
+
+msgid "Delivery log"
+msgstr ""
+
+#, python-format
+msgid ""
+"Remove %(name)s for good? Commands that were passed to its workflows will "
+"have nowhere to go until you choose again."
+msgstr ""
+
+#, python-format
+msgid ""
+"Disconnect %(name)s? Its workflows can no longer send through Post Office or"
+" hear what happens here, and Telegram commands passed to it stop working."
+msgstr ""
+
+#, python-format
+msgid ""
+"%(name)s no longer knows this connection, so nothing is sent to it. In "
+"Switchboard, open Buildings and connect Post Office again."
+msgstr ""
+
+#, python-format
+msgid ""
+"No Switchboard is connected yet. In Switchboard, open Buildings, type this "
+"Post Office's address (%(address)s) and press Connect. You come here to "
+"approve it."
+msgstr ""
+
+msgid "Connect Switchboard"
+msgstr ""
+
+msgid ""
+"This link is not complete, so nothing can be connected. Go back to "
+"Switchboard, open Buildings and press Connect again."
+msgstr ""
+
+#, python-format
+msgid "Let the Switchboard of %(name)s use Post Office?"
+msgstr ""
+
+#, fuzzy
+#| msgid "Sent with Post Office"
+msgid "Let this Switchboard use Post Office?"
+msgstr "Надіслано через Post Office"
+
+#, python-format
+msgid ""
+"It runs at <strong class=\"po-mono\">%(host)s</strong>. Check that this is "
+"your Switchboard before you approve."
+msgstr ""
+
+msgid ""
+"A Switchboard at this address is connected already. Approving gives it a new"
+" key; the old one stops working."
+msgstr ""
+
+msgid "Its workflows will be able to"
+msgstr ""
+
+msgid ""
+"send emails, Telegram messages and push notifications to your people and "
+"lists, and start campaigns"
+msgstr ""
+
+msgid "look people up, add them and change which lists they are on"
+msgstr ""
+
+msgid ""
+"answer Telegram commands you pass to a workflow, and talk with that person "
+"in the chat"
+msgstr ""
+
+msgid ""
+"hear what happens here: a command, a bounce, someone joining or leaving a "
+"list, a campaign going out"
+msgstr ""
+
+msgid "Approve"
+msgstr ""
+
+msgid "You can disconnect it at any time under Settings, Switchboard."
+msgstr ""
+
+#, python-format
+msgid ""
+"What Post Office sent to the Switchboard at %(host)s, newest first. Kept for"
+" %(days)s days."
+msgstr ""
+
+msgid ""
+"This Switchboard no longer knows the connection, so nothing is sent to it. "
+"In Switchboard, open Buildings and connect Post Office again."
+msgstr ""
+
+#, fuzzy
+#| msgid "This chat is not connected, so there is nothing to stop."
+msgid "This Switchboard is disconnected. Nothing is sent to it."
+msgstr "Цей чат не під’єднано, тож зупиняти нічого."
+
+#, python-format
+msgid "%(n)s delivery did not get through in the last 7 days."
+msgid_plural "%(n)s deliveries did not get through in the last 7 days."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+
+msgid "What"
+msgstr ""
+
+msgid "Tries"
+msgstr ""
+
+msgid "Answer to a waiting step"
+msgstr ""
+
+msgid "Delivered"
+msgstr ""
+
+msgid "Will try again"
+msgstr ""
+
+msgid "Not needed any more"
+msgstr ""
+
+msgid "Nothing has been sent to this Switchboard yet."
+msgstr ""
+
+#, python-format
+msgid ""
+"%(name)s is disconnected. It can no longer use Post Office, and no events go"
+" to it."
+msgstr ""
+
 msgid "Post Office home"
 msgstr ""
 
@@ -5208,9 +5535,6 @@ msgstr ""
 
 #~ msgid "Change your language"
 #~ msgstr "Змінити мову"
-
-#~ msgid "This chat is not connected, so there is nothing to stop."
-#~ msgstr "Цей чат не під’єднано, тож зупиняти нічого."
 
 #, fuzzy
 #~ msgid "Sends them the link to their preferences page"

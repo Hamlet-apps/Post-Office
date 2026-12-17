@@ -78,13 +78,16 @@ def record_consent(person, lists, method, wording, language="", ip=None, user_ag
     return consent
 
 
-def set_subscription(person, lst, channel, on, consent=None, unconfirmed=False, tell=True):
+def set_subscription(person, lst, channel, on, consent=None, unconfirmed=False, tell=True, announce=True):
     """Switch one person/list/channel on or off.
 
     Turning a campaign-list (newsletter) subscription on needs a ConsentRecord,
     unless the person already has that subscription on. App lists need none.
     A changed push choice is told to the apps whose push channel rides on the list
     (channels.push.tell_choice), unless ``tell`` is off (the app itself asked).
+    Switchboard hears "someone joined a list" / "left a list" when a subscription goes
+    on, or goes off from on, unless ``announce`` is off (an import, or a channel switched
+    on as a side effect of something else that has its own event).
     """
     assert channel in CHANNELS, channel
     before = Subscription.objects.filter(person=person, list=lst, channel=channel).values_list("state", flat=True).first()
@@ -92,7 +95,18 @@ def set_subscription(person, lst, channel, on, consent=None, unconfirmed=False, 
     if tell and channel == "push" and sub.state != before:
         from channels.push import tell_choice
         tell_choice(person, lst)
+    if announce and sub.state != before:
+        _announce(person, lst, channel, before, sub.state)
     return sub
+
+
+def _announce(person, lst, channel, before, after):
+    from switchboard import hooks
+
+    if after == "on":
+        hooks.subscribed(person, lst, channel)
+    elif before == "on":
+        hooks.unsubscribed(person, lst, channel)
 
 
 def _set_subscription(person, lst, channel, on, consent, unconfirmed):
@@ -123,7 +137,10 @@ def confirm_consent(consent):
     if consent.confirmed_at is None:
         consent.confirmed_at = timezone.now()
         consent.save(update_fields=["confirmed_at", "updated_at"])
+    waiting = list(Subscription.objects.filter(consent=consent, state="unconfirmed").select_related("person", "list"))
     Subscription.objects.filter(consent=consent, state="unconfirmed").update(state="on", updated_at=timezone.now())
+    for sub in waiting:
+        _announce(sub.person, sub.list, sub.channel, "unconfirmed", "on")
 
 
 def needs_email_confirmation():
@@ -143,7 +160,10 @@ def unsubscribe_all_news(person, channel=None):
     if channel:
         qs = qs.filter(channel=channel)
     pushed = list(List.objects.filter(pk__in=qs.filter(channel="push").values("list_id")))
+    were_on = list(qs.filter(state="on").select_related("list"))
     count = qs.update(state="off", updated_at=timezone.now())
+    for sub in were_on:
+        _announce(person, sub.list, sub.channel, "on", "off")
     from channels.push import tell_choice
     for lst in pushed:
         tell_choice(person, lst)

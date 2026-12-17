@@ -164,6 +164,9 @@ def apply(sender, failure, when):
     message.save(update_fields=["state", "error", "updated_at"])
     if message.person_id and message.source != "system":
         Person.objects.filter(pk=message.person_id).update(email_state="bounced", updated_at=timezone.now())
+    from switchboard import hooks
+    hooks.email_bounced(message, reason)
+    hooks.message_failed(message)
     return True
 
 

@@ -19,6 +19,7 @@ from channels.models import TelegramLink
 from core.models import Language, tr
 from people import services, tokens
 from people.models import List, Subscription
+from switchboard import hooks as switchboard_hooks
 
 from .models import BUILT_IN_COMMANDS, BotText, Command
 
@@ -168,6 +169,7 @@ def disconnect(bot, chat_id, person, link):
     """
     remember_chat_language(bot, chat_id, person.language_code)  # keep answering in their language
     link.delete()
+    switchboard_hooks.telegram_disconnected(bot, chat_id, "disconnected", person=person)
     return Reply(esc(_("Done. This chat is disconnected and nothing more will arrive here. To connect it again, press /start.")))
 
 
@@ -253,18 +255,21 @@ def connect(person, bot, chat_id, username=""):
     when its email subscription is on and carries a consent record. A Telegram
     choice the person already made (for example on the preferences page) is left alone.
     """
+    before = TelegramLink.objects.filter(bot=bot, chat_id=chat_id).values_list("person_id", flat=True).first()
     link, _created = TelegramLink.objects.update_or_create(
         bot=bot, chat_id=chat_id, defaults={"person": person, "username": username[:120], "blocked_at": None},
     )
+    if before != person.pk:
+        switchboard_hooks.telegram_connected(link)
     decided = set(Subscription.objects.filter(person=person, channel="telegram").values_list("list_id", flat=True))
     on_app_lists = List.objects.filter(kind="app", subscriptions__person=person, subscriptions__state="on").distinct()
     for lst in on_app_lists:
         if lst.pk not in decided:
-            services.set_subscription(person, lst, "telegram", True)
+            services.set_subscription(person, lst, "telegram", True, announce=False)
     consented = Subscription.objects.filter(
         person=person, channel="email", state="on", list__kind="campaign", consent__isnull=False,
     ).select_related("list", "consent")
     for sub in consented:
         if sub.list_id not in decided:
-            services.set_subscription(person, sub.list, "telegram", True, consent=sub.consent)
+            services.set_subscription(person, sub.list, "telegram", True, consent=sub.consent, announce=False)
     return link

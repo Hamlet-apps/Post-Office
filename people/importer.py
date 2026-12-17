@@ -230,5 +230,5 @@ def run_import(parsed, lst, *, consent_given, by=None, file_name=""):
             attributes=row["attributes"] or None)
         consent = services.record_consent(person, [lst], "import", wording, language=person.language_code,
                                           note=note, recorded_by=by)
-        services.set_subscription(person, lst, "email", True, consent=consent)
+        services.set_subscription(person, lst, "email", True, consent=consent, announce=False)  # an import is no signup
     return plan

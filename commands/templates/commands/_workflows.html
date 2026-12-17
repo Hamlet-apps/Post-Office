@@ -1,0 +1,49 @@
+{% load po i18n %}
+{% comment %}
+The workflow picker of a Switchboard command, read live from Switchboard (commands.views._workflow_choices).
+Swapped into #bc-workflows; "Check again" asks Switchboard again.
+{% endcomment %}
+{% if not workflows.groups %}
+<div class="po-notice po-notice--plain">{% icon "webhook" %}
+  <div class="po-stack po-stack--xs">
+    <strong>{% trans "No Switchboard is connected yet" %}</strong>
+    <span>{% blocktrans %}In Switchboard, open Buildings and connect this Post Office. Then make a workflow that starts with “Telegram command received” and come back here to choose it.{% endblocktrans %}</span>
+    {% if workflows.lost %}<span>{% blocktrans with name=workflows.saved_name %}This command was passed to the workflow “{{ name }}”, in a Switchboard that has since been removed. Until you choose again, people get the bot's “No answer” text.{% endblocktrans %}</span>{% endif %}
+  </div>
+</div>
+{% else %}
+{% for g in workflows.groups %}{% if g.problem %}
+<div class="po-notice po-notice--danger" role="alert">{% icon "warning" %}<span>{% if workflows.many %}{{ g.connection }}: {% endif %}{{ g.problem }}</span></div>
+{% endif %}{% endfor %}
+{% if workflows.total or workflows.missing %}
+<div class="po-field" x-data="{ url: '' }" x-init="url = ($refs.pick.selectedOptions[0] || {dataset: {}}).dataset.url || ''">
+  <label for="bc-workflow">{% trans "Workflow" %}</label>
+  <select id="bc-workflow" class="po-select" name="workflow" x-ref="pick" @change="url = ($event.target.selectedOptions[0] || {dataset: {}}).dataset.url || ''"
+          {% if errors.workflow %}aria-invalid="true" aria-describedby="bc-workflow-error"{% endif %}>
+    {% if not workflows.chosen %}<option value="">{% trans "Choose a workflow" %}</option>{% endif %}
+    {% if workflows.missing %}<option value="{{ workflows.missing.value }}" selected>{% blocktrans with name=workflows.missing.name %}{{ name }} (not found in Switchboard){% endblocktrans %}</option>{% endif %}
+    {% for g in workflows.groups %}
+    {% if workflows.many and g.workflows %}<optgroup label="{{ g.connection }}">{% endif %}
+    {% for w in g.workflows %}<option value="{{ w.value }}" data-url="{{ w.url }}"{% if w.value == workflows.chosen %} selected{% endif %}>{% if w.enabled %}{{ w.name }}{% else %}{% blocktrans with name=w.name %}{{ name }} (switched off){% endblocktrans %}{% endif %}</option>{% endfor %}
+    {% if workflows.many and g.workflows %}</optgroup>{% endif %}
+    {% endfor %}
+  </select>
+  {% if errors.workflow %}<span class="po-error" id="bc-workflow-error">{{ errors.workflow }}</span>{% endif %}
+  {% if workflows.missing %}<span class="po-error">{% trans "The saved workflow was not found: it was deleted, no longer starts with “Telegram command received”, or Switchboard could not be asked. Until that is sorted out, people get the bot's “No answer” text." %}</span>{% endif %}
+  <span class="po-hint">{% trans "Switchboard gets the command, who sent it and their language, and its workflow decides what to answer. Nothing else to set up here. A workflow that is switched off does not answer until it is switched on in Switchboard." %}</span>
+  <div class="po-flex">
+    <a class="po-btn po-btn--sm" :href="url" x-show="url" x-cloak target="_blank" rel="noopener">{% icon "external" %}{% trans "Open in Switchboard" %}</a>
+    <button type="button" class="po-btn po-btn--ghost po-btn--sm" hx-get="{% url 'commands:workflows' %}?bot={{ bot.public_id }}{% if editing.pk %}&amp;cmd={{ editing.public_id }}{% endif %}" hx-target="#bc-workflows" hx-swap="innerHTML">{% icon "refresh" %}{% trans "Check again" %}</button>
+  </div>
+</div>
+{% else %}
+<div class="po-notice po-notice--plain">{% icon "webhook" %}
+  <div class="po-stack po-stack--xs">
+    <strong>{% trans "No workflow starts with a Telegram command yet" %}</strong>
+    <span>{% blocktrans %}In Switchboard, make a workflow that starts with “Telegram command received”. It shows up here as soon as it is saved, also while it is still switched off.{% endblocktrans %}</span>
+    {% if errors.workflow %}<span class="po-error" id="bc-workflow-error">{{ errors.workflow }}</span>{% endif %}
+    <div><button type="button" class="po-btn po-btn--sm" hx-get="{% url 'commands:workflows' %}?bot={{ bot.public_id }}{% if editing.pk %}&amp;cmd={{ editing.public_id }}{% endif %}" hx-target="#bc-workflows" hx-swap="innerHTML">{% icon "refresh" %}{% trans "Check again" %}</button></div>
+  </div>
+</div>
+{% endif %}
+{% endif %}

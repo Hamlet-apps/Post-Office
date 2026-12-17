@@ -64,10 +64,10 @@ def test_the_page_shows_every_section(client):
     page = client.get("/settings/")
     text = page.content.decode()
     assert page.status_code == 200
-    for anchor in ("st-org", "st-lang", "st-bld", "st-cons", "st-team", "st-keys"):
+    for anchor in ("st-org", "st-lang", "st-bld", "st-sb", "st-cons", "st-team", "st-keys"):
         assert f'id="{anchor}"' in text and f'href="#{anchor}"' in text
     assert "Gatehouse is not available yet. Team members sign in with their email and a password." in text
-    assert "Switchboard" not in text
+    assert "No Switchboard is connected yet." in text and "https://post.example" in text
 
 
 # --------------------------------------------------------------------------- organisation

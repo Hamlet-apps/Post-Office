@@ -5,7 +5,8 @@ from django.utils import timezone, translation
 from .models import Organization, TeamMember
 
 # Paths that must work before an owner exists.
-_OPEN_PREFIXES = ("/setup/", "/static/", "/media/", "/api/", "/t/", "/tg/", "/join", "/p/", "/u/", "/confirm/")
+_OPEN_PREFIXES = ("/setup/", "/static/", "/media/", "/api/", "/t/", "/tg/", "/join", "/p/", "/u/", "/confirm/",
+                  "/.well-known/", "/switchboard/v1/")
 
 
 class FirstRunMiddleware:
