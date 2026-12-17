@@ -11,6 +11,7 @@ urlpatterns = [
     path("channels/", include("channels.urls")),
     path("commands/", include("commands.urls")),
     path("api/v1/", include("api.urls")),
+    path("", include("switchboard.urls")),  # /.well-known/switchboard, /switchboard/..., its Settings pages
     path("t/", include("delivery.public_urls")),  # open pixel and click redirect
     path("tg/", include("channels.public_urls")),  # Telegram webhook
     path("", include("public.urls")),  # /join, /p/<token>, /u/<token>, /confirm/<token>

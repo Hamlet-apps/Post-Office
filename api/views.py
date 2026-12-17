@@ -361,10 +361,14 @@ def list_member(request, slug, external_id):
             subs = Subscription.objects.filter(person=person, list=lst)
             if channel:
                 subs = subs.filter(channel=channel)
+            were_on = list(subs.filter(state="on").values_list("channel", flat=True))
             if lst.kind == "app":
                 subs.delete()
             else:
                 subs.exclude(state="off").update(state="off", updated_at=timezone.now())
+            from switchboard import hooks
+            for was_on in were_on:
+                hooks.unsubscribed(person, lst, was_on)
         return Response(status=204)
 
     data = _body(request)

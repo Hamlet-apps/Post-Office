@@ -1,0 +1,46 @@
+{% load po i18n tz %}
+<section class="po-panel st-section" id="st-sb" aria-labelledby="st-sb-h">
+  <div class="po-stack po-stack--xs">
+    <h2 class="po-h2" id="st-sb-h">{% trans "Switchboard" %}</h2>
+    <span class="po-muted">{% trans "Switchboard builds workflows from what happens in your Hamlet apps. Once connected, a workflow can send messages through Post Office, start when a Telegram command arrives or an email bounces, and talk back in the chat." %}</span>
+  </div>
+
+  {% if switchboards %}
+  <div class="st-rows">
+    {% for c in switchboards %}
+    <div class="st-row">
+      <span class="po-icontile po-icontile--lg">{% icon "webhook" 20 %}</span>
+      <div class="st-row__main">
+        <span class="po-strong">{{ c.name|default:c.host }}</span>
+        <span class="po-small po-muted st-wrap">{{ c.host }} · {% timezone org.tz %}{% blocktrans with when=c.connected_at|date:"M j, Y" %}connected {{ when }}{% endblocktrans %}{% endtimezone %}</span>
+      </div>
+      <span class="po-small po-muted">{% if c.last_delivery_at %}{% timezone org.tz %}{% blocktrans with when=c.last_delivery_at|date:"M j, g:i A" %}Last delivery {{ when }}{% endblocktrans %}{% endtimezone %}{% else %}{% trans "Nothing delivered yet" %}{% endif %}{% if c.failures %} · {% blocktrans count n=c.failures %}{{ n }} failure in the last 7 days{% plural %}{{ n }} failures in the last 7 days{% endblocktrans %}{% endif %}</span>
+      {% if c.status == "connected" %}
+      <span class="po-tag po-tag--ok">{% icon "check" 14 2.8 %}{% trans "Connected" %}</span>
+      {% elif c.status == "broken" %}
+      <span class="po-tag po-tag--danger" title="{{ c.last_error }}">{% icon "warning" 14 2.4 %}{% trans "Not answering" %}</span>
+      {% else %}
+      <span class="po-tag">{% icon "close" 14 2.4 %}{% trans "Not connected" %}</span>
+      {% endif %}
+      <a class="po-btn po-btn--sm" href="{% url 'switchboard:log' c.public_id %}">{% icon "list" %}{% trans "Delivery log" %}</a>
+      {% if c.status == "disconnected" %}
+      <form method="post" action="{% url 'switchboard:connection_remove' c.public_id %}"
+            data-confirm="{% blocktrans with name=c %}Remove {{ name }} for good? Commands that were passed to its workflows will have nowhere to go until you choose again.{% endblocktrans %}">{% csrf_token %}
+        <button class="po-iconbtn" aria-label="{% blocktrans with name=c %}Remove {{ name }}{% endblocktrans %}">{% icon "trash" %}</button>
+      </form>
+      {% else %}
+      <form method="post" action="{% url 'switchboard:connection_disconnect' c.public_id %}"
+            data-confirm="{% blocktrans with name=c %}Disconnect {{ name }}? Its workflows can no longer send through Post Office or hear what happens here, and Telegram commands passed to it stop working.{% endblocktrans %}">{% csrf_token %}
+        <button class="po-btn po-btn--danger po-btn--sm">{% trans "Disconnect" %}</button>
+      </form>
+      {% endif %}
+    </div>
+    {% if c.status == "broken" %}
+    <div class="po-notice po-notice--danger" role="status">{% icon "warning" %}<span>{% blocktrans with name=c %}{{ name }} no longer knows this connection, so nothing is sent to it. In Switchboard, open Buildings and connect Post Office again.{% endblocktrans %}</span></div>
+    {% endif %}
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="po-notice po-notice--plain">{% icon "webhook" %}<span>{% blocktrans with address=public_url %}No Switchboard is connected yet. In Switchboard, open Buildings, type this Post Office's address ({{ address }}) and press Connect. You come here to approve it.{% endblocktrans %}</span></div>
+  {% endif %}
+</section>

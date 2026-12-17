@@ -41,6 +41,7 @@ from core.models import Language, Organization
 from people.models import CHANNELS, List, Person, Subscription
 from people.services import reachable_channels, set_subscription
 from people.tokens import preferences_url
+from switchboard import hooks as switchboard_hooks
 
 from . import limits
 from .models import Message, TrackedLink
@@ -377,11 +378,14 @@ def finish_campaign(campaign_id):
         return
     campaign.totals = campaign_totals(campaign)
     fields = ["totals", "updated_at"]
-    if campaign.state == "sending":
+    finished = campaign.state == "sending"
+    if finished:
         campaign.state = "sent"
         campaign.sent_at = timezone.now()
         fields += ["state", "sent_at"]
     campaign.save(update_fields=fields)
+    if finished:
+        switchboard_hooks.campaign_sent(campaign)
 
 
 def pause_campaign(campaign):
@@ -488,7 +492,7 @@ def send_app_message(template, person, data=None, building=None, request=None, a
         if lst is not None:
             sub = Subscription.objects.filter(person=person, list=lst, channel=channel).first()
             if sub is None:
-                set_subscription(person, lst, channel, True)
+                set_subscription(person, lst, channel, True, announce=False)  # the app's first message, not a signup
             elif sub.state != "on" and not (template.essential and channel == "email"):
                 reasons.append({"email": _("turned email off for this app"),
                                 "telegram": _("turned Telegram off for this app")}[channel])
@@ -810,6 +814,7 @@ def _fail(message, reason):
     message.sending_since = None
     message.attempts += 1
     _save(message, "state", "error", "sending_since", "attempts")
+    switchboard_hooks.message_failed(message)
 
 
 def _retry(message, reason, wait_seconds=None):
@@ -885,6 +890,7 @@ def _deliver_email(message, batch):
         if not ok:  # the domain clearly takes no email: it would only bounce
             Person.objects.filter(pk=person.pk).update(email_state="bounced", updated_at=timezone.now())
             person.email_state = "bounced"
+            switchboard_hooks.email_bounced(message, reason)
             return _fail(message, reason)
     if not limits.reserve_daily(sender, batch.org):
         # Over today's limit: it waits until 00:05 tomorrow in the organization's time zone.
@@ -904,6 +910,7 @@ def _deliver_email(message, batch):
         if failure.bounced and person is not None and message.source != "system":
             Person.objects.filter(pk=person.pk).update(email_state="bounced", updated_at=timezone.now())
             person.email_state = "bounced"
+            switchboard_hooks.email_bounced(message, failure.reason)
         if failure.temporary:
             return _retry(message, failure.reason)
         return _fail(message, failure.reason)
@@ -936,6 +943,7 @@ def _deliver_telegram(message, batch):
         if error.blocked:
             link.blocked_at = timezone.now()
             link.save(update_fields=["blocked_at", "updated_at"])
+            switchboard_hooks.telegram_disconnected(bot, link.chat_id, "blocked", person=person)
         if error.permanent:
             return _fail(message, error.for_staff())
         return _retry(message, error.for_staff(), error.retry_after)

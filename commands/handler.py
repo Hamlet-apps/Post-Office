@@ -6,7 +6,9 @@ Two functions other areas call:
     sync_bot_menu(bot)            after any change to commands: setMyCommands per language
 
 Post Office is a plain proxy here: built-in commands are answered directly,
-everything else is passed to the command's web address and the answer is sent back.
+everything else is passed to the command's target. A web address answers and
+the answer is sent back; a Switchboard workflow is started and answers through
+its own steps (and may wait for a button or a typed answer: switchboard/waits.py).
 """
 import logging
 import time
@@ -22,6 +24,8 @@ from channels.models import TelegramLink
 from content.render import telegram_html
 from core.models import Language
 from people import tokens
+
+from switchboard import hooks, waits
 
 from . import builtin, connect, conversation, forward
 from .models import Command, CommandLog
@@ -95,7 +99,8 @@ def _handle_message(bot, message):
     if chat_id is None:
         return
     if not text.startswith("/"):
-        _handle_text(bot, chat_id, text)  # only an email address the bot asked for is answered
+        # Plain text is ignored, unless the bot asked for it: an email address, or a workflow's question.
+        _handle_text(bot, chat_id, text)
         return
     head = text.split(None, 1)[0]
     if "@" in head and bot.username and head.split("@", 1)[1].lower() != bot.username.lower():
@@ -104,6 +109,7 @@ def _handle_message(bot, message):
     if not name:
         return
     connect.stop_waiting(bot, chat_id)  # any command ends a wait for an email address
+    waits.supersede_questions(bot, chat_id)  # and a workflow's wait for a typed answer
 
     link = TelegramLink.objects.filter(bot=bot, chat_id=chat_id).select_related("person", "person__language").first()
     person = link.person if link else None
@@ -161,10 +167,14 @@ def _answer(bot, chat_id, person, link, code, name, text, arguments, message, lo
     log.target = command.target
     values = forward.build_values(name, text, person=person, bot=bot, chat_id=chat_id, log=log, language=code,
                                   first_name=(message.get("from") or {}).get("first_name", ""))
-    outcome = forward.forward(command, values)
+    outcome = forward.forward(command, values, person=person, log=log)
     if not outcome.ok:
+        if outcome.detail:
+            logger.info("Command /%s was not handled: %s", name, outcome.detail)
         _send(bot, chat_id, builtin.esc(builtin.bot_text(bot, "no_answer", code)), link)
         return outcome.outcome, command.target
+    if command.target == "switchboard":
+        return "answered", command.target  # the workflow started; it replies through its own steps
     if command.reply == "answer":
         if not outcome.reply_text:
             logger.info("Command /%s answered with nothing to send: %s", name, outcome.detail)
@@ -174,14 +184,21 @@ def _answer(bot, chat_id, person, link, code, name, text, arguments, message, lo
 
 
 def _handle_text(bot, chat_id, text):
-    """Plain text: answered only while the bot waits for an email address (after /start, Yes)."""
-    if not connect.is_waiting(bot, chat_id) or TelegramLink.objects.filter(bot=bot, chat_id=chat_id).exists():
+    """Plain text: answered only while the bot waits for it.
+
+    After /start, Yes, in a chat that is not connected, it is the email address the bot asked for; that
+    comes first. Otherwise it is the answer to the newest open question a workflow asked in this chat
+    ("Ask a question and wait for the answer"). Anything else is ignored.
+    """
+    if connect.is_waiting(bot, chat_id) and not TelegramLink.objects.filter(bot=bot, chat_id=chat_id).exists():
+        allowed, _count = allow(bot, chat_id)
+        if not allowed:
+            return
+        with translation.override(builtin.chat_language(bot, chat_id)):
+            _send(bot, chat_id, connect.answer_address(bot, chat_id, text.strip()[:320]))
         return
-    allowed, _count = allow(bot, chat_id)
-    if not allowed:
-        return
-    with translation.override(builtin.chat_language(bot, chat_id)):
-        _send(bot, chat_id, connect.answer_address(bot, chat_id, text.strip()[:320]))
+    if text.strip():
+        waits.answer_text(bot, chat_id, text.strip())
 
 
 # --------------------------------------------------------------------------- buttons
@@ -282,5 +299,6 @@ def _send(bot, chat_id, html, link=None, buttons=None):
         return telegram.TelegramClient(bot).send(chat_id, html, buttons=buttons)
     except telegram.TelegramError as exc:
         if exc.blocked:
-            TelegramLink.objects.filter(bot=bot, chat_id=chat_id, blocked_at__isnull=True).update(blocked_at=timezone.now())
+            if TelegramLink.objects.filter(bot=bot, chat_id=chat_id, blocked_at__isnull=True).update(blocked_at=timezone.now()):
+                hooks.telegram_disconnected(bot, chat_id, "blocked")
         raise

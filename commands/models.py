@@ -14,15 +14,16 @@ def _token():
 
 
 class Command(TimeStamped, PublicIdMixin):
-    """A Telegram slash command that Post Office passes to a web address.
+    """A Telegram slash command that Post Office passes on: to a Switchboard workflow or to a web address.
 
-    TODO(switchboard): the spec has a second target, Switchboard (pick a workflow,
-    post the standard payload to its trigger address). Switchboard is not built
-    yet, so that target is left out; "http" is the only one for now.
+    target "switchboard": the workflow (in one connected Switchboard) that starts with the
+    "Telegram command received" trigger and handles this command. Post Office keeps only its id and
+    name; the list to choose from is read from Switchboard whenever it is shown.
+    target "http": the request builder below (method, url, headers, body, reply_path, reply).
     """
 
     PUBLIC_PREFIX = "cmd"
-    TARGET_CHOICES = [("http", "Web address")]
+    TARGET_CHOICES = [("switchboard", "Switchboard"), ("http", "Web address")]
     METHOD_CHOICES = [(m, m) for m in ("GET", "POST", "PUT", "PATCH", "DELETE")]
     REPLY_CHOICES = [("answer", "Send back the answer"), ("none", "No reply")]
 
@@ -30,6 +31,10 @@ class Command(TimeStamped, PublicIdMixin):
     name = models.CharField(max_length=32)  # lowercase letters, digits, underscores
     descriptions = models.JSONField(default=dict, blank=True)  # per language
     target = models.CharField(max_length=12, choices=TARGET_CHOICES, default="http")
+    connection = models.ForeignKey("switchboard.Connection", null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="commands")
+    workflow_id = models.CharField(max_length=80, blank=True)
+    workflow_name = models.CharField(max_length=200, blank=True)  # for display; Switchboard has the real one
     method = models.CharField(max_length=6, choices=METHOD_CHOICES, default="POST")
     url = models.TextField(blank=True)
     # [{"name": "Authorization", "value": "<encrypted with core.fields.encrypt>"}]
@@ -70,11 +75,12 @@ class CommandLog(TimeStamped, PublicIdMixin):
     chat_id = models.BigIntegerField()
     text = models.TextField(blank=True)
     command = models.CharField(max_length=64, blank=True)
-    target = models.CharField(max_length=20, blank=True)  # built_in or http
+    target = models.CharField(max_length=20, blank=True)  # built_in, switchboard or http
     result = models.CharField(max_length=12, choices=RESULT_CHOICES, default="answered")
     duration_ms = models.PositiveIntegerField(default=0)
     # The target can send messages to this chat through messages_url (with this token) while the
     # conversation is open: 24 hours from the command or from the last button pressed (conversation.py).
+    # A Switchboard workflow names the conversation by this row's public id.
     token = models.CharField(max_length=48, default=_token)
     last_activity_at = models.DateTimeField(default=timezone.now)
 
@@ -85,7 +91,8 @@ class CommandLog(TimeStamped, PublicIdMixin):
 class BotMessage(TimeStamped, PublicIdMixin):
     """A message a command's target sent to the chat through messages_url, with optional buttons.
 
-    buttons: rows of {"label", "value"} (pressing it is posted to callback_url) or {"label", "url"} (a link).
+    buttons: rows of {"label", "value"} (pressing it is posted to callback_url, or handed to the Switchboard
+    workflow waiting for it when callback_url is "switchboard:") or {"label", "url"} (a link).
     Telegram gets callback data "m:<id>:<n>", n counting the value buttons in order.
     """
 

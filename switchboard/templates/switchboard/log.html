@@ -1,0 +1,48 @@
+{% extends "shell.html" %}
+{% load po i18n tz %}
+{% block page_title %}{% trans "Delivery log" %} · Post Office{% endblock %}
+{% block back %}<a class="po-back" href="{% url 'settings' %}#st-sb">{% icon "chevron-left" 16 %}{% trans "Settings" %}</a>{% endblock %}
+{% block title %}{{ connection.name|default:connection.host }}{% endblock %}
+{% block subtitle %}{% blocktrans with host=connection.host days=keep_days %}What Post Office sent to the Switchboard at {{ host }}, newest first. Kept for {{ days }} days.{% endblocktrans %}{% endblock %}
+
+{% block content %}
+<section class="po-panel">
+  {% if connection.status == "broken" %}
+  <div class="po-notice po-notice--danger" role="status">{% icon "warning" %}<span>{% trans "This Switchboard no longer knows the connection, so nothing is sent to it. In Switchboard, open Buildings and connect Post Office again." %}</span></div>
+  {% elif connection.status == "disconnected" %}
+  <div class="po-notice po-notice--plain" role="status">{% icon "info" %}<span>{% trans "This Switchboard is disconnected. Nothing is sent to it." %}</span></div>
+  {% elif failures %}
+  <div class="po-notice" role="status">{% icon "warning" %}<span>{% blocktrans count n=failures %}{{ n }} delivery did not get through in the last 7 days.{% plural %}{{ n }} deliveries did not get through in the last 7 days.{% endblocktrans %}</span></div>
+  {% endif %}
+  {% if deliveries %}
+  <div class="po-tablewrap">
+    <table class="po-table">
+      <thead><tr>
+        <th scope="col">{% trans "Time" %}</th>
+        <th scope="col">{% trans "What" %}</th>
+        <th scope="col">{% trans "Result" %}</th>
+        <th scope="col" class="po-right">{% trans "Tries" %}</th>
+      </tr></thead>
+      <tbody>
+        {% for d in deliveries %}
+        <tr>
+          <td class="po-muted">{% timezone org.tz %}<time datetime="{{ d.created_at|date:'c' }}">{{ d.created_at|date:"M j, g:i A" }}</time>{% endtimezone %}</td>
+          <td><div class="po-stack po-stack--xs"><span class="po-mono">{{ d.event_type }}</span>{% if d.kind == "resume" %}<span class="po-small po-muted">{% trans "Answer to a waiting step" %}</span>{% endif %}</div></td>
+          <td>
+            {% if d.status == "delivered" %}<span class="po-tag po-tag--ok">{% icon "check" 14 2.8 %}{% trans "Delivered" %}</span>
+            {% elif d.status == "pending" %}<span class="po-tag">{% icon "clock" 14 2.4 %}{% if d.attempts %}{% trans "Will try again" %}{% else %}{% trans "Sending" %}{% endif %}</span>
+            {% elif d.status == "dropped" %}<span class="po-tag">{% trans "Not needed any more" %}</span>
+            {% else %}<span class="po-tag po-tag--danger">{% icon "warning" 14 2.4 %}{% trans "Failed" %}</span>{% endif %}
+            {% if d.error %}<div class="po-small po-muted">{{ d.error }}</div>{% endif %}
+          </td>
+          <td class="po-right"><span class="po-num">{{ d.attempts }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="po-empty"><span>{% trans "Nothing has been sent to this Switchboard yet." %}</span></div>
+  {% endif %}
+</section>
+{% endblock %}

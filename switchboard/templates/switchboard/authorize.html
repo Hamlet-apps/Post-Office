@@ -1,0 +1,44 @@
+{% extends "shell.html" %}
+{% load po i18n %}
+{% block page_title %}{% trans "Connect Switchboard" %} · Post Office{% endblock %}
+{% block title %}{% trans "Connect Switchboard" %}{% endblock %}
+{% block subtitle_wrap %}{% endblock %}
+
+{% block content %}
+<section class="po-panel">
+  {% if problem %}
+  <div class="po-notice po-notice--danger" role="alert">{% icon "warning" %}<span>{% trans "This link is not complete, so nothing can be connected. Go back to Switchboard, open Buildings and press Connect again." %}</span></div>
+  {% else %}
+  <div class="po-stack">
+    <div class="po-flex po-flex--nowrap">
+      <span class="po-icontile po-icontile--lg">{% icon "webhook" 20 %}</span>
+      <div class="po-stack po-stack--xs">
+        <h2 class="po-h2">{% if name %}{% blocktrans %}Let the Switchboard of {{ name }} use Post Office?{% endblocktrans %}{% else %}{% trans "Let this Switchboard use Post Office?" %}{% endif %}</h2>
+        <span class="po-muted">{% blocktrans %}It runs at <strong class="po-mono">{{ host }}</strong>. Check that this is your Switchboard before you approve.{% endblocktrans %}</span>
+      </div>
+    </div>
+    {% if already %}
+    <div class="po-notice po-notice--info">{% icon "info" %}<span>{% trans "A Switchboard at this address is connected already. Approving gives it a new key; the old one stops working." %}</span></div>
+    {% endif %}
+    <div class="po-stack po-stack--sm">
+      <span class="po-label">{% trans "Its workflows will be able to" %}</span>
+      <ul class="po-stack po-stack--xs">
+        <li>{% trans "send emails, Telegram messages and push notifications to your people and lists, and start campaigns" %}</li>
+        <li>{% trans "look people up, add them and change which lists they are on" %}</li>
+        <li>{% trans "answer Telegram commands you pass to a workflow, and talk with that person in the chat" %}</li>
+        <li>{% trans "hear what happens here: a command, a bounce, someone joining or leaving a list, a campaign going out" %}</li>
+      </ul>
+    </div>
+    <form method="post" class="po-flex">
+      {% csrf_token %}
+      <input type="hidden" name="callback" value="{{ callback }}">
+      <input type="hidden" name="state" value="{{ state }}">
+      <input type="hidden" name="name" value="{{ name }}">
+      <button class="po-btn po-btn--primary" name="decision" value="approve">{% icon "check" %}{% trans "Approve" %}</button>
+      <button class="po-btn" name="decision" value="cancel">{% trans "Cancel" %}</button>
+    </form>
+    <span class="po-hint">{% trans "You can disconnect it at any time under Settings, Switchboard." %}</span>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

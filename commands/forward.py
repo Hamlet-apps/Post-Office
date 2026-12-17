@@ -1,15 +1,17 @@
-"""Passing a command on to a web address (spec section 12).
+"""Passing a command on to its target (spec section 12).
 
-Post Office is a plain proxy: it builds the request the owner described, waits
-up to 10 seconds and hands back whatever answer comes.
+A web address: Post Office is a plain proxy. It builds the request the owner
+described, waits up to 10 seconds and hands back whatever answer comes.
 
     values = build_values("shifts", "/shifts saturday", person=person, bot=bot, chat_id=48213377, log=log)
     result = send(command, values)        # ForwardResult(outcome, reply_text, ...)
 
-TODO(switchboard): Switchboard is the spec's second target. When it exists, add
-a `send_to_switchboard(command, values)` next to `send` (post `standard_payload`
-to the workflow's trigger address) and choose between them on `Command.target`
-in `forward(...)` below.
+A Switchboard workflow: Post Office sends the "Telegram command received" event
+for that one workflow and waits up to 10 seconds to hear whether it started
+(`send_to_switchboard`). The workflow answers in the chat through its own steps
+(switchboard/actions.py), so there is no reply text to hand back.
+
+`forward(...)` at the bottom chooses between the two on `Command.target`.
 
 Header values are secrets: they are stored encrypted, decrypted only to build
 the outgoing request, and never written to a log or an error message.
@@ -406,9 +408,44 @@ def send(command, values, timeout=TIMEOUT_SECONDS):
     return done("answered", status=status, reply_text=text, detail="" if text else note)
 
 
-def forward(command, values, timeout=TIMEOUT_SECONDS):
-    """Pass a command to its target.
+# --------------------------------------------------------------------------- Switchboard
 
-    TODO(switchboard): when Command.target gains "switchboard", branch here.
-    """
+def command_event(values, person=None, log=None, connected=None):
+    """What a workflow gets: the data of the telegram.command trigger (switchboard/manifest.py)."""
+    from switchboard.events import person_data
+
+    telegram_id = values.get("person.telegram_id")
+    who = person_data(person, telegram_id="" if telegram_id in ("", None) else str(telegram_id))
+    if person is None:  # a chat that is not connected: what Telegram said about them
+        who["first_name"] = who["name"] = values.get("person.first_name", "") or ""
+        who["language"] = values.get("person.language", "") or ""
+    return {
+        "command": values.get("command", ""),
+        "text": values.get("text", ""),
+        "arguments": values.get("arguments", ""),
+        "conversation": log.public_id if log is not None else "log_0",
+        "bot": values.get("bot", ""),
+        "connected": (person is not None) if connected is None else bool(connected),
+        "person": who,
+    }
+
+
+def send_to_switchboard(command, values, person=None, log=None, timeout=TIMEOUT_SECONDS):
+    """Start the command's workflow and say whether it did start. Never raises."""
+    from switchboard import events
+
+    started = time.monotonic()
+    outcome = events.send_command(command.connection, command.workflow_id, command_event(values, person, log),
+                                  subject=events.person_subject(person), timeout=timeout)
+    duration = int((time.monotonic() - started) * 1000)
+    if outcome.started:
+        return ForwardResult("answered", status=outcome.status, duration_ms=duration)
+    return ForwardResult("no_answer" if outcome.timed_out else "error", status=outcome.status, detail=outcome.detail,
+                         duration_ms=duration)
+
+
+def forward(command, values, timeout=TIMEOUT_SECONDS, person=None, log=None):
+    """Pass a command to its target: a Switchboard workflow or a web address."""
+    if command.target == "switchboard":
+        return send_to_switchboard(command, values, person=person, log=log, timeout=timeout)
     return send(command, values, timeout=timeout)

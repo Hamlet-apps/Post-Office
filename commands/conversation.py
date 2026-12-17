@@ -1,7 +1,8 @@
 """Messages a command's target sends to the chat, with buttons (spec section 12).
 
-Whatever handles a command (a web address today, Switchboard later) gets a
-messages_url with the command's payload. While the conversation is open (24 hours
+A web address that handles a command gets a messages_url with the command's
+payload. (A Switchboard workflow uses the same messages through its own steps,
+"Reply in the chat" and "Send buttons and wait for a choice": switchboard/actions.py.) While the conversation is open (24 hours
 from the command, or from the last button pressed) it can post there:
 
     POST /api/v1/commands/<log>/messages?token=...
@@ -48,14 +49,18 @@ MAX_ROWS, MAX_PER_ROW, MAX_BUTTONS = 10, 8, 30
 LABEL_LIMIT, VALUE_LIMIT, CONTEXT_LIMIT = 64, 200, 4000
 CALLBACK_PREFIX = "m:"
 PRESS_TIMEOUT_SECONDS = 10
+# A message whose presses go to a Switchboard workflow that is waiting for one (switchboard/waits.py)
+# carries this instead of a callback_url. No web address can ask for it.
+SWITCHBOARD_HANDLER = "switchboard:"
 
 
 class ConversationError(Exception):
     """A request the API refuses: code, plain-language message and HTTP status."""
 
-    def __init__(self, code, message, status=400):
+    def __init__(self, code, message, status=400, temporary=False):
         super().__init__(message)
         self.code, self.message, self.status = code, message, status
+        self.temporary = temporary  # Telegram may accept it in a moment
 
 
 # --------------------------------------------------------------------------- the conversation
@@ -133,8 +138,11 @@ def _keyboard(message):
     return keyboard
 
 
-def post_message(log, data):
-    """Send (or, with "edit", replace) a message in the command's chat. Returns (BotMessage, created)."""
+def post_message(log, data, handler=""):
+    """Send (or, with "edit", replace) a message in the command's chat. Returns (BotMessage, created).
+
+    handler=SWITCHBOARD_HANDLER: presses on its value buttons go to the waiting workflow, not to a callback_url.
+    """
     if not is_open(log):
         raise ConversationError("conversation_closed", "This conversation has been quiet for more than 24 hours.", 409)
     text = data.get("text")
@@ -146,7 +154,9 @@ def post_message(log, data):
     callback_url = data.get("callback_url") or ""
     if not isinstance(callback_url, str):
         raise ConversationError("invalid", "callback_url must be a web address.")
-    if any("value" in b for row in buttons for b in row):
+    if handler:
+        callback_url = handler
+    elif any("value" in b for row in buttons for b in row):
         if not callback_url:
             raise ConversationError("invalid", "Buttons with a value need a callback_url to send the press to.")
         try:
@@ -189,9 +199,13 @@ def post_message(log, data):
             refused = exc
     if refused is not None:
         if refused.blocked:
-            TelegramLink.objects.filter(bot=log.bot, chat_id=log.chat_id, blocked_at__isnull=True) \
-                .update(blocked_at=timezone.now())
-        raise ConversationError("telegram_refused", refused.for_staff(), 410 if refused.blocked else 502) from refused
+            from switchboard import hooks
+
+            if TelegramLink.objects.filter(bot=log.bot, chat_id=log.chat_id, blocked_at__isnull=True) \
+                    .update(blocked_at=timezone.now()):
+                hooks.telegram_disconnected(log.bot, log.chat_id, "blocked")
+        raise ConversationError("telegram_refused", refused.for_staff(), 410 if refused.blocked else 502,
+                                temporary=not refused.permanent) from refused
     return message, created
 
 
@@ -226,6 +240,11 @@ def handle_press(bot, callback, chat_id, data):
         _quietly(client.remove_buttons, chat_id, message.telegram_message_id)
 
     option = options[n]
+    if message.callback_url.startswith(SWITCHBOARD_HANDLER):
+        from switchboard import waits
+
+        waits.pressed(message, option)  # the workflow carries on down this button's path
+        return
     payload = _press_payload(message, log, option, now)
     body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
     reply, failed = "", False
