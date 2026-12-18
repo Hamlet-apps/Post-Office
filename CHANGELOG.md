@@ -2,6 +2,14 @@
 
 Release Please adds each new release at the top of this file, from the `feat:` and `fix:` commits since the last one.
 
+## [0.5.1](https://github.com/Hamlet-apps/Post-Office/compare/v0.5.0...v0.5.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **shell:** the side rail now looks like Pavilion's and Town Hall's ([e51219a](https://github.com/Hamlet-apps/Post-Office/commit/e51219a4180d871b6aaad5afda9bbbf6fc145588))
+* **shell:** the side rail now looks like Pavilion's and Town Hall's ([7c3ecbe](https://github.com/Hamlet-apps/Post-Office/commit/7c3ecbedbba531e8cc9ac09abf94958a9bf015f8))
+
 ## [0.5.0](https://github.com/Hamlet-apps/Post-Office/compare/v0.4.0...v0.5.0) (2026-12-17)
 
 
