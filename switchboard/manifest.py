@@ -39,6 +39,7 @@ def person_fields(prefix="person."):
         field(prefix + "first_name", "string", "First name", "Taras"),
         field(prefix + "email", "string", "Email", "taras@example.com"),
         field(prefix + "language", "string", "Language", "uk"),
+        field(prefix + "attributed_to", "string", "Signup attributed to", "olena.k@example.com"),
     ]
 
 
@@ -82,6 +83,19 @@ TRIGGERS = [
         "summary": "{person.name} disconnected Telegram",
         "fields": [*person_fields(), field("bot", "string", "Bot", "MapleGroveBot"),
                    field("reason", "string", "Why (disconnected or blocked)", "disconnected")],
+    },
+    {
+        "type": "person.signed_up", "group": "Lists",
+        "title": "Someone new signed up",
+        "description": "Starts once when a new person signs up through the signup form or your website's own form, "
+                       "after they confirm their email if you ask for that. \"Signup attributed to\" is whatever "
+                       "was put in the signup link they used (often the email of the person who shared it), and is "
+                       "empty when they used the plain link. Not for people who were already known.",
+        "summary": "{person.email} signed up",
+        "fields": [*person_fields(),
+                   field("lists", "string", "Lists they joined", "Newsletter, Events"),
+                   field("list_slugs", "string", "Lists they joined (short names)", "newsletter, events"),
+                   field("how", "string", "How (signup_form or website)", "signup_form")],
     },
     {
         "type": "person.subscribed", "group": "Lists",
@@ -378,6 +392,7 @@ ACTIONS = [
             field("last_name", "string", "Last name", "Melnyk"),
             field("email", "string", "Email", "taras@example.com"),
             field("language", "string", "Language", "uk"),
+            field("attributed_to", "string", "Signup attributed to", "olena.k@example.com"),
             field("email_works", "bool", "Email can reach them", True),
             field("telegram_connected", "bool", "Telegram is connected", True),
             field("push_connected", "bool", "Has push notifications in an app", False),

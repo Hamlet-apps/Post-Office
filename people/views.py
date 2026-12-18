@@ -138,7 +138,8 @@ def list_view(request):
     if current_list:
         qs = qs.filter(Exists(Subscription.objects.filter(person=OuterRef("pk"), list=current_list, state="on")))
     if q:
-        cond = Q(email__icontains=q) | Q(first_name__icontains=q) | Q(last_name__icontains=q)
+        cond = (Q(email__icontains=q) | Q(first_name__icontains=q) | Q(last_name__icontains=q)
+                | Q(attributed_to__icontains=q))
         parts = q.split()
         if len(parts) > 1:
             cond |= Q(first_name__icontains=parts[0], last_name__icontains=" ".join(parts[1:]))

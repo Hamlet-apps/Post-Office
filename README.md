@@ -40,8 +40,9 @@ log and Disconnect are under **Settings → Switchboard**. Several Switchboards 
 Once connected, a workflow can:
 
 - **start** when a Telegram command arrives (in **Commands**, set "Pass it to" to Switchboard
-  and pick the workflow; the list is read live from Switchboard), when someone subscribes or
-  unsubscribes, connects or disconnects Telegram, when an email bounces or a message fails,
+  and pick the workflow; the list is read live from Switchboard), when someone new signs up
+  (with who the signup is attributed to: the `?attr=` of the signup link they used, set under
+  **People → Signup form**), when someone subscribes or unsubscribes, connects or disconnects Telegram, when an email bounces or a message fails,
   and when a campaign has finished sending;
 - **talk back in the chat** the command came from: "Reply in the chat", "Send buttons and wait
   for a choice" (one output per button) and "Ask a question and wait for the answer";

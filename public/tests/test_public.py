@@ -131,6 +131,28 @@ def test_a_prefilled_link_subscribes_with_the_button_and_records_that_wording(cl
     assert b"t.me" not in response.content  # the Telegram box was not ticked
 
 
+def test_a_link_with_an_attribution_marks_the_new_person_and_keeps_the_consent_box(client, lists, sent):
+    link = "/join?attr=taras%40example.com"
+    html = client.get(link).content.decode()
+    assert _consent_box(html) and "checked" not in _consent_box(html)  # an attribution fills in nothing
+    assert "taras@example.com" not in html.replace("attr=taras%40example.com", "")  # and is not shown to the person
+    assert b"Tick the box" in client.post(link, {**FORM, "consent": ""}).content
+    assert b"Thank you" in client.post(link, FORM).content
+    person = Person.objects.get(email="olena.k@example.com")
+    assert person.attributed_to == "taras@example.com"
+    consent = ConsentRecord.objects.get()
+    assert consent.wording == WORDING and consent.link_params == {"attr": "taras@example.com"}
+
+
+def test_an_attribution_is_one_short_line_and_never_changes_someone_already_known(client, lists, sent):
+    client.post("/join?attr=" + "x" * 300 + "%0A%20y", FORM)
+    person = Person.objects.get()
+    assert person.attributed_to == "x" * 200
+    client.post("/join?attr=someone-else", FORM)
+    person.refresh_from_db()
+    assert person.attributed_to == "x" * 200 and Person.objects.count() == 1
+
+
 def test_an_unconfirmed_subscriber_is_not_on_until_they_confirm(client, lists, sent):
     client.post("/join", FORM)
     person = Person.objects.get(email="olena.k@example.com")

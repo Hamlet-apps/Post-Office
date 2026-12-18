@@ -307,7 +307,10 @@ def test_subscribe_needs_true_consent_and_the_wording(org):
     kwargs = signup.call_args.kwargs
     assert kwargs["email"] == "new@example.com" and kwargs["list_slugs"] == ["newsletter"] and kwargs["telegram"] is True
     assert kwargs["wording"] == "Yes, send me the newsletter." and kwargs["method"] == "api"
-    assert kwargs["user_agent"] == "MapleSite/1" and kwargs["language_code"] == "en"
+    assert kwargs["user_agent"] == "MapleSite/1" and kwargs["language_code"] == "en" and kwargs["attributed_to"] == ""
+    with mock.patch("people.signup.process_signup") as signup:
+        client.post("/api/v1/subscribe", dict(body, consent=True, wording="Yes", attributed_to="taras@example.com"), format="json")
+    assert signup.call_args.kwargs["attributed_to"] == "taras@example.com"
 
 
 def test_preferences_link_for_a_person_the_building_knows(pavilion, smtp):

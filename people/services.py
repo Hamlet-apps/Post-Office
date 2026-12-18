@@ -141,6 +141,12 @@ def confirm_consent(consent):
     Subscription.objects.filter(consent=consent, state="unconfirmed").update(state="on", updated_at=timezone.now())
     for sub in waiting:
         _announce(sub.person, sub.list, sub.channel, "unconfirmed", "on")
+    if waiting:
+        # Only a new signup waits for confirmation, so this is the moment the signup counts.
+        from switchboard import hooks
+
+        lists = list(dict.fromkeys(sub.list for sub in waiting))
+        hooks.signed_up(consent.person, lists, consent.method)
 
 
 def needs_email_confirmation():

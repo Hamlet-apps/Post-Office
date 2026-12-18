@@ -37,6 +37,13 @@
             {% for l in languages %}<option value="{{ l.code }}"{% if l.pk == person.language_id %} selected{% endif %}>{{ l.name }}</option>{% endfor %}
           </select>
         </div>
+        {% if person.attributed_to %}
+        <div class="po-field">
+          <span class="po-label">{% trans "Signup attributed to" %}</span>
+          <span class="sf-link po-mono" id="pp-attributed">{{ person.attributed_to }}</span>
+          <span class="po-small po-muted">{% trans "They signed up through a link made for this person or purpose." %}</span>
+        </div>
+        {% endif %}
         <hr class="po-divider">
         <span class="po-eyebrow">{% trans "Extra details" %}</span>
         <div class="po-stack po-stack--sm" id="pp-attrs">

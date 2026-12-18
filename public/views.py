@@ -20,12 +20,13 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from core.models import Language, Organization
 from people import services
-from people.models import CHANNELS, ConsentRecord, List
+from people.models import CHANNELS, ConsentRecord, List, clean_attribution
 from people.signup import consent_wording, process_signup, too_many_signups, wording_language
 from people.tokens import (connect_url, consent_pk_from_confirm_token, emailed_token, person_from_preferences_token, preferences_token)
 
 PREFILL_KEYS = ("name", "email", "lists", "telegram")
-LINK_KEYS = PREFILL_KEYS + ("lang",)
+ATTRIBUTION_KEY = "attr"  # who shared the link; fills in nothing, so the form keeps its consent box
+LINK_KEYS = PREFILL_KEYS + ("lang", ATTRIBUTION_KEY)
 
 
 def _client_ip(request):
@@ -153,7 +154,8 @@ def join(request):
             result = process_signup(
                 email=values["email"], first_name=values["name"] if show_first_name else "", language_code=code,
                 list_slugs=sorted(values["lists"]), telegram=values["telegram"] and show_telegram, wording=wording,
-                ip=_client_ip(request), user_agent=request.META.get("HTTP_USER_AGENT", ""), link_params=link_params)
+                ip=_client_ip(request), user_agent=request.META.get("HTTP_USER_AGENT", ""), link_params=link_params,
+                attributed_to=clean_attribution(request.GET.get(ATTRIBUTION_KEY)))
             telegram_url = ""
             if values["telegram"] and show_telegram:
                 # Someone who was already here gets a link that connects nothing (the real one is in the email

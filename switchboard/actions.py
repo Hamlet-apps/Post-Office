@@ -536,6 +536,7 @@ def person_find(call):
     return {
         "found": True, "person_id": person.public_id, "name": person.full_name, "first_name": person.first_name or "",
         "last_name": person.last_name or "", "email": person.email or "", "language": person.language_code,
+        "attributed_to": person.attributed_to or "",
         "email_works": "email" in reach, "telegram_connected": "telegram" in reach, "push_connected": "push" in reach,
         "preferences_url": tokens.preferences_url(person),
         "telegram_connect_url": tokens.connect_url(person, bot) if bot is not None and bot.username else "",

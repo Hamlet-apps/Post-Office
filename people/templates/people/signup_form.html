@@ -10,7 +10,7 @@
     var cfg = JSON.parse(document.getElementById("sf-config").textContent);
     return {
       lists: cfg.lists, showLanguage: cfg.showLanguage, showTelegram: cfg.showTelegram, showFirstName: cfg.showFirstName,
-      pre: { name: "", email: "", lists: {}, telegram: false, lang: "" },
+      pre: { name: "", email: "", lists: {}, telegram: false, lang: "", attr: "" },
       size: "phone",
       params: function () {
         var self = this, out = [];
@@ -20,6 +20,7 @@
         if (picked.length) out.push("lists=" + picked.map(encodeURIComponent).join(","));
         if (this.showTelegram && cfg.hasBot && this.pre.telegram) out.push("telegram=1");
         if (this.pre.lang) out.push("lang=" + encodeURIComponent(this.pre.lang));
+        if (this.pre.attr.trim()) out.push("attr=" + encodeURIComponent(this.pre.attr.trim()));
         return out;
       },
       get link() {
@@ -123,6 +124,11 @@
           <button type="button" class="po-pill" x-bind:aria-pressed="pre.lang === '' ? 'true' : 'false'" x-on:click="pre.lang = ''">{% trans "Their browser language" %}</button>
           {% for l in languages %}<button type="button" class="po-pill" lang="{{ l.code }}" x-bind:aria-pressed="pre.lang === '{{ l.code }}' ? 'true' : 'false'" x-on:click="pre.lang = '{{ l.code }}'">{{ l.name }}</button>{% endfor %}
         </div>
+      </div>
+      <div class="po-field">
+        <label for="sp-attr">{% trans "Attribute signups to" %}</label>
+        <input class="po-input" id="sp-attr" type="text" x-model.debounce.400ms="pre.attr" maxlength="200" placeholder="taras@example.com" autocomplete="off" aria-describedby="sp-attr-help">
+        <span class="po-small po-muted" id="sp-attr-help">{% trans "Optional. Everyone new who signs up through this link is marked with this text. Use the email of the person who will share the link so they are easy to find later, or any text you like. It shows on each person's page, and a Switchboard workflow can read it when someone new signs up." %}</span>
       </div>
       <div class="po-notice po-notice--info">{% icon "shield" %}<span>{% trans "Consent is never pre-filled. On a pre-filled link the consent wording sits beside the Subscribe button, and the person gives consent by pressing it themselves." %}</span></div>
       <div class="po-field">

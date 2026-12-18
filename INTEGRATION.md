@@ -502,6 +502,10 @@ saw must be sent; the answer is the same whether or not the address was known:
     {"email": "priya@example.com", "first_name": "Priya", "language": "en", "lists": ["newsletter"],
      "telegram": false, "consent": true, "wording": "Yes, send me the Maple Grove newsletter."}
 
+Add `"attributed_to": "taras@example.com"` (any text up to 200 characters) to say who brought
+the person in, like the `?attr=` of a signup link. It is kept on a new person only, shows on
+their page, and Switchboard's "Someone new signed up" carries it.
+
 Messages, with buttons, to the chat a Telegram command came from: section 6.
 
 Uptime check, no key needed:

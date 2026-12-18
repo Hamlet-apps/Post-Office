@@ -623,7 +623,8 @@ def subscribe(request):
             language_code=_language(_text(data, "language", limit=16)), list_slugs=[str(s) for s in lists],
             telegram=bool(data.get("telegram")), wording=wording, ip=_valid_ip(data.get("ip")) or _client_ip(request),
             user_agent=_text(data, "user_agent", limit=1000) or request.META.get("HTTP_USER_AGENT", ""),
-            link_params=link_params, method="api")
+            link_params=link_params, method="api",
+            attributed_to=_text(data, "attributed_to", limit=200) or str((link_params or {}).get("attr") or ""))
     except (ValueError, ConsentRequired) as exc:
         raise ApiError("invalid", str(exc)) from exc
     # The same answer whether or not the address was already known.

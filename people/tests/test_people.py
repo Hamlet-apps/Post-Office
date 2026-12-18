@@ -422,11 +422,22 @@ def test_search_filters_and_lists_narrow_the_table(viewer_client, lists):
     assert counts == {"newsletter": 1, "events": 0, "pavilion-news": 0, "volunteers": 1}
 
 
+def test_an_attribution_shows_on_the_persons_page_and_can_be_searched(editor_client, lists):
+    person = Person.objects.create(email="priya@example.com", first_name="Priya", attributed_to="taras@example.com")
+    other = Person.objects.create(email="marc@example.com", first_name="Marc")
+    page = editor_client.get(f"/people/{person.public_id}/").content.decode()
+    assert "Signup attributed to" in page and "taras@example.com" in page
+    assert "Signup attributed to" not in editor_client.get(f"/people/{other.public_id}/").content.decode()
+    found = editor_client.get("/people/?q=taras@example").content.decode()
+    assert "priya@example.com" in found and "marc@example.com" not in found
+
+
 # --------------------------------------------------------------------------- signup form settings
 
 def test_signup_form_settings_save_lists_and_switches(editor_client, lists):
     page = editor_client.get("/people/signup-form/")
     assert page.status_code == 200 and b"Pre-filled link" in page.content
+    assert b"Attribute signups to" in page.content and b'"attr=" + encodeURIComponent' in page.content
     response = editor_client.post("/people/signup-form/", {"lists": ["newsletter", "pavilion-news"], "show_language": "1"})
     assert response.status_code == 302
     on_form = set(List.objects.filter(on_signup_form=True).values_list("slug", flat=True))

@@ -61,9 +61,10 @@ def encode(payload):
 def person_data(person, **extra):
     """A person as events and answers carry them (ids are strings)."""
     if person is None:
-        return {"id": "", "name": "", "first_name": "", "email": "", "language": "", **extra}
+        return {"id": "", "name": "", "first_name": "", "email": "", "language": "", "attributed_to": "", **extra}
     return {"id": person.public_id, "name": person.full_name, "first_name": person.first_name or "",
-            "email": person.email or "", "language": person.language_code, **extra}
+            "email": person.email or "", "language": person.language_code,
+            "attributed_to": person.attributed_to or "", **extra}
 
 
 def person_subject(person):
