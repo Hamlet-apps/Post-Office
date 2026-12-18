@@ -43,16 +43,35 @@ input::placeholder,textarea::placeholder{color:var(--placeholder)}
 
 /* ---------- Page shell ---------- */
 .po-page{min-height:100vh;padding:16px;display:flex;flex-wrap:wrap;gap:16px;align-items:stretch}
-.po-rail{flex:0 0 92px;display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--teal);border-radius:var(--r-panel);padding:18px 0;box-shadow:0 1px 2px rgba(27,31,42,.08),0 10px 30px rgba(11,122,133,.28);position:sticky;top:16px;align-self:flex-start;min-height:calc(100vh - 32px)}
-.po-rail a:focus-visible,.po-rail button:focus-visible{outline-color:#fff}
-.po-rail__logo{display:block;width:48px;height:48px;margin-bottom:14px;border-radius:15px;box-shadow:0 0 0 2px rgba(255,255,255,.35)}
-.po-railnav{display:flex;flex-direction:column;gap:6px;align-items:center}
-.po-railfoot{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:6px}
-.po-navitem{width:64px;height:62px;border-radius:18px;color:#fff;text-decoration:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;flex:0 0 auto;font-size:11px;font-weight:600;border:0;background:transparent;cursor:pointer;transition:background-color 200ms ease,transform 140ms ease}
-.po-navitem:hover{background:rgba(255,255,255,.14);color:#fff}
-.po-navitem:active{transform:scale(.97)}
-.po-navitem[aria-current="page"]{background:rgba(255,255,255,.22)}
-.po-avatar{width:40px;height:40px;border-radius:999px;background:#fff;color:var(--teal);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;margin-top:6px;border:0;cursor:pointer;text-decoration:none}
+/* The rail is the Hamlet admin rail (Pavilion's AdminRail, Town Hall's console rail) in Post Office's colours:
+   a floating teal card with the organisation on top, the sections, then the signed-in person and the way out. */
+.po-rail{--rail-ink:rgba(255,255,255,.72);position:sticky;top:16px;align-self:flex-start;flex:0 0 288px;width:288px;height:calc(100dvh - 32px);display:flex;flex-direction:column;padding:24px 18px 18px;border-radius:28px;background:var(--teal);color:#fff;box-shadow:0 1px 2px rgba(27,31,42,.08),0 10px 30px rgba(11,122,133,.28);overflow:hidden}
+.po-rail a:focus-visible,.po-rail button:focus-visible{outline-color:var(--peach)}
+.po-rail-blob{position:absolute;right:-130px;bottom:-140px;fill:var(--teal-soft);opacity:.35;pointer-events:none;animation:po-rail-drift 10s ease-in-out infinite}
+@keyframes po-rail-drift{0%,100%{transform:translate(0,0)}50%{transform:translate(-14px,-18px)}}
+.po-rail-brand{position:relative;display:flex;align-items:center;gap:12px;padding:0 6px;flex:none;color:#fff;text-decoration:none}
+.po-rail-brand:hover{color:#fff}
+.po-rail-logo{width:44px;height:44px;border-radius:16px;flex:none;display:block;box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+.po-rail-logo svg{display:block;border-radius:16px}
+.po-rail-brand-text{min-width:0;display:flex;flex-direction:column}
+.po-rail-org{font-family:var(--font-display);font-weight:700;font-size:22px;line-height:26px;letter-spacing:-.02em;overflow-wrap:anywhere;text-wrap:balance}
+.po-rail-sub{font-size:13px;font-weight:600;color:var(--rail-ink)}
+.po-rail-nav{position:relative;margin:22px 0 14px;display:flex;flex-direction:column;gap:6px;flex:1;min-height:0;overflow-y:auto;scrollbar-width:none}
+.po-rail-head{height:48px;padding:0 14px;border-radius:16px;display:flex;align-items:center;gap:12px;flex:none;color:rgba(255,255,255,.86);text-decoration:none;font-size:15px;font-weight:700;transition:background-color 200ms ease,color 200ms ease,transform 140ms ease}
+.po-rail-head:hover{background:rgba(255,255,255,.1);color:#fff}
+.po-rail-head:active{transform:scale(.97)}
+.po-rail-head[aria-current="page"]{background:rgba(255,255,255,.18);color:#fff}
+.po-rail-head[aria-current="page"] svg{color:var(--peach)}
+.po-rail-label{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.po-rail-me{position:relative;flex:none;display:flex;align-items:center;gap:12px;padding:12px;border-radius:20px;background:rgba(255,255,255,.1)}
+.po-rail-avatar{width:42px;height:42px;border-radius:999px;background:var(--peach);color:var(--teal-deep);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;flex:none}
+.po-rail-me-text{flex:1;min-width:0;display:flex;flex-direction:column}
+.po-rail-me-name{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.po-rail-me-role{font-size:12px;font-weight:600;color:var(--rail-ink)}
+.po-rail-foot{position:relative;flex:none;display:flex;gap:8px;margin:8px 0 0}
+.po-rail-tool{flex:1;height:48px;border-radius:18px;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:background-color 200ms ease,transform 140ms ease}
+.po-rail-tool:hover{background:rgba(255,255,255,.2)}
+.po-rail-tool:active{transform:scale(.97)}
 .po-main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:16px;max-width:1320px}
 .po-main--wide{max-width:none}
 .po-header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;padding:10px 6px 4px}
@@ -259,16 +278,21 @@ dialog.po-dialog::backdrop{background:rgba(27,31,42,.45)}
 .po-langtile:has(input:checked) .po-langtile__mark{background:var(--teal);border-color:var(--teal);color:#fff}
 .po-langtile:has(input:focus-visible){outline:3px solid var(--teal);outline-offset:2px}
 
+/* ---------- Narrow screens: the rail is a row along the top, sections only ---------- */
+@media (max-width:900px){
+  .po-rail{flex:1 1 100%;width:auto;height:auto;position:static;flex-direction:row;align-items:center;gap:8px;padding:10px 12px;border-radius:22px}
+  .po-rail-blob,.po-rail-brand-text,.po-rail-me,.po-rail-tool span{display:none}
+  .po-rail-brand{padding:0}
+  .po-rail-nav{flex-direction:row;margin:0;flex:1 1 auto;overflow-x:auto;overflow-y:hidden}
+  .po-rail-head{flex-direction:column;justify-content:center;gap:5px;min-width:60px;height:56px;padding:0 8px;font-size:11px;font-weight:600}
+  .po-rail-label{flex:none;max-width:100%}
+  .po-rail-foot{margin:0}
+  .po-rail-tool{flex:none;width:44px;height:44px;border-radius:16px}
+}
+
 /* ---------- Phone width ---------- */
 @media (max-width:760px){
   .po-page{padding:10px;gap:10px}
-  .po-rail{flex:1 1 100%;flex-direction:row;justify-content:space-between;padding:10px 12px;position:static;min-height:0;border-radius:22px}
-  .po-rail__logo{margin-bottom:0;width:44px;height:44px}
-  .po-rail__logo svg{width:44px;height:44px}
-  .po-railnav{flex-direction:row;overflow-x:auto;flex:1 1 auto;margin:0 6px}
-  .po-railfoot{flex-direction:row;margin-top:0}
-  .po-railfoot .po-avatar{display:none}
-  .po-navitem{width:60px;height:56px}
   .po-h1{font-size:30px}
   .po-panel{padding:18px;border-radius:22px}
   .po-split__side{padding:26px}

@@ -97,6 +97,18 @@ def test_dashboard_renders_on_a_brand_new_install(org):
     assert html.count("<svg viewBox=\"0 0 760") == 3  # the three charts still draw their axes
 
 
+def test_the_rail_names_the_organisation_the_sections_and_who_is_signed_in(org):
+    html = signed_in().get("/").content.decode()
+    for text in ('<span class="po-rail-org">Maple Grove Community Centre</span>', '<span class="po-rail-sub">Post Office</span>',
+                 '<span class="po-rail-me-name">Andrew</span>', '<span class="po-rail-me-role">Owner</span>', 'action="/sign-out/" class="po-rail-foot"'):
+        assert text in html, text
+    assert html.count('class="po-rail-head"') == 8  # Settings sits with the other sections
+    assert 'href="/" class="po-rail-head" aria-current="page"' in html
+    viewer = signed_in("viewer").get("/").content.decode()
+    assert viewer.count('class="po-rail-head"') == 5 and 'href="/settings/"' not in viewer
+    assert 'href="/settings/" class="po-rail-head" aria-current="page"' in signed_in().get("/settings/").content.decode()
+
+
 def test_dashboard_renders_with_data(village):
     html = signed_in().get("/").content.decode()
     for text in ("No campaign is scheduled and the outbox is clear.", "Winter coat drive", "Spring fair save the date", "Shift reminders", "Town Hall · Email",
