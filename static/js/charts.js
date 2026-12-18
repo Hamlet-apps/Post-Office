@@ -216,8 +216,20 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { init(document); });
   else init(document);
   // HTMX swaps (the 7 / 30 / 90 day switch) bring a fresh description with them.
-  document.addEventListener("htmx:afterSwap", function (e) {
+  // Draw on afterSettle, not afterSwap: the canvases keep their ids across the swap, so htmx
+  // "settles" them, briefly giving the new canvas the old one's attributes and then restoring the
+  // server's. Restoring after afterSwap wipes the width, height and style Chart.js had just set,
+  // leaving a 300px bitmap stretched over the box (huge, blurry, cropped charts).
+  document.addEventListener("htmx:beforeSwap", function (e) {
+    var target = e.detail && e.detail.target;
+    if (!target) return;
+    target.querySelectorAll("canvas").forEach(function (canvas) {
+      var chart = Chart.getChart(canvas);
+      if (chart) chart.destroy();
+    });
+  });
+  document.addEventListener("htmx:afterSettle", function (e) {
     var target = e.target;
-    init(target && target.parentNode ? target.parentNode : document);
+    init(target && target.isConnected ? target : document);
   });
 })();
