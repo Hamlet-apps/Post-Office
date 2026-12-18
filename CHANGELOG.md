@@ -2,6 +2,14 @@
 
 Release Please adds each new release at the top of this file, from the `feat:` and `fix:` commits since the last one.
 
+## [0.5.2](https://github.com/Hamlet-apps/Post-Office/compare/v0.5.1...v0.5.2) (2026-12-18)
+
+
+### Bug Fixes
+
+* **dashboard:** engagement charts no longer stretch and blur after switching between 7, 30 and 90 days ([84b3147](https://github.com/Hamlet-apps/Post-Office/commit/84b3147bf358b931ba844f5290e79e7431f55c5e))
+* **dashboard:** engagement charts no longer stretch and blur after switching between 7, 30 and 90 days ([b1d2aaf](https://github.com/Hamlet-apps/Post-Office/commit/b1d2aafe9250408385f8ec7af371d7f0d7fd7455))
+
 ## [0.5.1](https://github.com/Hamlet-apps/Post-Office/compare/v0.5.0...v0.5.1) (2026-12-18)
 
 
