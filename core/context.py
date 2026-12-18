@@ -9,6 +9,7 @@ NAV = [
     ("delivery:outbox", "Outbox", "outbox", "viewer", "/outbox/"),
     ("channels:index", "Channels", "channels", "owner", "/channels/"),
     ("commands:index", "Commands", "commands", "owner", "/commands/"),
+    ("settings", "Settings", "settings", "owner", "/settings/"),
 ]
 
 
@@ -28,5 +29,4 @@ def shell(request):
         "org": Organization.get(),
         "org_languages": list(Language.objects.all()),
         "nav_items": items,
-        "nav_settings_current": path.startswith("/settings/"),
     }
