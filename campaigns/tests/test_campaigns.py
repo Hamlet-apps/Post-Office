@@ -157,6 +157,17 @@ def test_a_sender_that_is_not_working_blocks(org, campaign):
     assert not checks.can_schedule(campaign)[0]
 
 
+def test_with_only_an_app_sender_the_send_screen_says_it_is_for_app_messages(org, campaign):
+    campaign.sender.delete()
+    campaign.refresh_from_db()
+    EmailSender.objects.create(purpose="app", from_name="Maple Grove", from_email="hello@maplegrove.example", state="ok")
+    sender = next(c for c in checks.checklist(campaign) if c.key == "sender")
+    assert not sender.ok and sender.label == "Add a newsletter sender"
+    assert "hello@maplegrove.example only sends app messages" in sender.detail
+    page = signed_in("owner").get(f"/campaigns/{campaign.public_id}/send/").content.decode()
+    assert "hello@maplegrove.example only sends app messages" in page
+
+
 def test_a_viewer_cannot_schedule(org, campaign):
     viewer = signed_in("viewer")
     assert schedule_tomorrow(viewer, campaign).status_code == 403

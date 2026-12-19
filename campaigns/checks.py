@@ -20,7 +20,7 @@ from django.utils.translation import ngettext
 
 from content.models import Content
 from core.models import Language, Organization
-from channels.models import PushApp
+from channels.models import EmailSender, PushApp
 from people.models import Person, Subscription
 
 LINK_TIMEOUT = 4.0
@@ -316,7 +316,15 @@ def checklist(campaign, links=True, by_language=None):
     if "email" in channels:
         sender = campaign.sender
         if sender is None:
-            checks.append(Check("sender", _("Choose an email sender"), False, _("Add one in Channels if there is none to pick.")))
+            if EmailSender.objects.filter(purpose="newsletter").exists():
+                checks.append(Check("sender", _("Choose an email sender"), False))
+            else:
+                # The app sender is for app messages only; say so, or a working sender looks ignored.
+                app = EmailSender.app_sender()
+                detail = _("%(address)s only sends app messages. Add a newsletter sender in Channels. "
+                           "It can use the same mailbox.") % {"address": app.from_email} if app \
+                    else _("Add one in Channels.")
+                checks.append(Check("sender", _("Add a newsletter sender"), False, detail))
         elif sender.state != "ok":
             reason = sender.last_error or (
                 _("It has not been tested yet. Send a test from Channels first.") if sender.state == "untested"
