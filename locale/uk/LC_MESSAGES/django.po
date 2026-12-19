@@ -103,6 +103,18 @@ msgstr ""
 msgid "Choose an email sender"
 msgstr ""
 
+msgid "Add a newsletter sender"
+msgstr ""
+
+#, python-format
+msgid ""
+"%(address)s only sends app messages. Add a newsletter sender in Channels. It "
+"can use the same mailbox."
+msgstr ""
+
+msgid "Add one in Channels."
+msgstr ""
+
 msgid "Add one in Channels if there is none to pick."
 msgstr ""
 

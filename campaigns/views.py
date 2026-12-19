@@ -163,6 +163,7 @@ def _send_context(request, campaign, check_links=True):
         "lists": lists, "has_app_lists": any(item["building"] for item in lists),
         "segments": Segment.objects.all(),
         "senders": EmailSender.objects.filter(purpose="newsletter"),
+        "app_sender": EmailSender.app_sender(),
         "bots": TelegramBot.objects.all(),
         "push_apps": push_apps,
         "push_on": "push" in channels,

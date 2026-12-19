@@ -72,7 +72,8 @@
         <select class="po-select" id="cs-sender" name="sender">
           {% if not senders %}<option value="">{% trans "No newsletter sender yet" %}</option>{% elif not campaign.sender_id %}<option value="">{% trans "Choose a sender" %}</option>{% endif %}
           {% for s in senders %}<option value="{{ s.public_id }}"{% if s.pk == campaign.sender_id %} selected{% endif %}>{{ s.from_name }}{% if s.state != "ok" %} ({{ s.get_state_display|lower }}){% endif %}</option>{% endfor %}
-        </select></div>
+        </select>
+        {% if not senders %}<span class="po-hint">{% if app_sender %}{% blocktrans with address=app_sender.from_email %}{{ address }} only sends app messages. Add a newsletter sender in Channels. It can use the same mailbox.{% endblocktrans %}{% else %}{% trans "Add one in Channels." %}{% endif %}</span>{% endif %}</div>
       <div class="po-field"><label for="cs-bot">{% trans "Telegram bot" %}</label>
         <select class="po-select" id="cs-bot" name="bot">
           {% if not bots %}<option value="">{% trans "No bot yet" %}</option>{% elif not campaign.bot_id %}<option value="">{% trans "Choose a bot" %}</option>{% endif %}
