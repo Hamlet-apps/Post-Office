@@ -88,7 +88,7 @@ def test_a_command_starts_its_workflow_and_post_office_says_nothing(command, tar
         "command": "shifts", "text": "/shifts next week", "arguments": "next week", "conversation": log.public_id,
         "bot": "MapleGroveBot", "connected": True,
         "person": {"id": taras.public_id, "name": "Taras Melnyk", "first_name": "Taras", "email": "taras@example.com",
-                   "language": "uk", "telegram_id": str(CHAT)}}
+                   "language": "uk", "attributed_to": "", "telegram_id": str(CHAT)}}
     assert event["subject"] == {"type": "person", "id": taras.public_id, "email": "taras@example.com", "name": "Taras Melnyk"}
     assert telegram.sent == []  # the workflow answers through its own steps
     assert (log.result, log.target, log.command) == ("answered", "switchboard", "shifts")

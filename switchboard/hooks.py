@@ -34,6 +34,14 @@ def subscribed(person, lst, channel):
                           subject=person_subject(person)))
 
 
+def signed_up(person, lists, how):
+    """A new person joined through the signup form (or a website's own form), and confirmed if that is asked."""
+    _quietly(lambda: emit("person.signed_up", {
+        "person": person_data(person), "lists": ", ".join(lst.display_name() for lst in lists),
+        "list_slugs": ", ".join(lst.slug for lst in lists), "how": "website" if how == "api" else "signup_form",
+    }, subject=person_subject(person)))
+
+
 def unsubscribed(person, lst, channel):
     """A subscription that was on was switched off (or removed)."""
     _quietly(lambda: emit("person.unsubscribed", {"person": person_data(person), "list": _list_data(lst), "channel": channel},

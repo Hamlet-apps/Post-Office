@@ -12,7 +12,7 @@
   {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
   <label class="po-search">
     <span class="sr-only">{% trans "Search" %}</span>{% icon "search" %}
-    <input type="search" name="q" value="{{ q }}" placeholder="{% trans 'Search by name or email' %}">
+    <input type="search" name="q" value="{{ q }}" placeholder="{% trans 'Search by name, email or attribution' %}">
   </label>
 </form>
 {% if can_edit %}

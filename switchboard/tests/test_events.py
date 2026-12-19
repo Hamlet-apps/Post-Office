@@ -169,7 +169,7 @@ def test_subscribing_and_unsubscribing(connection, switchboard, newsletter):
     h.subscribe(person, newsletter)
     event = one(switchboard, "person.subscribed")
     assert event["data"] == {"person": {"id": person.public_id, "name": "Olena", "first_name": "Olena",
-                                        "email": "olena.k@example.com", "language": "en"},
+                                        "email": "olena.k@example.com", "language": "en", "attributed_to": ""},
                              "list": {"slug": "newsletter", "name": "Newsletter", "kind": "campaign"}, "channel": "email"}
     assert event["subject"]["email"] == "olena.k@example.com"
     h.subscribe(person, newsletter)  # already on: no second event
@@ -189,6 +189,47 @@ def test_an_unconfirmed_signup_counts_once_it_is_confirmed(connection, switchboa
     assert not switchboard.events("person.subscribed")
     confirm_consent(ConsentRecord.objects.get())
     assert one(switchboard, "person.subscribed")["data"]["channel"] == "email"
+
+
+def test_a_new_signup_is_told_once_with_who_it_is_attributed_to(connection, switchboard, newsletter, org):
+    from people.models import Person
+    from people.signup import process_signup
+
+    org.confirm_by_email = False
+    org.save()
+    h.make_list(slug="events", name="Events")
+    process_signup(email="priya@example.com", first_name="Priya", list_slugs=["newsletter", "events"], telegram=True,
+                   wording="I agree", attributed_to="  taras@example.com ")
+    event = one(switchboard, "person.signed_up")  # once, though four subscriptions went on
+    person = Person.objects.get(email="priya@example.com")
+    assert person.attributed_to == "taras@example.com"
+    assert event["data"] == {"person": {"id": person.public_id, "name": "Priya", "first_name": "Priya",
+                                        "email": "priya@example.com", "language": "en",
+                                        "attributed_to": "taras@example.com"},
+                             "lists": "Newsletter, Events", "list_slugs": "newsletter, events", "how": "signup_form"}
+    assert switchboard.events("person.subscribed")[0]["data"]["person"]["attributed_to"] == "taras@example.com"
+
+    # Someone already known is never changed, re-attributed or announced again.
+    process_signup(email="priya@example.com", list_slugs=["newsletter"], wording="I agree", attributed_to="someone-else")
+    person.refresh_from_db()
+    assert person.attributed_to == "taras@example.com" and len(switchboard.events("person.signed_up")) == 1
+
+
+def test_a_signup_that_must_be_confirmed_is_told_when_it_is_confirmed(connection, switchboard, newsletter, org):
+    from people.models import ConsentRecord
+    from people.services import confirm_consent
+    from people.signup import process_signup
+
+    org.confirm_by_email = True
+    org.save()
+    with mock.patch("people.signup.send_confirmation_email", return_value=True):
+        process_signup(email="priya@example.com", list_slugs=["newsletter"], wording="I agree", attributed_to="spring-fair")
+    assert not switchboard.events("person.signed_up")
+    consent = ConsentRecord.objects.get()
+    confirm_consent(consent)
+    confirm_consent(consent)  # the button pressed twice
+    event = one(switchboard, "person.signed_up")
+    assert event["data"]["person"]["attributed_to"] == "spring-fair" and event["data"]["lists"] == "Newsletter"
 
 
 def test_connecting_and_disconnecting_telegram(connection, switchboard, telegram, org):

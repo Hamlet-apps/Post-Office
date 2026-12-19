@@ -6,6 +6,12 @@ from core.models import Language, PublicIdMixin, TimeStamped, tr
 
 CHANNELS = ["email", "telegram", "push"]
 CHANNEL_CHOICES = [("email", "Email"), ("telegram", "Telegram"), ("push", "Push")]
+ATTRIBUTION_LIMIT = 200
+
+
+def clean_attribution(value):
+    """An attribution as it is stored: one line of text, trimmed, at most ATTRIBUTION_LIMIT characters."""
+    return " ".join(str(value or "").split())[:ATTRIBUTION_LIMIT]
 
 
 def normalize_email(email):
@@ -30,6 +36,8 @@ class Person(TimeStamped, PublicIdMixin):
     attributes = models.JSONField(default=dict, blank=True)
     email_state = models.CharField(max_length=12, choices=EMAIL_STATES, default="ok")
     source = models.CharField(max_length=40, blank=True)  # signup_form, import, api, staff, a building's name
+    # Who brought them in: the ?attr= value of the signup link they used. Any text; often the referrer's email.
+    attributed_to = models.CharField(max_length=ATTRIBUTION_LIMIT, blank=True, db_index=True)
 
     class Meta:
         ordering = ["-created_at"]

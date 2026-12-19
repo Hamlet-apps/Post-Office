@@ -13,6 +13,8 @@ Rules kept here:
   the same kind of result and the person gets an email with a link to their preferences.
 - With Organization.confirm_by_email on, new email subscriptions start unconfirmed and
   one confirmation email is sent.
+- attributed_to (the ?attr= of a shared signup link) is kept on a new person only. Switchboard
+  hears "someone new signed up" once: at once, or after they confirm when confirmation is on.
 """
 import logging
 from dataclasses import dataclass, field
@@ -26,7 +28,7 @@ from django.utils.translation import gettext as _
 from core.models import Language, Organization
 
 from . import services
-from .models import ConsentRecord, List, Person, normalize_email
+from .models import ConsentRecord, List, Person, clean_attribution, normalize_email
 from .tokens import confirm_token, connect_url, preferences_url
 
 log = logging.getLogger(__name__)
@@ -78,7 +80,7 @@ def too_many_signups(ip, limit=RATE_LIMIT, window=RATE_WINDOW):
 
 
 def process_signup(*, email, first_name="", language_code=None, list_slugs=(), telegram=False, wording,
-                   ip=None, user_agent="", link_params=None, method="signup_form") -> SignupResult:
+                   ip=None, user_agent="", link_params=None, method="signup_form", attributed_to="") -> SignupResult:
     """Create the person, their subscriptions and the proof of consent.
 
     list_slugs names campaign lists (app lists and unknown slugs are ignored).
@@ -102,6 +104,10 @@ def process_signup(*, email, first_name="", language_code=None, list_slugs=(), t
     with transaction.atomic():
         person, _created = services.find_or_create_person(
             email=email, first_name=(first_name or "").strip()[:120], language_code=language_code, source=method)
+        attributed_to = clean_attribution(attributed_to)
+        if attributed_to:
+            person.attributed_to = attributed_to
+            person.save(update_fields=["attributed_to", "updated_at"])
         consent = None
         unconfirmed = services.needs_email_confirmation()
         if lists:
@@ -115,6 +121,9 @@ def process_signup(*, email, first_name="", language_code=None, list_slugs=(), t
     sent = False
     if consent is not None and unconfirmed:
         sent = send_confirmation_email(person, consent)
+    elif consent is not None:
+        from switchboard import hooks
+        hooks.signed_up(person, lists, method)
     return SignupResult(person=person, existing=False, consent=consent, lists=lists, confirmation_sent=sent)
 
 
