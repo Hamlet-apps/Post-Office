@@ -618,7 +618,7 @@ def subscribe(request):
         raise ApiError("invalid", "lists is a list of list slugs.")
     link_params = data.get("link_params") if isinstance(data.get("link_params"), dict) else None
     try:
-        process_signup(
+        result = process_signup(
             email=email, first_name=_text(data, "first_name", limit=120),
             language_code=_language(_text(data, "language", limit=16)), list_slugs=[str(s) for s in lists],
             telegram=bool(data.get("telegram")), wording=wording, ip=_valid_ip(data.get("ip")) or _client_ip(request),
@@ -627,8 +627,9 @@ def subscribe(request):
             attributed_to=_text(data, "attributed_to", limit=200) or str((link_params or {}).get("attr") or ""))
     except (ValueError, ConsentRequired) as exc:
         raise ApiError("invalid", str(exc)) from exc
-    # The same answer whether or not the address was already known.
-    return Response({"ok": True})
+    # already_subscribed: the address already gets every list asked for, so nothing changed and it was
+    # emailed a link to its preferences. Your form can say so instead of "check your inbox".
+    return Response({"ok": True, "already_subscribed": result.already_subscribed is True})
 
 
 # --------------------------------------------------------------------------- people

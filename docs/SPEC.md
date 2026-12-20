@@ -515,7 +515,10 @@ A public page at <PUBLIC_URL>/join. It shows the organization name, a language s
 
 - After Subscribe: create or update the person, write subscriptions and the consent record, send the confirmation email if enabled, and show a thank-you page that offers the Telegram connect link when that box was ticked.
 
-- Submitting an address that already exists does not reveal that; it sends that address an email with a link to their preferences. When they ticked Telegram, the email also carries the link that connects the bot, and the thank-you page's Telegram button opens a link the bot answers by pointing to that email (it connects nothing, so nobody can attach their Telegram to someone else's address).
+- Submitting an address that already exists never changes its name, language or current choices, and never switches Telegram on for it.
+  - Lists it ticked and does not get by email yet (never had, still unconfirmed, or unsubscribed) wait for the confirm button, whatever confirm_by_email says: the confirmation email is sent again and the thank-you page is the same as for a new signup. A list they unsubscribed from stays off until they press the button. The button in any of their confirmation emails works.
+  - When it already gets every list it ticked, the page says so ("You are already signed up") and the address gets an email with a link to their preferences. This tells whoever typed the address that it is subscribed; the rate limit below is what keeps that from being used to test many addresses.
+  - When they ticked Telegram, the email also carries the link that connects the bot, and the thank-you page's Telegram button opens a link the bot answers by pointing to that email (it connects nothing, so nobody can attach their Telegram to someone else's address).
 
 - Rate-limit by IP and add a hidden honeypot field.
 
@@ -846,7 +849,7 @@ Build in seven steps. Each step ends with working software and the checks listed
 
 | 4. Campaigns | Campaign list, block editor (visual and HTML), language tabs and fallback, audience and send, scheduling, tracking, report, dashboard | A person with an unwritten language gets the default and used_fallback is set; with hold, the campaign cannot be scheduled; dragging a block changes the order in the sent email; unsubscribe turns off one list for email only |
 
-| 5. Public pages | Signup form and its settings screen, pre-filled links, confirmation email, preferences page | A pre-filled link fills every field but never ticks consent; an unconfirmed subscriber gets no campaign; an existing address does not reveal itself |
+| 5. Public pages | Signup form and its settings screen, pre-filled links, confirmation email, preferences page | A pre-filled link fills every field but never ticks consent; an unconfirmed subscriber gets no campaign; an existing address is told it is already signed up, or confirms by email what it adds |
 
 | 6. Telegram | Bots, connect links, the notification form, Telegram delivery, commands (built-in, Switchboard, web address), Commands screen | A person with email and Telegram gets both; a blocked bot marks the link and fails the message with a readable reason; /help lists commands in the person's language; a target that does not answer in 10 seconds gets the fallback reply |
 

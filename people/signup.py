@@ -9,10 +9,15 @@ process_signup(); nothing else writes a signup.
 
 Rules kept here:
 - The caller passes the exact consent wording the person saw; it is stored as proof.
-- An address that already exists is never changed and never revealed: the caller gets
-  the same kind of result and the person gets an email with a link to their preferences.
 - With Organization.confirm_by_email on, new email subscriptions start unconfirmed and
   one confirmation email is sent.
+- An address that already exists keeps its name, language and choices. Lists it asked for
+  and does not get by email yet wait for the confirm button, always, whatever
+  confirm_by_email says: only the owner of the address may add to it. So filling in the
+  form again sends the confirmation email again.
+- When it already gets every list it asked for, nothing changes: the result says
+  already_subscribed, so the page can say so, and the person gets an email with a link
+  to their preferences.
 - attributed_to (the ?attr= of a shared signup link) is kept on a new person only. Switchboard
   hears "someone new signed up" once: at once, or after they confirm when confirmation is on.
 """
@@ -28,7 +33,7 @@ from django.utils.translation import gettext as _
 from core.models import Language, Organization
 
 from . import services
-from .models import ConsentRecord, List, Person, clean_attribution, normalize_email
+from .models import ConsentRecord, List, Person, Subscription, clean_attribution, normalize_email
 from .tokens import confirm_token, connect_url, preferences_url
 
 log = logging.getLogger(__name__)
@@ -44,6 +49,7 @@ class SignupResult:
     consent: ConsentRecord | None
     lists: list = field(default_factory=list)
     confirmation_sent: bool = False
+    already_subscribed: bool = False  # known, and already gets every list asked for by email
 
 
 def wording_language(code):
@@ -93,14 +99,14 @@ def process_signup(*, email, first_name="", language_code=None, list_slugs=(), t
     slugs = [s for s in (list_slugs or []) if s]
     lists = list(List.objects.filter(kind="campaign", slug__in=slugs))
 
-    existing = Person.objects.filter(email=email).first()
-    if existing is not None:
-        # Say nothing to the caller; tell the owner of the address instead.
-        send_preferences_email(existing, telegram=telegram)
-        return SignupResult(person=existing, existing=True, consent=None, lists=lists)
-
     if language_code and not Language.objects.filter(code=language_code).exists():
         language_code = None
+
+    existing = Person.objects.filter(email=email).first()
+    if existing is not None:
+        return _signup_again(existing, lists, telegram=telegram, wording=wording, language_code=language_code,
+                             ip=ip, user_agent=user_agent, link_params=link_params, method=method)
+
     with transaction.atomic():
         person, _created = services.find_or_create_person(
             email=email, first_name=(first_name or "").strip()[:120], language_code=language_code, source=method)
@@ -127,7 +133,27 @@ def process_signup(*, email, first_name="", language_code=None, list_slugs=(), t
     return SignupResult(person=person, existing=False, consent=consent, lists=lists, confirmation_sent=sent)
 
 
-# --------------------------------------------------------------------------- the two emails
+def _signup_again(person, lists, *, telegram, wording, language_code, ip, user_agent, link_params, method):
+    """Someone we already know filled in the form: see the rules at the top of this file."""
+    states = dict(Subscription.objects.filter(person=person, channel="email", list__in=lists).values_list("list_id", "state"))
+    missing = [lst for lst in lists if states.get(lst.pk) != "on"]
+    if not missing:
+        send_preferences_email(person, telegram=telegram)
+        return SignupResult(person=person, existing=True, consent=None, lists=lists, already_subscribed=bool(lists))
+    with transaction.atomic():
+        consent = services.record_consent(
+            person, missing, method, wording, language=language_code or person.language_code,
+            ip=ip, user_agent=user_agent, link_params=link_params or {})
+        for lst in missing:
+            # A list they unsubscribed from stays off until they press the button (services.confirm_consent),
+            # so nobody else can wipe out their "no" by typing their address into the form.
+            if states.get(lst.pk) != "off":
+                services.set_subscription(person, lst, "email", True, consent=consent, unconfirmed=True)
+    sent = send_confirmation_email(person, consent, telegram=telegram)
+    return SignupResult(person=person, existing=True, consent=consent, lists=lists, confirmation_sent=sent)
+
+
+# --------------------------------------------------------------------------- the emails
 
 def _send(person, subject, blocks, text, lang):
     """Send one email from the app sender. False when nothing could be sent."""
@@ -144,8 +170,12 @@ def _send(person, subject, blocks, text, lang):
         return False
 
 
-def send_confirmation_email(person, consent):
-    """The one email with a confirm button."""
+def send_confirmation_email(person, consent, telegram=False):
+    """The one email with a confirm button.
+
+    telegram: someone already known ticked "also on Telegram", so the email also carries
+    the link that connects the bot (a new person gets that link on the thank-you page).
+    """
     url = f"{settings.PUBLIC_URL}/confirm/{confirm_token(consent)}"
     org = Organization.get()
     code = consent.language or person.language_code
@@ -161,9 +191,14 @@ def send_confirmation_email(person, consent):
         {"id": "h", "type": "heading", "text": _escape(subject)},
         {"id": "t", "type": "text", "text": _escape(f"{greeting}\n\n{body}")},
         {"id": "b", "type": "button", "text": _escape(button), "href": url},
-        {"id": "i", "type": "text", "text": _escape(ignore)},
     ]
-    text = f"{greeting}\n\n{body}\n\n{button}: {url}\n\n{ignore}\n\n{org.name}"
+    text = f"{greeting}\n\n{body}\n\n{button}: {url}"
+    if telegram:
+        telegram_blocks, telegram_text = _telegram_part(person, code)
+        blocks += telegram_blocks
+        text += telegram_text
+    blocks.append({"id": "i", "type": "text", "text": _escape(ignore)})
+    text += f"\n\n{ignore}\n\n{org.name}"
     return _send(person, subject, blocks, text, code)
 
 
@@ -176,7 +211,6 @@ def send_preferences_email(person, telegram=False):
     url = preferences_url(person)
     org = Organization.get()
     code = person.language_code
-    telegram_url = _telegram_connect_url(person) if telegram else ""
     with translation.override(wording_language(code)):
         subject = _("Your choices at %(org)s") % {"org": org.name}
         greeting = _("Hi %(name)s,") % {"name": person.first_name} if person.first_name else _("Hi,")
@@ -185,21 +219,16 @@ def send_preferences_email(person, telegram=False):
                  "Press the button to see and change what you hear about.")
         ignore = _("If this was not you, there is nothing you need to do.")
         button = _("Choose what I hear about")
-        telegram_body = _("To get our messages on Telegram too, open this email where you use Telegram "
-                          "and press Connect Telegram.")
-        telegram_button = _("Connect Telegram")
     blocks = [
         {"id": "h", "type": "heading", "text": _escape(subject)},
         {"id": "t", "type": "text", "text": _escape(f"{greeting}\n\n{body}")},
         {"id": "b", "type": "button", "text": _escape(button), "href": url},
     ]
     text = f"{greeting}\n\n{body}\n\n{button}: {url}"
-    if telegram_url:
-        blocks += [
-            {"id": "tt", "type": "text", "text": _escape(telegram_body)},
-            {"id": "tb", "type": "button", "text": _escape(telegram_button), "href": telegram_url},
-        ]
-        text += f"\n\n{telegram_body}\n{telegram_button}: {telegram_url}"
+    if telegram:
+        telegram_blocks, telegram_text = _telegram_part(person, code)
+        blocks += telegram_blocks
+        text += telegram_text
     blocks.append({"id": "i", "type": "text", "text": _escape(ignore)})
     text += f"\n\n{ignore}\n\n{org.name}"
     return _send(person, subject, blocks, text, code)
@@ -225,6 +254,22 @@ def send_telegram_connect_email(person, bot):
     ]
     text = f"{greeting}\n\n{body}\n\n{button}: {url}\n\n{ignore}\n\n{org.name}"
     return _send(person, subject, blocks, text, code)
+
+
+def _telegram_part(person, code):
+    """The blocks and the plain text that offer the bot's connect link; nothing when there is no link to offer."""
+    url = _telegram_connect_url(person)
+    if not url:
+        return [], ""
+    with translation.override(wording_language(code)):
+        body = _("To get our messages on Telegram too, open this email where you use Telegram "
+                 "and press Connect Telegram.")
+        button = _("Connect Telegram")
+    blocks = [
+        {"id": "tt", "type": "text", "text": _escape(body)},
+        {"id": "tb", "type": "button", "text": _escape(button), "href": url},
+    ]
+    return blocks, f"\n\n{body}\n{button}: {url}"
 
 
 def _telegram_connect_url(person):

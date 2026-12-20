@@ -184,34 +184,107 @@ def test_without_confirm_by_email_subscriptions_start_on(client, lists, sent):
     assert sent == []
 
 
-def test_an_existing_address_does_not_reveal_itself(client, lists, bot, sent):
+def test_someone_already_signed_up_is_told_so_and_gets_the_link_to_their_choices(client, lists, bot, sent):
     james = Person.objects.create(email="james.whitfield@example.com", first_name="James")
-    _subscribe(james, lists["events"])
-    data = {**FORM, "name": "Mallory", "lists": ["newsletter"], "telegram": "1", "lang": "en"}
+    _subscribe(james, lists["newsletter"])
+    data = {**FORM, "name": "Mallory", "email": "James.Whitfield@example.com", "lists": ["newsletter"], "telegram": "1", "lang": "en"}
 
-    new = client.post("/join", {**data, "email": "someone.new@example.com"})
-    existing = client.post("/join", {**data, "email": "James.Whitfield@example.com"})
-    assert new.status_code == existing.status_code == 200
-    assert _without_tokens(existing.content.decode()) == _without_tokens(new.content.decode())
+    page = client.post("/join", data).content.decode()
+    assert "You are already signed up" in page and "a link to your choices" in page
+    assert "one last step" not in page
 
-    # Nothing about James changed, and nobody can attach their Telegram to him from the thank-you page.
+    # Nothing about James changed, and nobody can attach their Telegram to him from the page.
     james.refresh_from_db()
     assert james.first_name == "James"
-    assert {(s.list.slug, s.channel, s.state) for s in james.subscriptions.select_related("list")} == {("events", "email", "on")}
+    assert {(s.list.slug, s.channel, s.state) for s in james.subscriptions.select_related("list")} == {("newsletter", "email", "on")}
     assert ConsentRecord.objects.filter(person=james).count() == 1
     from people.tokens import person_from_connect_token
 
-    token = re.search(r"\?start=([A-Za-z0-9_-]+)", existing.content.decode()).group(1)
+    token = re.search(r"\?start=([A-Za-z0-9_-]+)", page).group(1)
     assert person_from_connect_token(token) is None
 
-    # Instead, James gets an email with a link to his preferences; the new person gets the confirmation.
-    assert [m["to"] for m in sent] == ["someone.new@example.com", "james.whitfield@example.com"]
-    assert "/confirm/" in sent[0]["html"]
-    assert f"/p/{preferences_token(james)}" in sent[1]["html"] and "/confirm/" not in sent[1]["html"]
-    assert sent[1]["person"] == james
+    # James gets an email with a link to his preferences, and no confirm button.
+    assert [m["to"] for m in sent] == ["james.whitfield@example.com"] and sent[0]["person"] == james
+    assert f"/p/{preferences_token(james)}" in sent[0]["html"] and "/confirm/" not in sent[0]["html"]
     # He ticked Telegram, so his email carries the link that really connects him.
-    real = re.search(r"https://t\.me/maplegrove_bot\?start=([A-Za-z0-9_-]+)", sent[1]["html"]).group(1)
+    real = re.search(r"https://t\.me/maplegrove_bot\?start=([A-Za-z0-9_-]+)", sent[0]["html"]).group(1)
     assert real != token and person_from_connect_token(real, consume=False) == james
+
+
+def test_someone_known_who_asks_for_a_list_they_do_not_get_confirms_it_by_email(client, lists, bot, sent):
+    james = Person.objects.create(email="james.whitfield@example.com", first_name="James")
+    _subscribe(james, lists["events"])
+    data = {**FORM, "name": "Mallory", "lists": ["newsletter", "events"], "telegram": "1", "lang": "en"}
+
+    new = client.post("/join", {**data, "email": "someone.new@example.com"})
+    existing = client.post("/join", {**data, "email": "James.Whitfield@example.com"})
+    # The same page as anyone else who has one last step to do.
+    assert _without_tokens(existing.content.decode()) == _without_tokens(new.content.decode())
+    assert b"one last step" in existing.content
+
+    james.refresh_from_db()
+    assert james.first_name == "James"  # the name typed into the form is not taken
+    states = {(s.list.slug, s.channel): s.state for s in james.subscriptions.select_related("list")}
+    assert states == {("events", "email"): "on", ("newsletter", "email"): "unconfirmed"}  # and no Telegram switched on
+    consent = ConsentRecord.objects.filter(person=james).latest("pk")
+    assert [l.slug for l in consent.lists.all()] == ["newsletter"] and consent.confirmed_at is None
+
+    # His email has the confirm button for the newsletter only, and the real Telegram link.
+    mail = sent[1]
+    assert mail["to"] == "james.whitfield@example.com" and "Monthly newsletter" in mail["html"]
+    from people.tokens import person_from_connect_token
+
+    decoy = re.search(r"\?start=([A-Za-z0-9_-]+)", existing.content.decode()).group(1)
+    real = re.search(r"https://t\.me/maplegrove_bot\?start=([A-Za-z0-9_-]+)", mail["html"]).group(1)
+    assert person_from_connect_token(decoy) is None and person_from_connect_token(real, consume=False) == james
+
+    link = re.search(r'href="[^"]*(/confirm/[^"]+)"', mail["html"]).group(1)
+    assert client.get(link).status_code == 200
+    assert james in lists["newsletter"].people()
+
+
+def test_filling_in_the_form_again_sends_the_confirmation_again_and_either_button_works(client, lists, sent):
+    client.post("/join", FORM)
+    client.post("/join", FORM)
+    person = Person.objects.get()
+    assert len(sent) == 2 and all("/confirm/" in m["html"] for m in sent)
+    first, second = (re.search(r'href="[^"]*(/confirm/[^"]+)"', m["html"]).group(1) for m in sent)
+    assert first != second
+
+    client.get(first)  # the older email's button
+    assert {s.state for s in person.subscriptions.filter(channel="email")} == {"on"}
+    assert person in lists["newsletter"].people()
+    # Now they get everything they ask for, so a third try says so.
+    assert b"You are already signed up" in client.post("/join", FORM).content
+    assert "/confirm/" not in sent[2]["html"]
+
+
+def test_a_list_someone_unsubscribed_from_stays_off_until_they_press_the_button(client, lists, sent):
+    james = Person.objects.create(email="james.whitfield@example.com", first_name="James")
+    _subscribe(james, lists["newsletter"])
+    services.stop_news(james, lists["newsletter"], "email")
+    sub = james.subscriptions.get()
+
+    Organization.objects.update(confirm_by_email=False)  # someone already known confirms anyway
+    page = client.post("/join", {**FORM, "email": "james.whitfield@example.com", "lists": ["newsletter"]})
+    assert b"one last step" in page.content
+    sub.refresh_from_db()
+    assert sub.state == "off"
+    link = re.search(r'href="[^"]*(/confirm/[^"]+)"', sent[0]["html"]).group(1)
+
+    # They switch it off again after asking: the button in the older email no longer brings it back.
+    client.post("/join", {**FORM, "email": "james.whitfield@example.com", "lists": ["newsletter"]})
+    services.set_subscription(james, lists["newsletter"], "email", False)
+    Subscription.objects.filter(pk=sub.pk).update(updated_at=sub.updated_at.replace(year=sub.updated_at.year + 1))
+    newer = re.search(r'href="[^"]*(/confirm/[^"]+)"', sent[1]["html"]).group(1)
+    client.get(newer)
+    sub.refresh_from_db()
+    assert sub.state == "off"
+
+    Subscription.objects.filter(pk=sub.pk).update(updated_at=sub.updated_at.replace(year=sub.updated_at.year - 2))
+    client.get(link)
+    sub.refresh_from_db()
+    assert sub.state == "on" and james in lists["newsletter"].people()
 
 
 def test_the_decoy_link_tells_the_bot_to_point_to_the_email(client, lists, bot, sent):
@@ -242,8 +315,13 @@ def test_process_signup_keeps_the_signature_the_api_calls(lists, sent):
     # Only campaign lists can be joined this way; app lists and unknown slugs are ignored.
     assert [(s.list.slug, s.channel, s.state) for s in result.person.subscriptions.select_related("list")] == [("newsletter", "email", "unconfirmed")]
 
-    again = process_signup(email="priya.nair@example.com", list_slugs=["events"], wording="Send me the newsletter")
-    assert again.existing is True and again.consent is None and again.person == result.person
+    # The same address again: nothing to add, so nothing changes and the result says so.
+    again = process_signup(email="priya.nair@example.com", list_slugs=["newsletter"], wording="Send me the newsletter")
+    assert again.existing is True and again.person == result.person
+    assert again.consent is not None and again.already_subscribed is False  # still waiting, so it is asked again
+    services.confirm_consent(again.consent)
+    again = process_signup(email="priya.nair@example.com", list_slugs=["newsletter"], wording="Send me the newsletter")
+    assert again.existing is True and again.consent is None and again.already_subscribed is True
     assert result.person.subscriptions.count() == 1
 
 
