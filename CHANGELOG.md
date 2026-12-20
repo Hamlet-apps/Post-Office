@@ -2,6 +2,24 @@
 
 Release Please adds each new release at the top of this file, from the `feat:` and `fix:` commits since the last one.
 
+## [0.6.0](https://github.com/Hamlet-apps/Post-Office/compare/v0.5.2...v0.6.0) (2026-12-20)
+
+
+### Features
+
+* **people:** signup links can say who the signup is attributed to, and Switchboard hears when someone new signs up ([835fa8c](https://github.com/Hamlet-apps/Post-Office/commit/835fa8cf100acba71d9e538452f14ef0b566ec0f))
+* **people:** signup links can say who the signup is attributed to, and Switchboard hears when someone new signs up ([c3ad256](https://github.com/Hamlet-apps/Post-Office/commit/c3ad25642c1212532cdbbd6e327d44193939e763))
+
+
+### Bug Fixes
+
+* **campaigns:** say the app sender is for app messages only when no newsletter sender exists ([938be39](https://github.com/Hamlet-apps/Post-Office/commit/938be39f4f4684225b99df4f1e386c96959ec17d))
+* **campaigns:** say the app sender is for app messages only when no newsletter sender exists ([7eaf46b](https://github.com/Hamlet-apps/Post-Office/commit/7eaf46bb41dfb9a3c2b479e40e46e48f07460c68))
+* **locale:** remove duplicate "Add a newsletter sender" entry that broke compilemessages ([2f01307](https://github.com/Hamlet-apps/Post-Office/commit/2f01307f83707f1c3c923940315102314be3edd3))
+* **locale:** remove duplicate "Add a newsletter sender" entry that broke compilemessages ([bc9ab6b](https://github.com/Hamlet-apps/Post-Office/commit/bc9ab6bee294e006d1a6b15a2f16de428d614b09))
+* **signup:** tell someone who is already signed up, and send the confirmation again to someone who never confirmed ([e9588c7](https://github.com/Hamlet-apps/Post-Office/commit/e9588c775996a217d7d256fc1c6367b05bf0112a))
+* **signup:** tell someone who is already signed up, and send the confirmation again to someone who never confirmed ([50331c2](https://github.com/Hamlet-apps/Post-Office/commit/50331c224fb115ba2336607efc5a142dc5d038a7))
+
 ## [0.5.2](https://github.com/Hamlet-apps/Post-Office/compare/v0.5.1...v0.5.2) (2026-12-18)
 
 
