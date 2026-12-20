@@ -5,13 +5,17 @@
 {% block card %}
 <div class="pub-org"><span class="pub-org__mark" aria-hidden="true">{{ org_initials }}</span>{{ org.name }}</div>
 <div class="po-stack po-stack--sm">
+  {% if already %}
+  <h1 class="pub-h1">{% trans "You are already signed up" %}</h1>
+  <span class="pub-lead">{% trans "This email address already gets everything you picked, so nothing was changed." %}</span>
+  <span class="po-small po-muted">{% trans "We still sent you an email with a link to your choices, in case you want to change them. Nothing after a few minutes? Look in your spam folder." %}</span>
+  {% elif confirm %}
   <h1 class="pub-h1">{% trans "Thank you" %}</h1>
-  {% if confirm %}
   <span class="pub-lead">{% trans "Check your inbox. We sent you an email with one last step." %}</span>
   <span class="po-small po-muted">{% trans "Nothing after a few minutes? Look in your spam folder, or fill in the form again." %}</span>
   {% else %}
+  <h1 class="pub-h1">{% trans "Thank you" %}</h1>
   <span class="pub-lead">{% trans "You are signed up." %}</span>
-  <span class="po-small po-muted">{% trans "If you were already with us, we sent you an email with a link to your choices instead." %}</span>
   {% endif %}
 </div>
 {% if telegram_url %}

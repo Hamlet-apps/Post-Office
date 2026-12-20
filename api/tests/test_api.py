@@ -303,7 +303,7 @@ def test_subscribe_needs_true_consent_and_the_wording(org):
     with mock.patch("people.signup.process_signup") as signup:
         response = client.post("/api/v1/subscribe", dict(body, consent=True, wording="Yes, send me the newsletter."),
                                format="json", HTTP_USER_AGENT="MapleSite/1")
-    assert response.status_code == 200 and response.json() == {"ok": True}
+    assert response.status_code == 200 and response.json() == {"ok": True, "already_subscribed": False}
     kwargs = signup.call_args.kwargs
     assert kwargs["email"] == "new@example.com" and kwargs["list_slugs"] == ["newsletter"] and kwargs["telegram"] is True
     assert kwargs["wording"] == "Yes, send me the newsletter." and kwargs["method"] == "api"

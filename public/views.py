@@ -163,7 +163,9 @@ def join(request):
                 # Telegram to another person's address. The bot answers it by pointing to that email.
                 telegram_url = (f"https://t.me/{bot.username}?start={emailed_token()}" if result.existing
                                 else connect_url(result.person, bot))
-            return _thanks(request, org, code, telegram_url=telegram_url)
+            # Someone already known always confirms by email what the form adds, whatever the setting says.
+            return _thanks(request, org, code, telegram_url=telegram_url, already=result.already_subscribed,
+                           confirm=org.confirm_by_email or (result.existing and result.consent is not None))
 
     query = request.GET.copy()
     context = {
@@ -187,8 +189,11 @@ def _wording(code, key):
         }[key]
 
 
-def _thanks(request, org, code, telegram_url):
-    return _render(request, "public/thanks.html", {"org": org, "confirm": org.confirm_by_email, "telegram_url": telegram_url}, code)
+def _thanks(request, org, code, telegram_url, already=False, confirm=None):
+    """already: the address already gets everything that was ticked, and the page says so."""
+    context = {"org": org, "confirm": org.confirm_by_email if confirm is None else confirm, "already": already,
+               "telegram_url": telegram_url}
+    return _render(request, "public/thanks.html", context, code)
 
 
 @require_http_methods(["GET", "POST"])

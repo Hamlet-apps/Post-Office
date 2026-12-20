@@ -105,8 +105,8 @@ msgstr ""
 
 #, python-format
 msgid ""
-"%(address)s only sends app messages. Add a newsletter sender in Channels. It "
-"can use the same mailbox."
+"%(address)s only sends app messages. Add a newsletter sender in Channels. It"
+" can use the same mailbox."
 msgstr ""
 
 msgid "Add one in Channels."
@@ -5266,12 +5266,22 @@ msgstr ""
 msgid "You are signed up."
 msgstr "Ви підписані."
 
+msgid "You are already signed up"
+msgstr "Ви вже підписані"
+
 msgid ""
-"If you were already with us, we sent you an email with a link to your "
-"choices instead."
+"This email address already gets everything you picked, so nothing was "
+"changed."
 msgstr ""
-"Якщо ви вже були з нами, ми натомість надіслали вам лист із посиланням на "
-"ваші налаштування."
+"Ця електронна адреса вже отримує все, що ви обрали, тож нічого не змінилося."
+
+msgid ""
+"We still sent you an email with a link to your choices, in case you want to "
+"change them. Nothing after a few minutes? Look in your spam folder."
+msgstr ""
+"Ми все одно надіслали вам лист із посиланням на ваші налаштування, якщо ви "
+"захочете їх змінити. Нічого не прийшло за кілька хвилин? Перевірте папку "
+"«Спам»."
 
 msgid "One more step for Telegram"
 msgstr "Ще один крок для Telegram"

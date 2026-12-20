@@ -232,6 +232,22 @@ def test_a_signup_that_must_be_confirmed_is_told_when_it_is_confirmed(connection
     assert event["data"]["person"]["attributed_to"] == "spring-fair" and event["data"]["lists"] == "Newsletter"
 
 
+def test_someone_already_known_who_adds_a_list_on_the_form_is_not_announced_as_new(connection, switchboard, newsletter, org):
+    from people.models import ConsentRecord
+    from people.services import confirm_consent
+    from people.signup import process_signup
+
+    org.confirm_by_email = False
+    org.save()
+    h.make_list(slug="events", name="Events")
+    process_signup(email="priya@example.com", list_slugs=["newsletter"], wording="I agree")
+    with mock.patch("people.signup.send_confirmation_email", return_value=True):
+        process_signup(email="priya@example.com", list_slugs=["newsletter", "events"], wording="I agree")
+    confirm_consent(ConsentRecord.objects.latest("pk"))
+    assert len(switchboard.events("person.signed_up")) == 1
+    assert [e["data"]["list"]["slug"] for e in switchboard.events("person.subscribed")] == ["newsletter", "events"]
+
+
 def test_connecting_and_disconnecting_telegram(connection, switchboard, telegram, org):
     bot = h.make_bot()
     person = h.make_person()

@@ -3,6 +3,8 @@
 Every screen and API endpoint goes through these functions rather than writing
 Subscription or ConsentRecord rows directly.
 """
+from datetime import timedelta
+
 from django.db import transaction
 from django.utils import timezone
 
@@ -133,20 +135,41 @@ def _set_subscription(person, lst, channel, on, consent, unconfirmed):
 
 
 def confirm_consent(consent):
-    """The person pressed the confirm button in the confirmation email."""
-    if consent.confirmed_at is None:
-        consent.confirmed_at = timezone.now()
+    """The person pressed the confirm button in the confirmation email.
+
+    Pressing it proves the address is theirs, so every email subscription of theirs that
+    was waiting for that on the consent's lists goes on, whichever signup it came from
+    (someone who filled in the form twice may press the button in either email).
+    The first press also switches back on a list they had unsubscribed from and asked
+    for again on the form, unless they changed it since or the email is too old.
+    """
+    from .tasks import UNCONFIRMED_DAYS
+
+    first = consent.confirmed_at is None
+    now = timezone.now()
+    if first:
+        consent.confirmed_at = now
         consent.save(update_fields=["confirmed_at", "updated_at"])
-    waiting = list(Subscription.objects.filter(consent=consent, state="unconfirmed").select_related("person", "list"))
-    Subscription.objects.filter(consent=consent, state="unconfirmed").update(state="on", updated_at=timezone.now())
-    for sub in waiting:
-        _announce(sub.person, sub.list, sub.channel, "unconfirmed", "on")
-    if waiting:
-        # Only a new signup waits for confirmation, so this is the moment the signup counts.
+    person = consent.person
+    email = Subscription.objects.filter(person=person, channel="email")
+    asked = email.filter(list__in=consent.lists.all())
+    turning_on = list(Subscription.objects.filter(consent=consent, state="unconfirmed").select_related("list"))
+    turning_on += list(asked.filter(state="unconfirmed").exclude(consent=consent).select_related("list"))
+    if first and consent.given_at >= now - timedelta(days=UNCONFIRMED_DAYS):
+        turning_on += list(asked.filter(state="off", updated_at__lte=consent.given_at).select_related("list"))
+    if not turning_on:
+        return
+    pks = [sub.pk for sub in turning_on]
+    # Someone new has had no email subscription switched on or off before this.
+    new_person = not email.filter(state__in=("on", "off")).exclude(pk__in=pks).exists()
+    Subscription.objects.filter(pk__in=pks).update(state="on", consent=consent, updated_at=now)
+    for sub in turning_on:
+        _announce(person, sub.list, sub.channel, sub.state, "on")
+    if new_person:
+        # This is the moment a new signup counts. People who were already known are not announced as new.
         from switchboard import hooks
 
-        lists = list(dict.fromkeys(sub.list for sub in waiting))
-        hooks.signed_up(consent.person, lists, consent.method)
+        hooks.signed_up(person, list(dict.fromkeys(sub.list for sub in turning_on)), consent.method)
 
 
 def needs_email_confirmation():

@@ -495,12 +495,18 @@ posts a signed request with an empty `messages` list; answer it like any other.
 
 Signup from your own website form (needs a key with the `subscribe` scope, or
 the building key). Consent must be literally `true` and the wording the person
-saw must be sent; the answer is the same whether or not the address was known:
+saw must be sent:
 
     POST /api/v1/subscribe
 
     {"email": "priya@example.com", "first_name": "Priya", "language": "en", "lists": ["newsletter"],
      "telegram": false, "consent": true, "wording": "Yes, send me the Maple Grove newsletter."}
+
+The answer is `{"ok": true, "already_subscribed": false}`. `already_subscribed` is `true`
+when the address already gets every list asked for: nothing changed, and Post Office emailed
+it a link to its preferences, so your form can say "you are already signed up" instead of
+"check your inbox". An address Post Office knows that asked for a list it does not get yet
+is sent the confirmation email, like a new one.
 
 Add `"attributed_to": "taras@example.com"` (any text up to 200 characters) to say who brought
 the person in, like the `?attr=` of a signup link. It is kept on a new person only, shows on

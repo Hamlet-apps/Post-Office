@@ -61,9 +61,13 @@ WORDING = {
         ("Нічого не прийшло за кілька хвилин? Перевірте папку «Спам» або заповніть форму ще раз.",
          "Rien après quelques minutes ? Regardez dans vos pourriels ou remplissez le formulaire de nouveau."),
     "You are signed up.": ("Ви підписані.", "Vous êtes inscrit."),
-    "If you were already with us, we sent you an email with a link to your choices instead.":
-        ("Якщо ви вже були з нами, ми натомість надіслали вам лист із посиланням на ваші налаштування.",
-         "Si vous étiez déjà inscrit, nous vous avons plutôt envoyé un courriel avec un lien vers vos choix."),
+    "You are already signed up": ("Ви вже підписані", "Vous êtes déjà inscrit"),
+    "This email address already gets everything you picked, so nothing was changed.":
+        ("Ця електронна адреса вже отримує все, що ви обрали, тож нічого не змінилося.",
+         "Cette adresse courriel reçoit déjà tout ce que vous avez choisi, donc rien n’a changé."),
+    "We still sent you an email with a link to your choices, in case you want to change them. Nothing after a few minutes? Look in your spam folder.":
+        ("Ми все одно надіслали вам лист із посиланням на ваші налаштування, якщо ви захочете їх змінити. Нічого не прийшло за кілька хвилин? Перевірте папку «Спам».",
+         "Nous vous avons tout de même envoyé un courriel avec un lien vers vos choix, au cas où vous voudriez les modifier. Rien après quelques minutes ? Regardez dans vos pourriels."),
     "One more step for Telegram": ("Ще один крок для Telegram", "Encore une étape pour Telegram"),
     "Open our bot in Telegram and press Start. That connects it to you.":
         ("Відкрийте нашого бота в Telegram і натисніть Start. Так він під’єднається до вас.",
